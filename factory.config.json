@@ -1,0 +1,28 @@
+{
+  "claude": "claude",
+  "setup": "npm ci",
+  "gates": [
+    { "name": "tipos", "run": "npm run types" },
+    { "name": "linter", "run": "npm run lint" },
+    { "name": "código sin uso", "run": "npm run unused" },
+    { "name": "pruebas", "run": "npm test" },
+    { "name": "dependencias", "run": "npm audit --audit-level=high" }
+  ],
+  "acceptance": "node --test \"tests/acceptance/**/*.test.ts\"",
+  "paths": {
+    "builder": ["src/**"],
+    "testAuthor": ["tests/acceptance/**"],
+    "guards": ["tests/**", "eslint.config.js", "tsconfig.json", "knip.json", "factory.config.json", ".github/workflows/**"]
+  },
+  "risk": {
+    "high": ["src/core/policy.ts", "src/workflow/**", "src/adapters/claude.ts", "src/adapters/store.ts"],
+    "medium": ["src/**"]
+  },
+  "limits": { "attempts": 3, "instructionChars": 12000, "minutes": 20 },
+  "agents": {
+    "planner": { "model": "opus", "maxUsd": 3 },
+    "testAuthor": { "model": "opus", "maxUsd": 3 },
+    "builder": { "model": "sonnet", "maxUsd": 3 },
+    "verifier": { "model": "opus", "maxUsd": 2 }
+  }
+}
