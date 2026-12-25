@@ -5,15 +5,20 @@ const ORDER: readonly Risk[] = ['low', 'medium', 'high'];
 
 const escape = (text: string) => text.replace(/[.+^${}()|[\]\\?]/g, '\\$&');
 
+/** Un patrón que empieza con `!` excluye y siempre gana, sin importar el orden. */
 export function matches(path: string, patterns: readonly string[]): boolean {
   if (path.split('/').includes('..')) return false;
-  return patterns.some((pattern) => {
-    const body = pattern
-      .split('**')
-      .map((part) => part.split('*').map(escape).join('[^/]*'))
-      .join('.*');
-    return new RegExp(`^${body}$`, 'i').test(path);
-  });
+  const excluded = patterns.filter((pattern) => pattern.startsWith('!')).map((pattern) => pattern.slice(1));
+  const included = patterns.filter((pattern) => !pattern.startsWith('!'));
+  return included.some((pattern) => glob(pattern).test(path)) && !excluded.some((pattern) => glob(pattern).test(path));
+}
+
+function glob(pattern: string): RegExp {
+  const body = pattern
+    .split('**')
+    .map((part) => part.split('*').map(escape).join('[^/]*'))
+    .join('.*');
+  return new RegExp(`^${body}$`, 'i');
 }
 
 export function filesOutside(changed: readonly string[], allowed: readonly string[]): string[] {

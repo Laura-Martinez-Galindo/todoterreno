@@ -44,7 +44,10 @@ interface ClaudeAgents extends Agents {
 export function claudeAgents(config: Config, rolesDir: string, log: (message: string) => void): ClaudeAgents {
   async function ask(role: Role, task: string, cwd: string, schema: z.ZodType | null): Promise<unknown> {
     const instructions = await readFile(join(rolesDir, `${role}.md`), 'utf8');
-    assertBudget(instructions + (role === 'verifier' ? '' : task), config.limits.instructionChars);
+    // La especificación solo la lee el planificador; los demás roles reciben un ticket corto.
+    if (role === 'planner') assertBudget('Especificación', task, config.limits.specChars);
+    const fixed = role === 'planner' || role === 'verifier' ? instructions : instructions + task;
+    assertBudget(`Instrucciones de ${role}`, fixed, config.limits.instructionChars);
     const result = await execute(config.claude, claudeArguments(role, instructions, config, schema), {
       cwd,
       input: task,

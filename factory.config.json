@@ -18,7 +18,7 @@
     "high": ["src/core/policy.ts", "src/workflow/**", "src/adapters/claude.ts", "src/adapters/store.ts"],
     "medium": ["src/**"]
   },
-  "limits": { "attempts": 3, "instructionChars": 12000, "minutes": 20 },
+  "limits": { "attempts": 3, "instructionChars": 12000, "specChars": 60000, "minutes": 20 },
   "agents": {
     "planner": { "model": "opus", "maxUsd": 3 },
     "testAuthor": { "model": "opus", "maxUsd": 3 },

@@ -48,10 +48,12 @@ test('una prueba que pasa antes de construir se rechaza', async () => {
   assert.equal(builderTasks.length, 0);
 });
 
-test('si las pruebas existentes ya fallan, no se gasta en agentes', async () => {
-  const { result, builderTasks } = await runScript({ builds: [{}], acceptance: 'node no-existe.js' });
-  assert.match(result.reason, /ya fallan sin el cambio/);
-  assert.equal(builderTasks.length, 0);
+test('si el proyecto ya falla, no se gasta en agentes', async () => {
+  for (const broken of [{ acceptance: 'node no-existe.js' }, { gate: 'node no-existe.js' }]) {
+    const { result, builderTasks } = await runScript({ builds: [{}], ...broken });
+    assert.match(result.reason, /ya falla sin el cambio/);
+    assert.equal(builderTasks.length, 0);
+  }
 });
 
 test('un fallo del verificador devuelve el trabajo al constructor', async () => {

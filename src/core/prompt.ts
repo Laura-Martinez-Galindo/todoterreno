@@ -1,8 +1,8 @@
 import type { Finding, Ticket } from './ticket.ts';
 
-export function assertBudget(instructions: string, limit: number): void {
-  if (instructions.length > limit) {
-    throw new Error(`Las instrucciones ocupan ${instructions.length} caracteres y el tope es ${limit}. Acorta el ticket o el rol.`);
+export function assertBudget(name: string, text: string, limit: number): void {
+  if (text.length > limit) {
+    throw new Error(`${name}: ocupa ${text.length} caracteres y el tope es ${limit}.`);
   }
 }
 

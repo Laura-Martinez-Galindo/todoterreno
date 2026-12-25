@@ -20,6 +20,7 @@ export async function runTicket(job: Job, deps: Dependencies): Promise<RunResult
   const result = { ticketId: job.ticket.id, base: job.base, failures };
   try {
     const risk = ticketRisk(job.ticket, deps.config.risk);
+    await requireGreenBase(job, risk, deps);
     const tests = risk === 'low' ? job.base : await writeTests(job, deps);
     const commit = await build(job, risk, tests, deps, failures);
     const branch = await deps.workspace.publish(job.ticket.id, commit);
@@ -32,20 +33,23 @@ export async function runTicket(job: Job, deps: Dependencies): Promise<RunResult
   }
 }
 
+/** Si algo ya falla sin el cambio, el constructor gastaría sus intentos en un error ajeno. */
+async function requireGreenBase({ base }: Job, risk: Risk, deps: Dependencies): Promise<void> {
+  deps.log('Control: el proyecto debe pasar sus controles antes de empezar');
+  const failure = await runGates(await deps.workspace.open('base', base), risk, deps);
+  if (failure !== null) throw new Stop(`El proyecto ya falla sin el cambio. ${failure}`);
+}
+
 async function writeTests({ ticket, base }: Job, deps: Dependencies): Promise<string> {
   const { agents, workspace, commands, config, log } = deps;
   const cwd = await workspace.open('tests', base);
-  await setup(cwd, deps);
-  log('Control: las pruebas existentes deben pasar antes de empezar');
-  const baseline = await commands.run(config.acceptance, cwd);
-  if (!baseline.ok) throw new Stop(`Las pruebas de aceptación ya fallan sin el cambio:\n${trimOutput(baseline.output)}`);
-
   log('Autor de pruebas: escribe las pruebas de aceptación');
   await agents.edit('testAuthor', ticketText(ticket), cwd);
   await requireAllowed(cwd, config.paths.testAuthor, 'El autor de pruebas', deps);
   const commit = await workspace.commit(cwd, `test(${ticket.id}): criterios de aceptación`);
 
   log('Control: las pruebas nuevas deben fallar antes de construir');
+  await setup(cwd, deps);
   if ((await commands.run(config.acceptance, cwd)).ok) {
     throw new Stop('Las pruebas nuevas pasan sin haber construido nada, así que no demuestran el cambio');
   }

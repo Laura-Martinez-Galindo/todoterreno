@@ -19,6 +19,14 @@ test('los patrones no dejan salir de la carpeta permitida', () => {
   assert.deepEqual(filesOutside(['src/a.ts', 'x.ts'], ['src/**']), ['x.ts']);
 });
 
+test('una exclusión gana aunque la carpeta esté permitida', () => {
+  for (const patterns of [['lib/**', '!**/*.test.ts'], ['!**/*.test.ts', 'lib/**']]) {
+    assert.equal(matches('lib/auth/session.ts', patterns), true);
+    assert.equal(matches('lib/auth/session.test.ts', patterns), false);
+  }
+  assert.equal(matches('lib/a.ts', ['!**/*.test.ts']), false);
+});
+
 test('un agente puede subir el riesgo, nunca bajarlo', () => {
   assert.equal(ticketRisk({ files: ['src/pagos/a.js'], risk: 'low' }, config.risk), 'high');
   assert.equal(ticketRisk({ files: ['README.md'], risk: 'high' }, config.risk), 'high');
@@ -26,7 +34,7 @@ test('un agente puede subir el riesgo, nunca bajarlo', () => {
 });
 
 test('unas instrucciones demasiado largas no inician la sesión', () => {
-  assert.throws(() => { assertBudget('x'.repeat(11), 10); }, /el tope es 10/);
+  assert.throws(() => { assertBudget('Ticket', 'x'.repeat(11), 10); }, /el tope es 10/);
 });
 
 test('ningún rol recibe una terminal y solo dos pueden editar', () => {

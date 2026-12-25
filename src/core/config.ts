@@ -17,6 +17,7 @@ export const configSchema = z.strictObject({
   limits: z.strictObject({
     attempts: z.int().min(1).max(5),
     instructionChars: z.int().positive(),
+    specChars: z.int().positive(),
     minutes: z.number().positive(),
   }),
   agents: z.strictObject({ planner: agent, testAuthor: agent, builder: agent, verifier: agent }),

@@ -11,11 +11,11 @@ import { runTicket } from '../src/workflow/run-ticket.ts';
 export const config = configSchema.parse({
   claude: 'claude',
   setup: null,
-  gates: [{ name: 'sintaxis', run: 'node --check src/sum.js' }],
+  gates: [{ name: 'sintaxis', run: 'node --check src/index.js' }],
   acceptance: 'node --test "tests/acceptance/**/*.test.js"',
   paths: { builder: ['src/**'], testAuthor: ['tests/acceptance/**'], guards: ['tests/**', 'eslint.config.js'] },
   risk: { high: ['src/pagos/**'], medium: ['src/**'] },
-  limits: { attempts: 3, instructionChars: 12_000, minutes: 1 },
+  limits: { attempts: 3, instructionChars: 12_000, specChars: 60_000, minutes: 1 },
   agents: {
     planner: { model: 'opus', maxUsd: 1 },
     testAuthor: { model: 'opus', maxUsd: 1 },
@@ -52,6 +52,7 @@ export interface Script {
   readonly builds: readonly Files[];
   readonly findings?: readonly Finding[][];
   readonly acceptance?: string;
+  readonly gate?: string;
 }
 
 async function write(root: string, files: Files): Promise<void> {
@@ -88,7 +89,7 @@ export async function runScript(script: Script): Promise<Outcome> {
   const result = await runTicket(
     { ticket, base: (await git(repo, 'rev-parse', 'HEAD')).trim() },
     {
-      config: { ...config, acceptance: script.acceptance ?? config.acceptance },
+      config: { ...config, acceptance: script.acceptance ?? config.acceptance, gates: [{ name: 'control', run: script.gate ?? 'node --check src/index.js' }] },
       workspace: await gitWorkspace(repo),
       commands: shellCommands(1),
       log: () => undefined,

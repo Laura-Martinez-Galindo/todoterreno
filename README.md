@@ -25,6 +25,8 @@ npm run factory -- close T001 --guard tests/unit/ejemplo.test.ts
 
 Los controles, permisos, modelos y topes están en `factory.config.json`. La fábrica lee ese archivo del último commit, así que un cambio debe estar guardado en Git para tener efecto.
 
+En las rutas, un patrón que empieza con `!` excluye archivos. Por ejemplo, `["lib/**", "!**/*.test.ts"]` deja editar `lib` sin tocar sus pruebas.
+
 ## Responsabilidades
 
 | Carpeta | Hace | No puede |
