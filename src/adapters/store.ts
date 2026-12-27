@@ -1,64 +1,102 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import { configSchema, type Config } from '../core/config.ts';
-import { ticketSchema, type Ticket, type TicketDraft } from '../core/ticket.ts';
-import type { RunResult } from '../workflow/ports.ts';
-import { git } from './git.ts';
+import {
+  type Decision, decisionSchema, lessonSchema, runSchema, type Spec, specSchema, type Ticket, ticketSchema,
+} from '../core/artifacts.ts';
+import { type Config, configSchema } from '../core/config.ts';
+import type { State } from '../core/detector.ts';
+import type { Store } from '../workflow/ports.ts';
+import { git, isMerged } from './git.ts';
 
 const approvalSchema = z.strictObject({ sha256: z.string(), approvedAt: z.string() });
-const runSchema = z.strictObject({
-  ticketId: z.string(),
-  base: z.string(),
-  status: z.enum(['ready', 'stopped']),
-  reason: z.string(),
-  branch: z.string().nullable(),
-  failures: z.array(z.string()),
-});
+const FOLDERS = { S: 'specs', D: 'decisions', T: 'tickets', L: 'lessons' } as const;
 
-const hash = (ticket: Ticket) => createHash('sha256').update(JSON.stringify(ticketSchema.parse(ticket))).digest('hex');
-const ticketPath = (repo: string, id: string) => join(repo, 'tickets', `${id}.json`);
-const approvalPath = (repo: string, id: string) => join(repo, 'tickets', `${id}.approval.json`);
-const runPath = (repo: string, id: string) => join(repo, '.factory', 'runs', `${id}.json`);
-
-async function writeJson(path: string, value: unknown): Promise<void> {
+export async function writeJson(path: string, value: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
-const readJson = async (path: string): Promise<unknown> => JSON.parse(await readFile(path, 'utf8'));
+const isMissing = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT';
 
-/** La configuración sale del commit base: un cambio sin integrar no puede relajar sus propios controles. */
+/** null solo si el archivo no existe. Un archivo dañado es un error, no una ausencia. */
+export async function readJson<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
+  const text = await readFile(path, 'utf8').catch((error: unknown) => {
+    if (isMissing(error)) return null;
+    throw error;
+  });
+  if (text === null) return null;
+  try {
+    return schema.parse(JSON.parse(text));
+  } catch (error) {
+    throw new Error(`${path} no es válido: ${error instanceof Error ? error.message : ''}`);
+  }
+}
+
+/** La configuración sale del último commit: un cambio sin integrar no puede relajar sus propios controles. */
 export const loadConfig = async (repo: string, commit: string): Promise<Config> =>
   configSchema.parse(JSON.parse(await git(repo, 'show', `${commit}:factory.config.json`)));
 
-export const loadTicket = async (repo: string, id: string): Promise<Ticket> =>
-  ticketSchema.parse(await readJson(ticketPath(repo, id)));
-
-export async function saveTickets(repo: string, drafts: readonly TicketDraft[], spec: string | null): Promise<Ticket[]> {
-  await mkdir(join(repo, 'tickets'), { recursive: true });
-  const used = (await readdir(join(repo, 'tickets'))).map((name) => Number(/^T(\d+)\.json$/.exec(name)?.[1] ?? 0));
-  const first = Math.max(0, ...used) + 1;
-  const tickets = drafts.map((draft, index) =>
-    ticketSchema.parse({ ...draft, id: `T${String(first + index).padStart(3, '0')}`, spec }),
-  );
-  for (const ticket of tickets) await writeJson(ticketPath(repo, ticket.id), ticket);
-  return tickets;
+/** La huella cubre el texto y las decisiones de las que depende: si cambia algo, hay que aprobar otra vez. */
+function fingerprint(item: Spec | Ticket, decisions: readonly Decision[]): string {
+  const content =
+    'request' in item
+      ? { ...specSchema.parse(item), questions: [] }
+      : [ticketSchema.parse(item), decisions.filter(({ id }) => item.decisions.includes(id)).map(({ id, choice }) => [id, choice])];
+  return createHash('sha256').update(JSON.stringify(content)).digest('hex');
 }
 
-export const saveApproval = (repo: string, ticket: Ticket): Promise<void> =>
-  writeJson(approvalPath(repo, ticket.id), { sha256: hash(ticket), approvedAt: new Date().toISOString() });
+export function fileStore(repo: string, skillsDir: string, config: Config): Store {
+  const root = join(repo, 'factory');
+  const path = (folder: string, id: string) => join(root, folder, `${id}.json`);
+  const ids = async (folder: string): Promise<string[]> => {
+    const files = await readdir(join(root, folder)).catch((error: unknown) => {
+      if (isMissing(error)) return [];
+      throw error;
+    });
+    return files.filter((name) => /^[SDTL]\d+\.json$/.test(name)).map((name) => name.slice(0, -5)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  };
+  const loadAll = async <T>(folder: string, schema: z.ZodType<T>): Promise<T[]> =>
+    (await Promise.all((await ids(folder)).map((id) => readJson(path(folder, id), schema)))).filter((item) => item !== null);
+  const isApproved = async (item: Spec | Ticket, decisions: readonly Decision[]) =>
+    (await readJson(path('approvals', item.id), approvalSchema))?.sha256 === fingerprint(item, decisions);
+  const merged = (commit: string | null | undefined) => (commit == null ? Promise.resolve(false) : isMerged(repo, commit));
 
-export async function requireApproval(repo: string, ticket: Ticket): Promise<void> {
-  const approval = approvalSchema.parse(
-    await readJson(approvalPath(repo, ticket.id)).catch(() => {
-      throw new Error(`${ticket.id} no está aprobado. Usa: npm run factory -- approve ${ticket.id}`);
-    }),
-  );
-  if (approval.sha256 !== hash(ticket)) throw new Error(`${ticket.id} cambió después de aprobarse. Apruébalo otra vez.`);
+  async function state(): Promise<State> {
+    const decisions = await loadAll('decisions', decisionSchema);
+    const specs = await loadAll('specs', specSchema);
+    const tickets = await loadAll('tickets', ticketSchema);
+    const lessons = await loadAll('lessons', lessonSchema);
+    return {
+      config,
+      specs: await Promise.all(specs.map(async (spec) => ({ spec, approved: await isApproved(spec, decisions) }))),
+      decisions: await Promise.all(decisions.map(async (decision) => ({ decision, merged: await merged(decision.contracts?.commit) }))),
+      tickets: await Promise.all(
+        tickets.map(async (ticket) => {
+          const run = await readJson(path('runs', ticket.id), runSchema);
+          return { ticket, run, approved: await isApproved(ticket, decisions), merged: await merged(run?.commit) };
+        }),
+      ),
+      lessons: await Promise.all(lessons.map(async (lesson) => ({ lesson, merged: await merged(lesson.commit) }))),
+    };
+  }
+
+  return {
+    state,
+    nextId: async (kind) => `${kind}${String(Number((await ids(FOLDERS[kind])).at(-1)?.slice(1) ?? 0) + 1).padStart(3, '0')}`,
+    saveSpec: (spec) => writeJson(path('specs', spec.id), specSchema.parse(spec)),
+    saveDecision: (decision) => writeJson(path('decisions', decision.id), decisionSchema.parse(decision)),
+    saveTicket: (ticket) => writeJson(path('tickets', ticket.id), ticketSchema.parse(ticket)),
+    saveRun: (run) => writeJson(path('runs', run.ticket), runSchema.parse(run)),
+    saveLesson: (lesson) => writeJson(path('lessons', lesson.id), lessonSchema.parse(lesson)),
+    approve: async (item) => {
+      const sha256 = fingerprint(item, await loadAll('decisions', decisionSchema));
+      await writeJson(path('approvals', item.id), { sha256, approvedAt: new Date().toISOString() });
+    },
+    revoke: (id) => rm(path('approvals', id), { force: true }),
+    charter: async () => (config.charter === null ? null : git(repo, 'show', `HEAD:${config.charter}`)),
+    skills: (names) =>
+      Promise.all(names.map((name) => (name.startsWith('factory:') ? readFile(join(skillsDir, `${name.slice(8)}.md`), 'utf8') : git(repo, 'show', `HEAD:${name}`)))),
+  };
 }
-
-export const saveRun = (repo: string, run: RunResult): Promise<void> => writeJson(runPath(repo, run.ticketId), run);
-
-export const loadRun = async (repo: string, id: string): Promise<RunResult> => runSchema.parse(await readJson(runPath(repo, id)));

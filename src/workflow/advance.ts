@@ -1,0 +1,42 @@
+import { type AgentAction, findMissing, type Missing, type State } from '../core/detector.ts';
+import { learn } from './learn.ts';
+import { createTickets, decisionsOf, find, findOptions, replan, writeContracts } from './planning.ts';
+import type { Dependencies } from './ports.ts';
+import { runTicket } from './run-ticket.ts';
+
+/** Hace todo lo que no necesita a una persona, y se detiene al llegar a una decisión o al tope de gasto. */
+export async function advance(deps: Dependencies): Promise<Missing> {
+  const { store, config, agents, log } = deps;
+  const done = new Set<string>();
+  for (;;) {
+    const state = await store.state(config);
+    const missing = findMissing(state);
+    const next = missing.agent[0];
+    if (next === undefined) return missing;
+    if (agents.spentUsd() >= config.limits.usdPerSession) {
+      log(`Se alcanzó el tope de ${config.limits.usdPerSession} USD de esta sesión. Usa «seguir» para continuar.`);
+      return missing;
+    }
+    // Si un paso terminó y sigue faltando lo mismo, repetirlo solo gastaría dinero.
+    const key = JSON.stringify(next.action);
+    if (done.has(key)) throw new Error(`Este paso no avanzó: ${next.text}`);
+    done.add(key);
+    log(`\n→ ${next.text}`);
+    await perform(state, next.action, deps);
+  }
+}
+
+async function perform(state: State, action: AgentAction, deps: Dependencies): Promise<void> {
+  switch (action.kind) {
+    case 'options': return findOptions(state, action.spec, action.question, deps);
+    case 'contracts': return writeContracts(state, action.decision, deps);
+    case 'tickets': return createTickets(state, action.spec, action.requirements, deps);
+    case 'replan': return replan(state, action.ticket, deps);
+    case 'lesson': return learn(state, action.ticket, action.failure, deps);
+    case 'run': {
+      const { ticket, run } = find(state.tickets, (entry) => entry.ticket.id === action.ticket, action.ticket);
+      const decisions = decisionsOf(state, ticket.spec).filter(({ id }) => ticket.decisions.includes(id));
+      await deps.store.saveRun(await runTicket(ticket, decisions, run, deps));
+    }
+  }
+}

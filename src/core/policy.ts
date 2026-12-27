@@ -1,7 +1,9 @@
+import type { Risk, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
-import type { Risk, Ticket } from './ticket.ts';
 
 const ORDER: readonly Risk[] = ['low', 'medium', 'high'];
+/** Ningún agente toca esto, aunque la configuración del proyecto lo permita. */
+const PROTECTED = ['factory/**', '.factory/**', 'factory.config.json', '.github/**', '.git/**', '.claude/**'];
 
 const escape = (text: string) => text.replace(/[.+^${}()|[\]\\?]/g, '\\$&');
 
@@ -21,9 +23,16 @@ function glob(pattern: string): RegExp {
   return new RegExp(`^${body}$`, 'i');
 }
 
-export function filesOutside(changed: readonly string[], allowed: readonly string[]): string[] {
-  return changed.filter((path) => !matches(path, allowed));
-}
+export const filesOutside = (changed: readonly string[], allowed: readonly string[]): string[] =>
+  changed.filter((path) => !matches(path, allowed) || matches(path, PROTECTED));
+
+/** El constructor nunca edita contratos, pruebas de aceptación ni reglas aprendidas. */
+export const builderPaths = (config: Config, profile: string): string[] => [
+  ...(config.profiles[profile]?.paths ?? []),
+  ...[...config.contracts, ...config.acceptance.paths, ...config.lessons.paths]
+    .filter((pattern) => !pattern.startsWith('!'))
+    .map((pattern) => `!${pattern}`),
+];
 
 export function highestRisk(...risks: readonly Risk[]): Risk {
   return ORDER[Math.max(...risks.map((risk) => ORDER.indexOf(risk)))] ?? 'high';
@@ -36,7 +45,8 @@ export function minimumRisk(files: readonly string[], rules: Config['risk']): Ri
   return 'low';
 }
 
-export const ticketRisk = (ticket: Pick<Ticket, 'files' | 'risk'>, rules: Config['risk']): Risk =>
-  highestRisk(ticket.risk, minimumRisk(ticket.files, rules));
+export const realRisk = (item: Pick<Ticket, 'files' | 'risk'>, rules: Config['risk']): Risk =>
+  highestRisk(item.risk, minimumRisk(item.files, rules));
 
-export const verifierRuns = (risk: Risk): number => ({ low: 0, medium: 1, high: 2 })[risk];
+export const reviewModes = (risk: Risk): readonly ('review' | 'attack')[] =>
+  ({ low: [], medium: ['review'], high: ['review', 'attack'] } as const)[risk];

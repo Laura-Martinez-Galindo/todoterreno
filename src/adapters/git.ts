@@ -1,30 +1,51 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import type { Workspace } from '../workflow/ports.ts';
+import { join, resolve, sep } from 'node:path';
+import type { Repository, Workspace } from '../workflow/ports.ts';
 import { execute } from './process.ts';
 
 export async function git(cwd: string, ...args: string[]): Promise<string> {
   const result = await execute('git', args, { cwd });
-  if (result.code !== 0) throw new Error(`git ${args[0] ?? ''}: ${result.stderr.trim()}`);
+  if (result.code !== 0) throw new Error(`git ${args[0] ?? ''}: ${(result.stderr || result.stdout).trim()}`);
   return result.stdout;
 }
 
 const names = (output: string) => output.split('\0').filter((name) => name !== '');
 
-export const changedBetween = async (cwd: string, from: string, to: string): Promise<string[]> =>
-  names(await git(cwd, 'diff', '--name-only', '--no-renames', '-z', from, to));
+export async function isMerged(repo: string, commit: string): Promise<boolean> {
+  return (await execute('git', ['merge-base', '--is-ancestor', commit, 'HEAD'], { cwd: repo })).code === 0;
+}
+
+export const gitRepository = (repo: string): Repository => ({
+  head: async () => (await git(repo, 'rev-parse', 'HEAD')).trim(),
+  keep: async (name, commit) => {
+    await git(repo, 'update-ref', `refs/factory/${name}`, commit);
+  },
+  publish: async (id, commit) => {
+    await git(repo, 'branch', '--force', `factory/${id}`, commit);
+  },
+  changedBetween: async (from, to) => names(await git(repo, 'diff', '--name-only', '--no-renames', '-z', from, to)),
+  advance: async (commit) => {
+    await git(repo, 'merge', '--ff-only', commit);
+  },
+});
 
 export async function gitWorkspace(repo: string): Promise<Workspace> {
   const root = await mkdtemp(join(tmpdir(), 'factory-'));
   const opened: string[] = [];
+  let count = 0;
+  const inside = (cwd: string, file: string): string | null => {
+    const path = resolve(cwd, file);
+    return path.startsWith(cwd + sep) ? path : null;
+  };
   return {
-    async open(name, commit) {
-      const path = join(root, name);
+    async open(commit) {
+      const path = join(root, String(++count));
       await git(repo, 'worktree', 'add', '--detach', path, commit);
       opened.push(path);
       return path;
     },
+    empty: () => mkdtemp(join(root, 'empty-')),
     async changed(cwd) {
       await git(cwd, 'add', '-A');
       return names(await git(cwd, 'diff', '--cached', '--name-only', '--no-renames', '-z', 'HEAD'));
@@ -33,17 +54,23 @@ export async function gitWorkspace(repo: string): Promise<Workspace> {
       await git(cwd, 'commit', '--no-verify', '-m', message);
       return (await git(cwd, 'rev-parse', 'HEAD')).trim();
     },
-    async combine(cwd, first, second) {
+    async combine(cwd, first, ...others) {
       await git(cwd, 'reset', '--hard', first);
       await git(cwd, 'clean', '-fd');
-      await git(cwd, 'merge', '--no-verify', '--no-edit', second);
+      for (const other of others) await git(cwd, 'merge', '--no-verify', '--no-edit', other);
       return (await git(cwd, 'rev-parse', 'HEAD')).trim();
     },
-    diff: (cwd, base) => git(cwd, 'diff', base, 'HEAD'),
-    async publish(ticketId, commit) {
-      const branch = `factory/${ticketId}`;
-      await git(repo, 'branch', branch, commit);
-      return branch;
+    async bring(cwd, commit, files) {
+      await git(cwd, 'checkout', commit, '--', ...files);
+    },
+    diff: (from, to) => git(repo, 'diff', from, to),
+    async contains(cwd, files, text) {
+      const contents = await Promise.all(files.map((file) => readFile(join(cwd, file), 'utf8').catch(() => '')));
+      return contents.some((content) => content.includes(text));
+    },
+    async exists(cwd, file) {
+      const path = inside(cwd, file.replace(/:\d+(-\d+)?$/, ''));
+      return path !== null && access(path).then(() => true, () => false);
     },
     async close() {
       for (const path of opened) await git(repo, 'worktree', 'remove', '--force', path);

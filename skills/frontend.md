@@ -1,0 +1,5 @@
+- Toda pantalla define sus estados: cargando, vacío, error y con datos.
+- Reutiliza los componentes, colores y espacios que ya existen antes de crear otros.
+- Funciona con teclado y en un celular angosto; cada campo tiene su etiqueta.
+- Los textos dicen qué pasó y qué puede hacer la persona.
+- La lógica del negocio vive fuera de los componentes. La pantalla no es un control de seguridad.

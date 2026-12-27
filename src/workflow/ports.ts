@@ -1,5 +1,7 @@
-import type { Role } from '../core/config.ts';
-import type { Finding, Ticket } from '../core/ticket.ts';
+import type { Decision, Lesson, Run, Spec, Ticket } from '../core/artifacts.ts';
+import type { Config } from '../core/config.ts';
+import type { State } from '../core/detector.ts';
+import type { Input, Output, StepName } from '../core/handoffs.ts';
 
 interface CommandResult {
   readonly ok: boolean;
@@ -7,37 +9,67 @@ interface CommandResult {
 }
 
 export interface Agents {
-  edit(role: Extract<Role, 'testAuthor' | 'builder'>, task: string, cwd: string): Promise<void>;
-  verify(task: string, cwd: string): Promise<Finding[]>;
+  /**
+   * Valida la entrada y la entrega de cada paso. `reject` agrega comprobaciones que un esquema no puede expresar:
+   * devuelve el motivo o null.
+   */
+  ask<S extends StepName>(step: S, input: Input<S>, cwd: string, reject?: (output: Output<S>) => string | null | Promise<string | null>): Promise<Output<S>>;
+  spentUsd(): number;
 }
 
 export interface Workspace {
   /** Copia aislada del repositorio en el commit indicado. */
-  open(name: string, commit: string): Promise<string>;
+  open(commit: string): Promise<string>;
+  /** Carpeta vacía, sin el código del proyecto. */
+  empty(): Promise<string>;
   changed(cwd: string): Promise<string[]>;
   commit(cwd: string, message: string): Promise<string>;
-  /** Deja en cwd la unión de ambos commits. */
-  combine(cwd: string, first: string, second: string): Promise<string>;
-  diff(cwd: string, base: string): Promise<string>;
-  publish(ticketId: string, commit: string): Promise<string>;
+  /** Deja en cwd la unión de los commits. Falla si dos cambiaron lo mismo. */
+  combine(cwd: string, first: string, ...others: readonly string[]): Promise<string>;
+  /** Copia en cwd los archivos indicados de otro commit. */
+  bring(cwd: string, commit: string, files: readonly string[]): Promise<void>;
+  diff(from: string, to: string): Promise<string>;
+  contains(cwd: string, files: readonly string[], text: string): Promise<boolean>;
+  exists(cwd: string, file: string): Promise<boolean>;
   close(): Promise<void>;
+}
+
+/** Referencias que sobreviven a la limpieza de Git. */
+export interface Repository {
+  head(): Promise<string>;
+  keep(name: string, commit: string): Promise<void>;
+  publish(id: string, commit: string): Promise<void>;
+  changedBetween(from: string, to: string): Promise<string[]>;
+  /** Avanza la rama actual hasta un commit que ya la contiene. */
+  advance(commit: string): Promise<void>;
 }
 
 export interface Commands {
   run(command: string, cwd: string): Promise<CommandResult>;
 }
 
-export interface Job {
-  readonly ticket: Ticket;
-  readonly base: string;
+export interface Store {
+  state(config: Config): Promise<State>;
+  nextId(kind: 'S' | 'D' | 'T' | 'L'): Promise<string>;
+  saveSpec(spec: Spec): Promise<void>;
+  saveDecision(decision: Decision): Promise<void>;
+  saveTicket(ticket: Ticket): Promise<void>;
+  saveRun(run: Run): Promise<void>;
+  saveLesson(lesson: Lesson): Promise<void>;
+  approve(item: Spec | Ticket): Promise<void>;
+  revoke(id: string): Promise<void>;
+  charter(): Promise<string | null>;
+  skills(names: readonly string[]): Promise<string[]>;
 }
 
-export interface RunResult {
-  readonly ticketId: string;
-  readonly base: string;
-  readonly status: 'ready' | 'stopped';
-  readonly reason: string;
-  readonly branch: string | null;
-  /** Fallos que las reglas o el verificador encontraron en el camino. */
-  readonly failures: readonly string[];
+export interface Dependencies {
+  readonly config: Config;
+  readonly agents: Agents;
+  readonly repository: Repository;
+  readonly commands: Commands;
+  readonly store: Store;
+  readonly workspace: () => Promise<Workspace>;
+  /** Devuelve las direcciones que no abren. */
+  readonly brokenLinks: (urls: readonly string[]) => Promise<string[]>;
+  readonly log: (message: string) => void;
 }

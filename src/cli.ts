@@ -1,99 +1,126 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createInterface } from 'node:readline/promises';
+import { createInterface, type Interface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { claudeAgents } from './adapters/claude.ts';
 import { shellCommands } from './adapters/commands.ts';
-import { changedBetween, git, gitWorkspace } from './adapters/git.ts';
-import * as store from './adapters/store.ts';
-import { ticketRisk } from './core/policy.ts';
-import { ticketText } from './core/prompt.ts';
-import { requireGuard } from './workflow/close-ticket.ts';
-import { runTicket } from './workflow/run-ticket.ts';
+import { requireDoctor, runDoctor } from './adapters/doctor.ts';
+import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
+import { brokenLinks } from './adapters/links.ts';
+import { fileStore, loadConfig } from './adapters/store.ts';
+import { findMissing, type PersonAction, type State } from './core/detector.ts';
+import { chosenText, decisionText, missingText } from './core/present.ts';
+import { advance } from './workflow/advance.ts';
+import { type Answer, decide } from './workflow/decide.ts';
+import { createSpec } from './workflow/planning.ts';
+import type { Dependencies } from './workflow/ports.ts';
 
 const HELP = `Uso: npm run factory -- <comando>
 
-  plan "<pedido>"            Un agente propone tickets a partir de un pedido
-  plan --spec <archivo>      Lo mismo, a partir de una especificación
-  approve <ticket>           Tú lees y apruebas un ticket
-  run <ticket>               La fábrica lo construye y lo comprueba
-  close <ticket> [--guard <archivo>]   Lo cierras después de integrarlo`;
+  revisar            Comprueba que los agentes no salgan de su carpeta. Es el primer paso
+  pedir "<idea>"     Empieza una función nueva. También: pedir --archivo <ruta>
+  seguir             Los agentes avanzan hasta que haga falta una decisión tuya
+  decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
+  estado             Todo lo que falta, y quién debe hacerlo`;
 
 const log = (message: string) => {
   console.log(message);
 };
-const rolesDir = join(import.meta.dirname, '..', 'agents');
+const engine = join(import.meta.dirname, '..');
 
-async function context() {
+interface Context extends Dependencies {
+  readonly repo: string;
+}
+
+async function context(): Promise<Context> {
   const repo = (await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim();
-  const base = (await git(repo, 'rev-parse', 'HEAD')).trim();
-  return { repo, base, config: await store.loadConfig(repo, base) };
+  const config = await loadConfig(repo, 'HEAD');
+  return {
+    repo,
+    config,
+    log,
+    brokenLinks,
+    agents: claudeAgents(config, join(engine, 'agents'), log),
+    commands: shellCommands(config.limits.minutes),
+    repository: gitRepository(repo),
+    store: fileStore(repo, join(engine, 'skills'), config),
+    workspace: () => gitWorkspace(repo),
+  };
 }
 
-async function plan(request: string | undefined, spec: string | undefined): Promise<void> {
-  const { repo, config } = await context();
-  const task = spec === undefined ? request : await readFile(join(repo, spec), 'utf8');
-  if (task === undefined) throw new Error('Falta el pedido o --spec.');
-  const drafts = await claudeAgents(config, rolesDir, log).plan(task, repo);
-  for (const ticket of await store.saveTickets(repo, drafts, spec ?? null)) {
-    log(`${ticket.id} (riesgo ${ticketRisk(ticket, config.risk)}): ${ticket.title}`);
-  }
+async function request(idea: string | undefined, file: string | undefined): Promise<void> {
+  const text = file === undefined ? idea : await readFile(file, 'utf8');
+  if (text === undefined || text.trim() === '') throw new Error('Escribe la idea entre comillas o usa --archivo.');
+  const deps = await context();
+  await requireDoctor(deps.repo, deps.config);
+  const spec = await createSpec(text, null, deps);
+  log(`${spec.id}: ${spec.title}. ${spec.questions.length} pregunta(s) por resolver.`);
+  await proceed(deps);
 }
 
-async function approve(id: string): Promise<void> {
-  if (!process.stdin.isTTY) throw new Error('Solo una persona puede aprobar, desde una terminal interactiva.');
-  const { repo, config } = await context();
-  const ticket = await store.loadTicket(repo, id);
-  log(`${ticketText(ticket)}\n\nRiesgo: ${ticketRisk(ticket, config.risk)}\n`);
+async function proceed(deps: Context): Promise<void> {
+  await requireDoctor(deps.repo, deps.config);
+  const missing = await advance(deps);
+  log(`\n${missingText(missing)}`);
+  if (missing.person.length > 0) log('\nCuando quieras: npm run factory -- decidir');
+}
+
+async function decidePending(deps: Context): Promise<void> {
+  if (!process.stdin.isTTY) throw new Error('Solo una persona puede decidir, desde una terminal interactiva.');
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = await terminal.question(`Escribe ${id} para aprobarlo: `);
-  terminal.close();
-  if (answer.trim() !== id) throw new Error('No se aprobó.');
-  await store.saveApproval(repo, ticket);
-  log('Aprobado.');
+  const skipped = new Set<string>();
+  try {
+    for (;;) {
+      const state = await deps.store.state(deps.config);
+      const next = findMissing(state).person.find(({ action }) => !skipped.has(action.id));
+      if (next === undefined) break;
+      log(`\n${'─'.repeat(60)}\n${next.text}\n`);
+      log(decisionText(state, next.action, await changedFiles(next.action, deps)));
+      const answer = await askPerson(terminal, state, next.action);
+      if (answer === null) skipped.add(next.action.id);
+      else await decide(state, next.action, answer, deps);
+    }
+  } finally {
+    terminal.close();
+  }
+  log('\nNo hay más decisiones por ahora. Continúa con: npm run factory -- seguir');
 }
 
-async function run(id: string): Promise<void> {
-  const { repo, base, config } = await context();
-  const ticket = await store.loadTicket(repo, id);
-  await store.requireApproval(repo, ticket);
-  const result = await runTicket(
-    { ticket, base },
-    {
-      config,
-      agents: claudeAgents(config, rolesDir, log),
-      workspace: await gitWorkspace(repo),
-      commands: shellCommands(config.limits.minutes),
-      log,
-    },
-  );
-  await store.saveRun(repo, result);
-  if (result.status === 'stopped') throw new Error([`Detenido: ${result.reason}`, ...result.failures.slice(-1)].join('\n\n'));
-  log(`Listo para tu revisión: ${result.branch ?? ''} (${result.failures.length} fallo(s) corregidos en el camino)`);
+async function changedFiles({ kind, id }: PersonAction, { repo }: Context): Promise<string[]> {
+  if (!kind.startsWith('review-')) return [];
+  const names = await git(repo, 'diff', '--name-only', '--no-renames', '-z', `HEAD...factory/${id}`);
+  return names.split('\0').filter((name) => name !== '');
 }
 
-async function close(id: string, guard: string | undefined): Promise<void> {
-  const { repo, base, config } = await context();
-  const result = await store.loadRun(repo, id);
-  requireGuard(result, guard ?? null, await changedBetween(repo, result.base, base), config.paths.guards);
-  log(`${id} cerrado.`);
+async function askPerson(terminal: Interface, state: State, { kind, id }: PersonAction): Promise<Answer | null> {
+  if (kind === 'choose') {
+    const reply = (await terminal.question('\nEscribe el número de la opción o tu propia respuesta (Enter para dejarlo pendiente): ')).trim();
+    const proposal = state.decisions.find(({ decision }) => decision.id === id)?.decision.proposal ?? null;
+    return reply === '' ? null : { accept: true, choice: chosenText(proposal, reply) };
+  }
+  const reply = (await terminal.question(`\nEscribe ${id} para aceptar, o explica qué corregir (Enter para dejarlo pendiente): `)).trim();
+  if (reply === '') return null;
+  return reply.toUpperCase() === id ? { accept: true } : { accept: false, correction: reply };
 }
 
 async function main(): Promise<void> {
-  const { values, positionals } = parseArgs({
-    allowPositionals: true,
-    options: { spec: { type: 'string' }, guard: { type: 'string' } },
-  });
-  const [command, target] = positionals;
-  if (command === 'plan') return plan(target, values.spec);
-  if (target === undefined) {
-    log(HELP);
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: { archivo: { type: 'string' } } });
+  const [command, idea] = positionals;
+  if (command === 'pedir') return request(idea, values.archivo);
+  if (command === 'seguir') return proceed(await context());
+  if (command === 'decidir') return decidePending(await context());
+  if (command === 'estado') {
+    const { store, config } = await context();
+    log(missingText(findMissing(await store.state(config))));
     return;
   }
-  if (command === 'approve') return approve(target);
-  if (command === 'run') return run(target);
-  if (command === 'close') return close(target, values.guard);
+  if (command === 'revisar') {
+    const { repo, config } = await context();
+    await runDoctor(repo, config);
+    log('Listo: los agentes no pudieron leer ni escribir fuera de su carpeta.');
+    return;
+  }
   log(HELP);
 }
 

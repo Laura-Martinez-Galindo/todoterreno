@@ -1,111 +1,175 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { shellCommands } from '../src/adapters/commands.ts';
-import { git, gitWorkspace } from '../src/adapters/git.ts';
-import { configSchema } from '../src/core/config.ts';
-import type { Finding, Ticket } from '../src/core/ticket.ts';
-import type { RunResult } from '../src/workflow/ports.ts';
-import { runTicket } from '../src/workflow/run-ticket.ts';
+import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
+import { fileStore } from '../src/adapters/store.ts';
+import type { Options, Question, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
+import { type Config, configSchema } from '../src/core/config.ts';
+import { findMissing } from '../src/core/detector.ts';
+import { type Input, inputText, type Output, type StepName, STEPS } from '../src/core/handoffs.ts';
+import { advance } from '../src/workflow/advance.ts';
+import { type Answer, decide } from '../src/workflow/decide.ts';
+import { createSpec } from '../src/workflow/planning.ts';
+import type { Dependencies } from '../src/workflow/ports.ts';
 
-export const config = configSchema.parse({
+const agent = { model: 'x', maxUsd: 1 };
+export const config: Config = configSchema.parse({
   claude: 'claude',
+  charter: null,
   setup: null,
   gates: [{ name: 'sintaxis', run: 'node --check src/index.js' }],
-  acceptance: 'node --test "tests/acceptance/**/*.test.js"',
-  paths: { builder: ['src/**'], testAuthor: ['tests/acceptance/**'], guards: ['tests/**', 'eslint.config.js'] },
-  risk: { high: ['src/pagos/**'], medium: ['src/**'] },
-  limits: { attempts: 3, instructionChars: 12_000, specChars: 60_000, minutes: 1 },
-  agents: {
-    planner: { model: 'opus', maxUsd: 1 },
-    testAuthor: { model: 'opus', maxUsd: 1 },
-    builder: { model: 'sonnet', maxUsd: 1 },
-    verifier: { model: 'opus', maxUsd: 1 },
+  acceptance: { run: 'node --test "tests/acceptance/**/*.test.js"', paths: ['tests/acceptance/**'] },
+  lessons: { run: 'node --test "tests/lessons/**/*.test.js"', paths: ['tests/lessons/**'] },
+  contracts: ['src/contracts/**'],
+  profiles: {
+    backend: { paths: ['src/**', '!src/ui/**'], skills: ['factory:backend'] },
+    frontend: { paths: ['src/ui/**'], skills: ['factory:frontend'] },
   },
+  risk: { high: ['src/pagos/**'], medium: ['src/**'] },
+  limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 60_000, minutes: 1, usdPerSession: 100 },
+  agents: { researcher: agent, planner: agent, architect: agent, testAuthor: agent, builder: agent, qa: agent },
 });
 
-export const ticket: Ticket = {
-  id: 'T001',
-  title: 'Sumar dos números',
-  problem: 'Hace falta una función que sume dos números.',
-  criteria: [{ id: 'C1', text: 'sum(2, 3) devuelve 5' }],
-  outOfScope: [],
-  interfaces: ['src/sum.js exporta sum(a, b)'],
-  files: ['src/sum.js'],
-  risk: 'low',
-  spec: null,
-};
-
-export const RIGHT = 'export const sum = (a, b) => a + b;\n';
-export const WRONG = 'export const sum = (a, b) => a - b;\n';
-const ACCEPTANCE = `import assert from 'node:assert/strict';
-import test from 'node:test';
-import { sum } from '../../src/sum.js';
-test('C1: suma', () => assert.equal(sum(2, 3), 5));
-`;
-
 type Files = Readonly<Record<string, string>>;
-
-export interface Script {
-  readonly tests?: Files;
-  /** Lo que escribe el constructor en cada intento; repite el último. */
-  readonly builds: readonly Files[];
-  readonly findings?: readonly Finding[][];
-  readonly acceptance?: string;
-  readonly gate?: string;
-}
-
-async function write(root: string, files: Files): Promise<void> {
+export async function write(root: string, files: Files): Promise<void> {
   for (const [path, content] of Object.entries(files)) {
     await mkdir(dirname(join(root, path)), { recursive: true });
     await writeFile(join(root, path), content);
   }
 }
 
-export async function newRepo(): Promise<string> {
+export async function newRepo(files: Files = {}): Promise<string> {
   const repo = await mkdtemp(join(tmpdir(), 'factory-test-'));
   await git(repo, 'init', '-q', '-b', 'main');
   await git(repo, 'config', 'user.email', 'test@example.test');
   await git(repo, 'config', 'user.name', 'Test');
-  await write(repo, { 'package.json': '{"type":"module"}\n', 'src/index.js': 'export {};\n' });
+  await write(repo, { 'package.json': '{"type":"module"}\n', 'src/index.js': 'export {};\n', ...files });
   await git(repo, 'add', '-A');
   await git(repo, 'commit', '-q', '-m', 'inicio');
   return repo;
 }
 
-export interface Outcome {
+export const RIGHT = 'export const sum = (a, b) => a + b;\n';
+export const WRONG = 'export const sum = (a, b) => a - b;\n';
+export const testFile = (name: string, body: string, from = '../../src/sum.js') => `import assert from 'node:assert/strict';
+import test from 'node:test';
+import { sum } from '${from}';
+test('${name}', () => { ${body} });
+`;
+
+export const specDraft: Output<'spec'> = {
+  title: 'Sumar dos números',
+  goal: 'La app necesita sumar dos números.',
+  requirements: [{ id: 'R1', text: 'Se pueden sumar dos números' }],
+  omissions: { errors: 'No aplica', permissions: 'No aplica', emptyData: 'No aplica', personalData: 'No aplica', mobile: 'No aplica' },
+  outOfScope: [],
+  questions: [],
+  files: ['src/sum.js'],
+  risk: 'low',
+};
+export const ticketDraft: TicketDraft = {
+  title: 'Sumar dos números',
+  problem: 'Hace falta una función que sume.',
+  requirements: ['R1'],
+  criteria: [{ id: 'C1', text: 'sum(2, 3) devuelve 5' }],
+  interfaces: ['src/sum.js exporta sum(a, b)'],
+  outOfScope: [],
+  files: ['src/sum.js'],
+  profiles: ['backend'],
+  decisions: [],
+  after: [],
+  risk: 'low',
+};
+export const question = (kind: Question['kind']): Question => ({ id: 'Q1', kind, question: '¿Qué camino tomamos?', context: '' });
+export const options = (source: string): Options => {
+  const option = { summary: 'Un camino', value: 'Alto', cost: 'Bajo', risk: 'Bajo', difficulty: 'Baja', reversibility: 'Fácil', sources: [source] };
+  return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], recommendation: 'Opción A', unconfirmed: [] };
+};
+export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null };
+export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5' }], findings: [] };
+
+export type Script = { [S in StepName]?: (input: Input<S>, cwd: string, call: number) => Promise<Output<S>> | Output<S> };
+
+const DEFAULT: Script = {
+  spec: () => specDraft,
+  tickets: () => ({ tickets: [ticketDraft] }),
+  tests: async ({ ticket }, cwd) => {
+    await write(cwd, { [`tests/acceptance/${ticket.id}.test.js`]: testFile(`${ticket.id}-C1: suma`, 'assert.equal(sum(2, 3), 5)') });
+    return { summary: 'Pruebas listas' };
+  },
+  build: async (_, cwd) => {
+    await write(cwd, { 'src/sum.js': RIGHT });
+    return delivery;
+  },
+  verify: () => approved,
+};
+
+export interface Factory {
   readonly repo: string;
-  readonly result: RunResult;
-  readonly builderTasks: string[];
-  readonly builderSawTests: boolean;
+  readonly deps: Dependencies;
+  /** Entradas que recibió cada paso, en orden y ya como texto. */
+  readonly calls: { step: StepName; text: string }[];
+  request(): Promise<Spec>;
+  advance(): Promise<ReturnType<typeof findMissing>>;
+  answer(kind: string, answer?: Answer): Promise<void>;
+  ticket(id?: string): Promise<{ ticket: Ticket; run: NonNullable<Awaited<ReturnType<Dependencies['store']['state']>>['tickets'][number]['run']>; merged: boolean }>;
 }
 
-/** Flujo real con git y comandos reales; solo los agentes siguen un guion. */
-export async function runScript(script: Script): Promise<Outcome> {
-  const repo = await newRepo();
-  const builderTasks: string[] = [];
-  let builderSawTests = false;
-  let reviews = 0;
-  const result = await runTicket(
-    { ticket, base: (await git(repo, 'rev-parse', 'HEAD')).trim() },
-    {
-      config: { ...config, acceptance: script.acceptance ?? config.acceptance, gates: [{ name: 'control', run: script.gate ?? 'node --check src/index.js' }] },
-      workspace: await gitWorkspace(repo),
-      commands: shellCommands(1),
-      log: () => undefined,
-      agents: {
-        async edit(role, task, cwd) {
-          if (role === 'testAuthor') {
-            await write(cwd, script.tests ?? { 'tests/acceptance/sum.test.js': ACCEPTANCE });
-            return;
-          }
-          builderSawTests ||= await readFile(join(cwd, 'tests/acceptance/sum.test.js')).then(() => true, () => false);
-          await write(cwd, script.builds[Math.min(builderTasks.length, script.builds.length - 1)] ?? {});
-          builderTasks.push(task);
-        },
-        verify: () => Promise.resolve([...(script.findings?.[reviews++] ?? [])]),
+/** Flujo real con Git, archivos y comandos reales; solo los agentes siguen un guion. */
+export async function newFactory(script: Script = {}, change: Partial<Config> = {}, files: Files = {}): Promise<Factory> {
+  const repo = await newRepo(files);
+  const settings = { ...config, ...change };
+  const calls: Factory['calls'] = [];
+  const steps = { ...DEFAULT, ...script };
+  const store = fileStore(repo, join(import.meta.dirname, '..', 'skills'), settings);
+  const deps: Dependencies = {
+    config: settings,
+    store,
+    repository: gitRepository(repo),
+    commands: shellCommands(1),
+    workspace: () => gitWorkspace(repo),
+    brokenLinks: (urls) => Promise.resolve(urls.filter((url) => url.includes('roto'))),
+    log: () => undefined,
+    agents: {
+      spentUsd: () => calls.length,
+      async ask(step, input, cwd, reject) {
+        const text = inputText(step, input);
+        const call = calls.filter((entry) => entry.step === step).length;
+        calls.push({ step, text });
+        const handler = steps[step] as ((given: typeof input, cwd: string, call: number) => unknown) | undefined;
+        if (handler === undefined) throw new Error(`El guion no espera el paso ${step}`);
+        const output = STEPS[step].delivers.parse(await handler(input, cwd, call)) as Output<typeof step>;
+        const reason = (await reject?.(output)) ?? null;
+        if (reason !== null) throw new Error(reason);
+        return output;
       },
     },
-  );
-  return { repo, result, builderTasks, builderSawTests };
+  };
+  return {
+    repo, deps, calls,
+    request: () => createSpec('Quiero sumar', null, deps),
+    advance: () => advance(deps),
+    async answer(kind, answer = { accept: true }) {
+      const state = await store.state(settings);
+      const pending = findMissing(state).person;
+      const next = pending.find(({ action }) => action.kind === kind);
+      if (next === undefined) throw new Error(`No espera ${kind}, sino ${pending.map(({ action }) => action.kind).join(', ')}`);
+      await decide(state, next.action, answer, deps);
+    },
+    async ticket(id = 'T001') {
+      const found = (await store.state(settings)).tickets.find(({ ticket }) => ticket.id === id);
+      if (found?.run == null) throw new Error(`${id} no se ha construido`);
+      return { ticket: found.ticket, run: found.run, merged: found.merged };
+    },
+  };
+}
+
+/** Lleva la fábrica hasta el primer resultado de construir. */
+export async function untilBuilt(factory: Factory): Promise<void> {
+  await factory.request();
+  await factory.answer('approve-spec');
+  await factory.advance();
+  await factory.answer('approve-ticket');
+  await factory.advance();
 }

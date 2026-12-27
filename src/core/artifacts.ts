@@ -1,0 +1,156 @@
+import { z } from 'zod';
+
+const text = (max: number) => z.string().min(3).max(max);
+const file = z.string().min(1).max(200);
+const riskSchema = z.enum(['low', 'medium', 'high']);
+export type Risk = z.infer<typeof riskSchema>;
+
+export const questionSchema = z.strictObject({
+  id: z.string().regex(/^Q\d+$/),
+  /** business y technical van al investigador; architecture, al arquitecto; person, directo a la persona. */
+  kind: z.enum(['business', 'technical', 'architecture', 'person']),
+  question: text(400),
+  context: z.string().max(1500),
+});
+export type Question = z.infer<typeof questionSchema>;
+
+export const specDraftSchema = z.strictObject({
+  title: text(100),
+  goal: text(1500),
+  requirements: z.array(z.strictObject({ id: z.string().regex(/^R\d+$/), text: text(400) })).min(1).max(20),
+  /** Lo que más se olvida. Cada punto exige una respuesta, aunque sea por qué no aplica. */
+  omissions: z.strictObject({
+    errors: text(400),
+    permissions: text(400),
+    emptyData: text(400),
+    personalData: text(400),
+    mobile: text(400),
+  }),
+  outOfScope: z.array(z.string().max(300)).max(10),
+  questions: z.array(questionSchema).max(8),
+  files: z.array(file).min(1).max(30),
+  risk: riskSchema,
+});
+export const specSchema = specDraftSchema.extend({ id: z.string().regex(/^S\d{3,}$/), request: z.string() });
+export type Spec = z.infer<typeof specSchema>;
+
+export const optionsSchema = z.strictObject({
+  options: z
+    .array(
+      z.strictObject({
+        name: text(80),
+        summary: text(600),
+        value: text(300),
+        cost: text(300),
+        risk: text(300),
+        difficulty: text(300),
+        reversibility: text(300),
+        sources: z.array(z.string().min(1).max(500)).min(1).max(6),
+      }),
+    )
+    .min(2)
+    .max(3),
+  recommendation: text(600),
+  unconfirmed: z.array(z.string().max(300)).max(8),
+});
+export type Options = z.infer<typeof optionsSchema>;
+
+export const decisionSchema = z.strictObject({
+  id: z.string().regex(/^D\d{3,}$/),
+  spec: z.string(),
+  question: questionSchema,
+  proposal: optionsSchema.nullable(),
+  brokenSources: z.array(z.string()),
+  /** Solo la escribe una persona. */
+  choice: z.string().nullable(),
+  contracts: z.strictObject({ summary: z.string(), commit: z.string().nullable() }).nullable(),
+  /** Por qué la persona rechazó los contratos anteriores. */
+  correction: z.string().nullable(),
+});
+export type Decision = z.infer<typeof decisionSchema>;
+
+const ticketDraftSchema = z.strictObject({
+  title: text(100),
+  problem: text(1500),
+  requirements: z.array(z.string().regex(/^R\d+$/)).min(1),
+  criteria: z.array(z.strictObject({ id: z.string().regex(/^C\d+$/), text: text(400) })).min(1).max(8),
+  interfaces: z.array(z.string().max(500)).max(10),
+  outOfScope: z.array(z.string().max(300)).max(8),
+  files: z.array(file).min(1).max(20),
+  profiles: z.array(z.string()).min(1).max(4),
+  decisions: z.array(z.string().regex(/^D\d{3,}$/)),
+  /** Posición, desde 1, de los tickets de este mismo plan que deben integrarse antes. */
+  after: z.array(z.int().min(1)),
+  risk: riskSchema,
+});
+export type TicketDraft = z.infer<typeof ticketDraftSchema>;
+export const planSchema = z.strictObject({ tickets: z.array(ticketDraftSchema).min(1).max(8) });
+
+export const ticketSchema = ticketDraftSchema.extend({
+  id: z.string().regex(/^T\d{3,}$/),
+  spec: z.string(),
+  after: z.array(z.string()),
+});
+export type Ticket = z.infer<typeof ticketSchema>;
+
+export const revisionSchema = z.strictObject({
+  ticket: ticketDraftSchema.omit({ after: true, decisions: true }),
+  question: questionSchema.nullable(),
+});
+
+export const noteSchema = z.strictObject({ summary: text(1000) });
+export const deliverySchema = z.strictObject({
+  summary: text(1000),
+  doubts: z.array(z.string().max(300)).max(5),
+  /** El constructor no edita contratos: los pide y la persona decide. */
+  contractChange: z.strictObject({ contract: text(300), reason: text(600), proposal: text(600) }).nullable(),
+});
+export type Delivery = z.infer<typeof deliverySchema>;
+
+export const reportSchema = z.strictObject({
+  criteria: z.array(z.strictObject({ criterion: z.string(), met: z.boolean(), evidence: text(600) })).min(1),
+  findings: z.array(z.strictObject({ criterion: z.string(), problem: text(600), reproduction: text(600) })).max(10),
+});
+export type Report = z.infer<typeof reportSchema>;
+
+export const failureSchema = z.strictObject({
+  /** Nombre del control que falló, «QA» o «persona». */
+  source: z.string(),
+  detail: z.string(),
+  commit: z.string(),
+});
+export type Failure = z.infer<typeof failureSchema>;
+
+export const runSchema = z.strictObject({
+  ticket: z.string(),
+  base: z.string(),
+  status: z.enum(['ready', 'stopped', 'superseded']),
+  reason: z.string(),
+  commit: z.string().nullable(),
+  /** Un cambio de contrato va directo al arquitecto, sin que nadie lo reinterprete. */
+  contractRequest: z.string().nullable(),
+  failures: z.array(failureSchema),
+  deliveries: z.array(deliverySchema),
+  reports: z.array(reportSchema),
+});
+export type Run = z.infer<typeof runSchema>;
+
+export const lessonDraftSchema = z.strictObject({
+  title: text(120),
+  explanation: text(600),
+  /** false si ninguna prueba ni regla podría detectarlo. */
+  automatable: z.boolean(),
+});
+export const lessonSchema = z.strictObject({
+  id: z.string().regex(/^L\d{3,}$/),
+  ticket: z.string(),
+  failure: z.int().min(0),
+  title: z.string(),
+  explanation: z.string(),
+  commit: z.string().nullable(),
+  discarded: z.string().nullable(),
+  /** Otros trabajos correctos donde no molesta, y otros fallos parecidos que también detecta. */
+  evidence: z.strictObject({ quietOn: z.int(), alsoDetects: z.int(), similar: z.int() }).nullable(),
+  createdAfter: z.int().min(0),
+});
+export type Lesson = z.infer<typeof lessonSchema>;

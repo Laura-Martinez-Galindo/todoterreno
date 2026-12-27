@@ -1,5 +1,6 @@
 {
   "claude": "claude",
+  "charter": null,
   "setup": "npm ci",
   "gates": [
     { "name": "tipos", "run": "npm run types" },
@@ -8,21 +9,23 @@
     { "name": "pruebas", "run": "npm test" },
     { "name": "dependencias", "run": "npm audit --audit-level=high" }
   ],
-  "acceptance": "node --test \"tests/acceptance/**/*.test.ts\"",
-  "paths": {
-    "builder": ["src/**"],
-    "testAuthor": ["tests/acceptance/**"],
-    "guards": ["tests/**", "eslint.config.js", "tsconfig.json", "knip.json", "factory.config.json", ".github/workflows/**"]
+  "acceptance": { "run": "node --test \"tests/acceptance/**/*.test.ts\"", "paths": ["tests/acceptance/**"] },
+  "lessons": { "run": "node --test \"tests/lessons/**/*.test.ts\"", "paths": ["tests/lessons/**"] },
+  "contracts": ["src/core/artifacts.ts", "src/core/handoffs.ts", "src/workflow/ports.ts", "eslint.config.js"],
+  "profiles": {
+    "backend": { "paths": ["src/**", "tests/unit/**"], "skills": ["factory:backend"] }
   },
   "risk": {
-    "high": ["src/core/policy.ts", "src/workflow/**", "src/adapters/claude.ts", "src/adapters/store.ts"],
+    "high": ["src/core/policy.ts", "src/core/detector.ts", "src/workflow/**", "src/adapters/**"],
     "medium": ["src/**"]
   },
-  "limits": { "attempts": 3, "instructionChars": 12000, "specChars": 60000, "minutes": 20 },
+  "limits": { "attempts": 3, "openReviews": 3, "instructionChars": 12000, "inputChars": 120000, "minutes": 20, "usdPerSession": 15 },
   "agents": {
+    "researcher": { "model": "opus", "maxUsd": 3 },
     "planner": { "model": "opus", "maxUsd": 3 },
+    "architect": { "model": "opus", "maxUsd": 3 },
     "testAuthor": { "model": "opus", "maxUsd": 3 },
     "builder": { "model": "sonnet", "maxUsd": 3 },
-    "verifier": { "model": "opus", "maxUsd": 2 }
+    "qa": { "model": "opus", "maxUsd": 2 }
   }
 }

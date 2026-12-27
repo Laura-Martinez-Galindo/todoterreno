@@ -1,0 +1,5 @@
+- Valida los datos en la frontera, donde entran al sistema, y confía en los tipos hacia adentro.
+- Comprueba permisos en el servidor en cada operación. Nunca confíes en lo que oculta la pantalla.
+- Una operación que cambia varios datos ocurre completa o no ocurre.
+- Considera que una petición puede llegar dos veces.
+- Un error dice qué pasó a quien puede arreglarlo, sin mostrar datos internos a quien usa la app.

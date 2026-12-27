@@ -1,80 +1,111 @@
 import assert from 'node:assert/strict';
+import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
-import { claudeArguments } from '../../src/adapters/claude.ts';
-import { loadConfig, loadTicket, requireApproval, saveApproval, saveTickets } from '../../src/adapters/store.ts';
-import { git } from '../../src/adapters/git.ts';
-import { filesOutside, matches, ticketRisk } from '../../src/core/policy.ts';
+import { claudeArguments, loadInstructions } from '../../src/adapters/claude.ts';
+import { isPublic } from '../../src/adapters/links.ts';
+import { fileStore } from '../../src/adapters/store.ts';
+import type { Run } from '../../src/core/artifacts.ts';
+import { configSchema } from '../../src/core/config.ts';
+import { findMissing, repeatedFailures, type State } from '../../src/core/detector.ts';
+import { inputText, type StepName, STEPS } from '../../src/core/handoffs.ts';
+import { builderPaths, filesOutside, matches, realRisk } from '../../src/core/policy.ts';
 import { assertBudget } from '../../src/core/prompt.ts';
-import { planSchema } from '../../src/core/ticket.ts';
-import { requireGuard } from '../../src/workflow/close-ticket.ts';
-import type { RunResult } from '../../src/workflow/ports.ts';
-import { config, newRepo, ticket } from '../support.ts';
+import { readJson } from '../../src/adapters/store.ts';
+import { config, newRepo, ticketDraft } from '../support.ts';
+
+const root = join(import.meta.dirname, '..', '..');
+const steps = Object.keys(STEPS) as StepName[];
 
 test('los patrones no dejan salir de la carpeta permitida', () => {
   assert.equal(matches('src/a/b.ts', ['src/**']), true);
   assert.equal(matches('src/../package.json', ['src/**']), false);
   assert.equal(matches('src2/a.ts', ['src/**']), false);
   assert.equal(matches('a/b.ts', ['*.ts']), false);
-  assert.deepEqual(filesOutside(['src/a.ts', 'x.ts'], ['src/**']), ['x.ts']);
+  assert.equal(matches('lib/a.test.ts', ['lib/**', '!**/*.test.ts']), false);
 });
 
-test('una exclusión gana aunque la carpeta esté permitida', () => {
-  for (const patterns of [['lib/**', '!**/*.test.ts'], ['!**/*.test.ts', 'lib/**']]) {
-    assert.equal(matches('lib/auth/session.ts', patterns), true);
-    assert.equal(matches('lib/auth/session.test.ts', patterns), false);
-  }
-  assert.equal(matches('lib/a.ts', ['!**/*.test.ts']), false);
+test('ni una configuración permisiva deja tocar aprobaciones, controles o contratos', () => {
+  const open = { ...config, profiles: { todo: { paths: ['**'], skills: [] } } };
+  const files = ['factory/approvals/T001.json', 'factory.config.json', '.github/workflows/a.yml', '.claude/settings.json', 'src/contracts/a.js', 'tests/lessons/a.js', 'tests/acceptance/a.js'];
+  assert.deepEqual(filesOutside(files, builderPaths(open, 'todo')), files);
+  assert.deepEqual(filesOutside(['src/a.js'], builderPaths(open, 'todo')), []);
 });
 
 test('un agente puede subir el riesgo, nunca bajarlo', () => {
-  assert.equal(ticketRisk({ files: ['src/pagos/a.js'], risk: 'low' }, config.risk), 'high');
-  assert.equal(ticketRisk({ files: ['README.md'], risk: 'high' }, config.risk), 'high');
-  assert.equal(ticketRisk({ files: ['README.md'], risk: 'low' }, config.risk), 'low');
+  assert.equal(realRisk({ files: ['src/pagos/a.js'], risk: 'low' }, config.risk), 'high');
+  assert.equal(realRisk({ files: ['README.md'], risk: 'high' }, config.risk), 'high');
+  assert.equal(realRisk({ files: ['README.md'], risk: 'low' }, config.risk), 'low');
 });
 
-test('unas instrucciones demasiado largas no inician la sesión', () => {
+test('un texto demasiado largo no inicia la sesión', () => {
   assert.throws(() => { assertBudget('Ticket', 'x'.repeat(11), 10); }, /el tope es 10/);
 });
 
-test('ningún rol recibe una terminal y solo dos pueden editar', () => {
-  const tools = (role: 'planner' | 'testAuthor' | 'builder' | 'verifier') => {
-    const args = claudeArguments(role, '', config, null);
-    assert.ok(args.includes('--restricted'));
-    return args[args.indexOf('--tools') + 1]?.split(',') ?? [];
-  };
-  for (const role of ['planner', 'testAuthor', 'builder', 'verifier'] as const) assert.ok(!tools(role).includes('Bash'));
-  for (const role of ['planner', 'verifier'] as const) assert.ok(!tools(role).some((tool) => ['Edit', 'Write'].includes(tool)));
-});
-
-test('cambiar un ticket anula su aprobación', async () => {
-  const repo = await newRepo();
-  const { title, problem, criteria, outOfScope, interfaces, files, risk } = ticket;
-  const [saved] = await saveTickets(repo, [{ title, problem, criteria, outOfScope, interfaces, files, risk }], null);
-  assert.equal(saved?.id, 'T001');
-  await assert.rejects(requireApproval(repo, ticket), /no está aprobado/);
-  await saveApproval(repo, ticket);
-  await requireApproval(repo, await loadTicket(repo, 'T001'));
-  await assert.rejects(requireApproval(repo, { ...ticket, risk: 'medium' }), /cambió después de aprobarse/);
-});
-
-test('un ticket con fallos no se cierra sin una regla o prueba nueva', () => {
-  const run: RunResult = { ticketId: 'T001', base: 'x', status: 'ready', reason: '', branch: 'b', failures: ['algo'] };
-  const allowed = config.paths.guards;
-  assert.throws(() => { requireGuard(run, null, [], allowed); }, /--guard/);
-  assert.throws(() => { requireGuard(run, 'README.md', ['README.md'], allowed); }, /no es una regla/);
-  assert.throws(() => { requireGuard(run, 'tests/a.test.ts', [], allowed); }, /no cambió/);
-  requireGuard(run, 'tests/a.test.ts', ['tests/a.test.ts'], allowed);
-  requireGuard({ ...run, failures: [] }, null, [], allowed);
-});
-
-test('la configuración de este repositorio es válida', async () => {
-  const repo = join(import.meta.dirname, '..', '..');
-  assert.ok((await loadConfig(repo, 'HEAD')).gates.length > 0);
-  assert.ok((await git(repo, 'ls-files', 'agents')).includes('builder.md'));
-});
-
-test('el esquema que recibe Claude usa un dialecto que acepta', () => {
-  const args = claudeArguments('planner', '', config, planSchema);
+const toolsOf = (step: StepName): string[] => {
+  const args = claudeArguments(step, '', config);
+  assert.ok(args.includes('--restricted'));
   assert.match(args[args.indexOf('--json-schema') + 1] ?? '', /draft-07/);
+  return args[args.indexOf('--tools') + 1]?.split(',') ?? [];
+};
+
+test('nadie recibe terminal, y nadie tiene a la vez internet y el código', () => {
+  for (const step of steps) {
+    const tools = toolsOf(step);
+    assert.ok(!tools.includes('Bash'), step);
+    assert.ok(!(tools.includes('WebFetch') && tools.includes('Read')), step);
+  }
+  const editors = steps.filter((step) => toolsOf(step).includes('Write'));
+  assert.deepEqual(editors, ['contracts', 'tests', 'build', 'lesson']);
+});
+
+test('cada paso tiene instrucciones que caben en el tope', async () => {
+  for (const step of steps) assertBudget(step, await loadInstructions(join(root, 'agents'), step), 4000);
+});
+
+test('un artefacto de más o de menos detiene el paso', () => {
+  const ticket = { ...ticketDraft, id: 'T001', spec: 'S001', after: [] };
+  const input = { ticket, decisions: [], changes: '', results: [], mode: 'review' };
+  assert.match(inputText('verify', input), /## ticket/);
+  assert.throws(() => inputText('verify', { ...input, delivery: 'Confía en mí' }), /delivery/);
+  assert.throws(() => inputText('verify', { ...input, ticket: undefined }), /ticket/);
+});
+
+const run = (ticket: string, source: string): Run => ({
+  ticket, base: 'a', status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], failures: [{ source, detail: '', commit: 'b' }],
+});
+const entry = (id: string, source: string): State['tickets'][number] => ({
+  ticket: { ...ticketDraft, id, spec: 'S001', after: [] }, approved: true, merged: true, run: run(id, source),
+});
+
+test('un error repetido en dos tickets se avisa y llega al planificador', () => {
+  assert.deepEqual(repeatedFailures([entry('T001', 'tipos'), entry('T002', 'linter')]), []);
+  assert.deepEqual(repeatedFailures([entry('T001', 'tipos'), entry('T002', 'tipos')]), ['«tipos» falló en T001, T002']);
+});
+
+test('una regla que nunca se dispara se propone para borrar', () => {
+  const lesson = { id: 'L001', ticket: 'T001', failure: 0, title: 'Vieja', explanation: '', commit: 'c', discarded: null, evidence: null, createdAfter: 0 };
+  const tickets = Array.from({ length: 15 }, (_, index) => entry(`T${String(index + 1).padStart(3, '0')}`, `control ${index}`));
+  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }] });
+  assert.deepEqual(findMissing(state(14)).notices, []);
+  assert.match(findMissing(state(15)).notices.join(), /Considera borrarla: Vieja/);
+});
+
+test('las fuentes nunca apuntan al propio computador ni a la red local', () => {
+  assert.equal(isPublic('https://docs.python.org/3/'), true);
+  for (const address of ['http://a.com', 'https://localhost', 'https://127.0.0.1', 'https://[::1]/', 'https://192.168.0.1', 'https://nas.local', 'https://intranet', 'https://a.com:8443', 'https://2130706433', 'file:///etc/passwd', 'nada']) {
+    assert.equal(isPublic(address), false, address);
+  }
+});
+
+test('un archivo dañado es un error, no una ausencia', async () => {
+  const repo = await newRepo({ 'factory/specs/S001.json': '{' });
+  await assert.rejects(fileStore(repo, '', config).state(config), /S001\.json no es válido/);
+});
+
+test('la configuración de este repositorio es válida y sus skills existen', async () => {
+  const own = await readJson(join(root, 'factory.config.json'), configSchema);
+  assert.ok(own !== null);
+  const names = [...Object.values(own.profiles), ...Object.values(config.profiles)].flatMap(({ skills }) => skills);
+  for (const name of names) await access(join(root, 'skills', `${name.replace('factory:', '')}.md`));
 });
