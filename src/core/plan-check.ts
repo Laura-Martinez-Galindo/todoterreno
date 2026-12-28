@@ -28,13 +28,11 @@ const handlesFailure = ({ omissions, requirements }: SpecDraft): boolean =>
 
 /** Lo que una spec debe cumplir y un programa puede comprobar sin opinar. */
 export function specProblem(draft: SpecDraft, previous: Spec | null): string | null {
-  const bare = draft.questions.find(({ kind, suggestion }) => kind === 'person' && suggestion === null);
   return firstProblem([
     repeatedId(draft.requirements),
     ...draft.requirements.map(({ id, text }) => vagueProblem(id, text)),
     vagueProblem('success', draft.success),
     handlesFailure(draft) ? null : 'Falta al menos un requisito «Si… entonces…» que diga qué pasa cuando algo falla',
-    bare === undefined ? null : `La pregunta ${bare.id} es para la persona y necesita tu recomendación en \`suggestion\``,
     (previous?.round ?? 0) >= MAX_ROUNDS && draft.questions.length > 0
       ? `Ya hubo ${MAX_ROUNDS} rondas de preguntas. Decide lo que falta y ponlo en \`assumptions\``
       : null,

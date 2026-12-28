@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { fileLab } from '../../src/adapters/lab.ts';
-import { answersProblem, applyEdits, type EvalCase, judged, passesProgram, REPEATS, verdict } from '../../src/core/evals.ts';
+import { answersProblem, applyEdits, type EvalCase, failsClearly, judged, passesProgram, REPEATS, verdict } from '../../src/core/evals.ts';
 import { InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../../src/core/handoffs.ts';
 import { type Bench, improve, settle } from '../../src/workflow/improve.ts';
 import type { Agents } from '../../src/workflow/ports.ts';
@@ -94,9 +94,12 @@ test('si todo pasa no propone cambios, y un empate no cambia nada', async (t) =>
   const { bench, seen } = await newBench(t, { spec: () => asks });
   assert.equal(await improve('spec', bench), null);
   assert.ok(!seen.some(({ step }) => step === 'improve'));
-  assert.match(verdict({ a: 2 }, { a: 2 }) ?? '', /No mejora/);
+  assert.match(verdict({ a: 2 }, { a: 2 }) ?? '', /Ninguna comprobación mejora/);
   assert.match(verdict({ a: 2, b: 3 }, { a: 3, b: 2 }) ?? '', /Empeora/);
-  assert.equal(verdict({ a: 2, b: 3 }, { a: 3, b: 3 }), null);
+  assert.match(verdict({ a: 2, b: 3 }, { a: 3, b: 3 }) ?? '', /con claridad/, 'una repetición de diferencia puede ser casualidad');
+  assert.equal(verdict({ a: 1, b: 3 }, { a: 3, b: 3 }), null);
+  assert.equal(failsClearly({ a: 2, b: 3 }), false);
+  assert.equal(failsClearly({ a: 1, b: 3 }), true);
 });
 
 test('un cambio solo toca los archivos del paso, donde el texto aparece una vez', () => {

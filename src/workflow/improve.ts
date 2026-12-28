@@ -1,6 +1,6 @@
 import type { Config } from '../core/config.ts';
 import {
-  answersProblem, applyEdits, type EvalCase, failing, type Improvement, judged, type Measured, passesProgram, REPEATS, type Score, verdict,
+  answersProblem, applyEdits, type EvalCase, failing, failsClearly, type Improvement, judged, type Measured, passesProgram, REPEATS, type Score, verdict,
 } from '../core/evals.ts';
 import { InvalidDelivery } from '../core/handoffs.ts';
 import { specProblem } from '../core/plan-check.ts';
@@ -17,13 +17,15 @@ type Delivery = Readonly<Record<string, unknown>>;
 const textOf = (delivery: Delivery): string => JSON.stringify(delivery, null, 1);
 
 /** Corre un caso una vez. null: el agente no logró una entrega válida, y cuenta como fallo de todas las comprobaciones. */
-async function attempt(item: EvalCase, agents: Agents, { lab }: Bench): Promise<Delivery | null> {
+async function attempt(item: EvalCase, agents: Agents, { lab, log }: Bench): Promise<Delivery | null> {
   const input = { request: item.request, charter: null, previous: null, decisions: [], otherSpecs: [], repeatedFailures: [] };
   try {
     return await lab.inProject(item.name, (cwd) => agents.ask(item.step, input, cwd, (output) => specProblem(output, null)));
   } catch (error) {
-    if (error instanceof InvalidDelivery) return null;
-    throw error;
+    if (!(error instanceof InvalidDelivery)) throw error;
+    // Sin el motivo, una entrega rechazada parece un error de criterio del agente.
+    log(`  ${item.name}: entrega rechazada. ${error.message}`);
+    return null;
   }
 }
 
@@ -98,8 +100,15 @@ export async function improve(step: Measured, bench: Bench): Promise<Improvement
     log(failing(before).length === 0 ? 'Pasó todos los casos. No hay nada que corregir.' : 'Solo falla en casos reservados. Hace falta un caso de práctica nuevo que muestre ese error.');
     return null;
   }
+  if (!failsClearly(only(practice, before))) {
+    log(`Solo falló alguna repetición suelta, y puede ser casualidad. No se cambia nada:\n${failures.join('\n')}`);
+    return null;
+  }
   return search(step, { cases, practice, files, before, failures }, bench);
 }
+
+const only = (items: readonly EvalCase[], score: Score): Score =>
+  Object.fromEntries(Object.entries(score).filter(([key]) => items.some(({ name }) => key.startsWith(`${name}/`))));
 
 const describe = (items: readonly EvalCase[], score: Score): string[] =>
   items.flatMap(({ name, request, checks }) =>
@@ -119,7 +128,6 @@ interface Search {
 async function search(step: Measured, { cases, practice, files, before, failures }: Search, bench: Bench): Promise<Improvement | null> {
   const { lab, log } = bench;
   const reserved = cases.filter((item) => item.reserved);
-  const only = (items: readonly EvalCase[]): Score => Object.fromEntries(Object.entries(before).filter(([key]) => items.some(({ name }) => key.startsWith(`${name}/`))));
   const rejected: string[] = [];
   for (let number = 1; number <= ATTEMPTS; number++) {
     log(`Evaluador: propone un cambio (intento ${number} de ${ATTEMPTS})`);
@@ -128,7 +136,7 @@ async function search(step: Measured, { cases, practice, files, before, failures
     const changed = applyEdits(files, draft.edits);
     // Primero la práctica: si ahí no mejora, no se gasta en los reservados.
     const tried = await measure(practice, changed, bench);
-    let reason = verdict(only(practice), tried);
+    let reason = verdict(only(practice, before), tried);
     let after = tried;
     if (reason === null) {
       after = { ...tried, ...(await measure(reserved, changed, bench)) };
