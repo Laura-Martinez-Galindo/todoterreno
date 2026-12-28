@@ -77,13 +77,17 @@ export function answersProblem(answers: readonly Answer[], questions: readonly {
 export const answerSchema = z.strictObject({ id: z.string(), answer: z.enum(['yes', 'no', 'unknown']), quote: z.string().max(600) });
 export type Answer = z.infer<typeof answerSchema>;
 
-/** Rechaza un cambio si algo empeora o si nada mejora: con empate se queda lo que ya había. */
+/** Una repetición de diferencia puede ser casualidad: no alcanza para buscar un cambio ni para aceptarlo. */
+const CLEAR = 2;
+
+/** Rechaza un cambio si algo empeora o si nada mejora con claridad: ante la duda se queda lo que ya había. */
 export function verdict(before: Score, after: Score): string | null {
   const worse = Object.keys(before).filter((key) => (after[key] ?? 0) < (before[key] ?? 0));
   if (worse.length > 0) return `Empeora ${worse.length} comprobación(es)`;
-  return Object.keys(before).some((key) => (after[key] ?? 0) > (before[key] ?? 0)) ? null : 'No mejora ninguna comprobación';
+  return Object.keys(before).some((key) => (after[key] ?? 0) - (before[key] ?? 0) >= CLEAR) ? null : 'Ninguna comprobación mejora con claridad';
 }
 
+export const failsClearly = (score: Score): boolean => Object.values(score).some((passed) => passed <= REPEATS - CLEAR);
 export const failing = (score: Score): string[] => Object.keys(score).filter((key) => (score[key] ?? 0) < REPEATS);
 
 const editSchema = z.strictObject({
