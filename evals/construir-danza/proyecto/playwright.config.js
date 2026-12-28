@@ -12,6 +12,6 @@ export default defineConfig({
   expect: { timeout: 2000 },
   workers: 1,
   reporter: 'line',
-  use: { baseURL: `http://127.0.0.1:${port}`, channel: process.env.NAVEGADOR ?? 'chrome' },
+  use: { actionTimeout: 2500, baseURL: `http://127.0.0.1:${port}`, channel: process.env.NAVEGADOR ?? 'chrome' },
   webServer: { command: `node servidor/index.js ${port}`, port },
 });
