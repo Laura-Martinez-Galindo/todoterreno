@@ -16,6 +16,8 @@ interface Job {
   readonly base: string;
   readonly risk: Risk;
   readonly workspace: Workspace;
+  /** La pantalla que escogió la persona. */
+  readonly screen: string | null;
 }
 interface Record {
   readonly failures: Failure[];
@@ -39,7 +41,7 @@ export async function runTicket(ticket: Ticket, decisions: readonly Decision[], 
     ticket: ticket.id, base, status, reason, commit, contractRequest: null, ...record,
   });
   return withWorkspace(deps, async (workspace) => {
-    const job = { ticket, decisions, base, risk, workspace };
+    const job = { ticket, decisions, base, risk, workspace, screen: await deps.store.chosenScreen(ticket.id) };
     try {
       await requireGreenBase(job, deps);
       const tests = await writeTests(ticket, decisions, base, workspace, deps);
@@ -109,6 +111,7 @@ async function buildOne(job: Job, builder: { profile: string; cwd: string; commi
       skills: await deps.store.skills(deps.config.profiles[profile]?.skills ?? []),
       failure: failure === null ? null : failureText(failure),
       folders,
+      screen: profile === 'frontend' ? job.screen : null,
     },
     cwd,
     () => outsideProblem(workspace, cwd, folders),
@@ -116,17 +119,22 @@ async function buildOne(job: Job, builder: { profile: string; cwd: string; commi
     // Si insiste en salirse de su parte, el ticket está mal repartido: lo recibe el planificador.
     throw error instanceof InvalidDelivery ? new Stop(error.message) : error;
   });
-  if (delivery.contractChange !== null) {
-    const { contract, reason, proposal } = delivery.contractChange;
-    throw new ContractRequest(`El constructor (${profile}) pide cambiar el contrato ${contract}. Motivo: ${reason} Propuesta: ${proposal}`);
-  }
-  if (delivery.blocked !== null) throw new Stop(`El constructor dice que ${delivery.blocked.criterion} no se puede cumplir: ${delivery.blocked.reason}`);
+  requirePossible(delivery, profile);
   const files = await workspace.changed(cwd);
   if (files.length > 0) builder.commit = await workspace.commit(cwd, `feat(${ticket.id}): ${ticket.title}`);
   return { delivery, files };
 }
 
 class ContractRequest extends Stop {}
+
+/** El constructor no decide solo: pide otro contrato o dice que el ticket no se puede cumplir. */
+function requirePossible(delivery: Delivery, profile: string): void {
+  if (delivery.contractChange !== null) {
+    const { contract, reason, proposal } = delivery.contractChange;
+    throw new ContractRequest(`El constructor (${profile}) pide cambiar el contrato ${contract}. Motivo: ${reason} Propuesta: ${proposal}`);
+  }
+  if (delivery.blocked !== null) throw new Stop(`El constructor dice que ${delivery.blocked.criterion} no se puede cumplir: ${delivery.blocked.reason}`);
+}
 
 function requireProgress(changes: readonly string[][], { risk }: Job, { config }: Dependencies): void {
   const all = changes.flat();
@@ -151,7 +159,7 @@ async function check(job: Job & { tests: string }, candidate: string, cwd: strin
   record.unnoticed = risk === 'low' ? [] : await unnoticed(built, ms, cwd, candidate, workspace, deps);
   const changes = trimOutput(await workspace.diff(job.base, candidate), 60_000);
   const results = resultsText(record, deps);
-  const { report, failure: found } = await review({ ticket, decisions: [...decisions], changes, results }, cwd, deps);
+  const { report, failure: found } = await review({ ticket, decisions: [...decisions], changes, results, screen: job.screen }, cwd, deps);
   if (report !== null) record.reports = [report];
   if (found !== null) return found;
   // Un hueco que ya se abrió se vuelve a intentar siempre.

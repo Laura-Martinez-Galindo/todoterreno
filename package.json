@@ -1,6 +1,6 @@
 {
   "name": "software-factory",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@playwright/mcp": "0.0.88",
+    "playwright": "1.67.0-alpha-2026-12-17",
     "zod": "^4.6.7"
   },
   "devDependencies": {

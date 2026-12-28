@@ -5,12 +5,16 @@ import {
   decisionSchema, deliverySchema, failureSchema, lessonDraftSchema, noteSchema, optionsSchema, planSchema,
   questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema,
 } from './artifacts.ts';
+import { screensDraftSchema } from './screens.ts';
 import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
 
 const charter = z.string().nullable();
 const decisions = z.array(decisionSchema);
 /** Dónde puede escribir. Un `!` al comienzo significa que ahí no. */
 const folders = z.array(z.string()).min(1);
+
+/** El HTML que escogió la persona, con su ajuste al comienzo. null si el ticket no cambia una pantalla. */
+const chosenScreen = z.string().nullable();
 
 interface Step {
   readonly role: Role;
@@ -67,18 +71,23 @@ export const STEPS = {
     receives: z.strictObject({ ticket: ticketSchema, decisions, folders, e2e: z.array(z.string()) }),
     delivers: testsSchema,
   },
+  screens: {
+    role: 'builder', tools: 'edit', artifact: 'tres pantallas para escoger', usedBy: ['persona', 'builder', 'qa'],
+    receives: z.strictObject({ ticket: ticketSchema, decisions, correction: z.string().nullable(), folders }),
+    delivers: screensDraftSchema,
+  },
   build: {
     role: 'builder', tools: 'edit', artifact: 'código y nota de entrega', usedBy: ['programa', 'persona'],
     receives: z.strictObject({
       ticket: ticketSchema, decisions, profile: z.string(), otherProfiles: z.array(z.string()), skills: z.array(z.string()),
-      failure: z.string().nullable(), folders,
+      failure: z.string().nullable(), folders, screen: chosenScreen,
     }),
     delivers: deliverySchema,
   },
   verify: {
     role: 'qa', tools: 'read', artifact: 'informe con evidencia', usedBy: ['programa', 'persona'],
     receives: z.strictObject({
-      ticket: ticketSchema, decisions, changes: z.string(), results: z.array(z.string()),
+      ticket: ticketSchema, decisions, changes: z.string(), results: z.array(z.string()), screen: chosenScreen,
       /** Dirección de la aplicación abierta, o null si solo se puede leer el código. */
       app: z.string().nullable(),
     }),

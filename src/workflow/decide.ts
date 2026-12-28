@@ -1,5 +1,6 @@
 import type { Lesson } from '../core/artifacts.ts';
 import type { PersonAction, State } from '../core/detector.ts';
+import { screenAnswer } from '../core/screens.ts';
 import { runGates, withWorkspace } from './gates.ts';
 import { createSpec, find, specOf } from './planning.ts';
 import type { Dependencies } from './ports.ts';
@@ -14,6 +15,7 @@ export async function decide(state: State, { kind, id }: PersonAction, answer: A
     case 'review-contracts': return reviewContracts(state, id, answer, deps);
     case 'approve-spec': return approveSpec(state, id, answer, deps);
     case 'approve-ticket': return approveTicket(state, id, answer, deps);
+    case 'choose-screen': return chooseScreen(state, id, answer, deps);
     case 'review-ticket': return reviewTicket(state, id, answer, deps);
     case 'review-lesson': return reviewLesson(state, id, answer, deps);
   }
@@ -62,6 +64,13 @@ async function approveTicket(state: State, id: string, answer: Answer, { store, 
     ticket: id, base, status: 'stopped', reason: `La persona pidió corregir el ticket: ${answer.correction}`,
     commit: null, contractRequest: null, failures, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [],
   });
+}
+
+async function chooseScreen(state: State, id: string, answer: Answer, { store }: Dependencies): Promise<void> {
+  const screens = find(state.screens, (entry) => entry.id === id, id);
+  const reply = screenAnswer(answer.accept ? (answer.choice ?? '') : answer.correction);
+  if ('correction' in reply && reply.correction === '') throw new Error('Falta la elección.');
+  await store.saveScreens({ ...screens, ...reply });
 }
 
 async function reviewTicket(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {

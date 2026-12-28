@@ -6,6 +6,7 @@ import { after } from 'node:test';
 import { openApp } from '../src/adapters/app.ts';
 import { shellCommands } from '../src/adapters/commands.ts';
 import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
+import { previewer } from '../src/adapters/previews.ts';
 import { fileStore } from '../src/adapters/store.ts';
 import type { Options, Question, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
 import { type Config, configSchema } from '../src/core/config.ts';
@@ -89,6 +90,7 @@ export const ticketDraft: TicketDraft = {
   profiles: ['backend'],
   decisions: [],
   after: [],
+  newScreen: null,
   risk: 'low',
 };
 export const question = (kind: Question['kind']): Question => ({ id: 'Q1', kind, question: '¿Qué camino tomamos?', context: '', why: 'Cambia lo que se construye', suggestion: 'El camino corto' });
@@ -148,6 +150,7 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
     commands: shellCommands(1),
     workspace: () => gitWorkspace(repo),
     openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openApp(settings.app, cwd, join(repo, '.factory', 'evidence'))),
+    preview: previewer('chrome', join(repo, '.factory', 'pantallas')),
     brokenLinks: (urls) => Promise.resolve(urls.filter((url) => url.includes('roto'))),
     log: () => undefined,
     agents: {

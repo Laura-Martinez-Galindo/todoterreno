@@ -43,7 +43,8 @@
       "after": [],
       "risk": "high",
       "id": "T001",
-      "spec": "S001"
+      "spec": "S001",
+      "newScreen": null
     },
     "run": "node --test \"tests/acceptance/**/*.test.js\"",
     "breaches": [

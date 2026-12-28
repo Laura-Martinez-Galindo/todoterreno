@@ -10,6 +10,7 @@ import { requireDoctor, runDoctor } from './adapters/doctor.ts';
 import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
 import { brokenLinks } from './adapters/links.ts';
 import { fileLab } from './adapters/lab.ts';
+import { previewer } from './adapters/previews.ts';
 import { fileStore, loadConfig } from './adapters/store.ts';
 import { findMissing, type PersonAction, type State } from './core/detector.ts';
 import { improvementText, type Measured } from './core/evals.ts';
@@ -49,6 +50,7 @@ async function context(): Promise<Context> {
     config,
     log,
     brokenLinks,
+    preview: previewer(config.app?.browser ?? 'chrome', join(repo, '.factory', 'pantallas')),
     agents: claudeAgents(config, engine, log),
     commands: shellCommands(config.limits.minutes),
     repository: gitRepository(repo),
@@ -147,6 +149,10 @@ async function askPerson(terminal: Interface, state: State, { kind, id }: Person
     const reply = (await terminal.question('\nEscribe el número de la opción o tu propia respuesta (Enter para dejarlo pendiente): ')).trim();
     const decision = state.decisions.find((entry) => entry.decision.id === id)?.decision;
     return reply === '' || decision === undefined ? null : { accept: true, choice: chosenText(decision, reply) };
+  }
+  if (kind === 'choose-screen') {
+    const reply = (await terminal.question('\nEscribe el número, solo o con un ajuste, o explica qué cambiar en todas (Enter para dejarlo pendiente): ')).trim();
+    return reply === '' ? null : { accept: true, choice: reply };
   }
   return askApproval(terminal, id);
 }

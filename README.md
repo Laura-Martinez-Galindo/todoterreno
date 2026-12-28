@@ -13,7 +13,7 @@ npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
-npm run factory -- mejorar qa       # mide a un agente (planificador, qa, pruebas, rojo o azul) y propone cambios a sus instrucciones
+npm run factory -- mejorar qa       # mide a un agente (planificador, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
 npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
 
@@ -33,6 +33,10 @@ npm run factory -- mejoras          # ves esos cambios con sus resultados y deci
 
 La versión exacta está en `src/core/handoffs.ts`. El programa valida cada entrada y cada entrega, y un campo de más o de menos detiene el paso. Por eso QA no puede recibir la nota del constructor.
 
+Si un ticket pide una pantalla nueva, el constructor primero dibuja tres. El programa rechaza las que no caben en un celular, llaman a internet o son casi iguales. Las abres juntas en `.factory/pantallas/<ticket>/index.html` y escoges en `decidir`, con un ajuste si quieres. Nadie escribe pruebas ni código antes.
+
+Si el constructor encuentra dos criterios que se contradicen, lo dice en `blocked` y el ticket vuelve al planificador.
+
 Si un ticket usa dos perfiles, los constructores trabajan al mismo tiempo en copias separadas. El programa une sus cambios y comprueba el resultado.
 
 ## Lo que falta y lo que aprende
@@ -43,7 +47,7 @@ Cuando QA o una persona encuentra algo que los controles no vieron, el autor de 
 
 ## Cómo mejoran los agentes
 
-`mejorar <agente>` hace esto con el planificador, QA, el autor de pruebas y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:
+`mejorar <agente>` hace esto con el planificador, QA, el autor de pruebas, el constructor y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:
 
 1. Si corregiste una especificación, el evaluador inventa un caso con el mismo error y datos falsos. El caso queda solo si el agente vuelve a fallar.
 2. El evaluador responde entregas cuya respuesta ya se conoce. Si se equivoca, no se mide nada.

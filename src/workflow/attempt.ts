@@ -17,7 +17,7 @@ const plan = (request: string, cwd: string, agents: Agents): Promise<Delivery> =
   agents.ask('spec', { request, charter: null, previous: null, decisions: [], otherSpecs: [], repeatedFailures: [] }, cwd, (output) => specProblem(output, null));
 
 async function verify({ ticket, app }: NonNullable<EvalCase['work']>, cwd: string, { agents, lab, log }: Omit<Bench, 'config'> & { agents: Agents }): Promise<Delivery> {
-  const request = { ticket, decisions: [], changes: 'Todo lo que hay en esta carpeta es nuevo.', results: [] };
+  const request = { ticket, decisions: [], changes: 'Todo lo que hay en esta carpeta es nuevo.', results: [], screen: null };
   const { report, failure } = await review(request, cwd, { agents, log, openApp: (folder) => lab.openApp(app, folder) });
   if (report === null) throw new Error(failure?.detail);
   return report;
@@ -47,7 +47,7 @@ async function construct(name: string, { ticket, profiles, runs }: NonNullable<E
     const files = filesOutside(await lab.changed(name, cwd), folders);
     return files.length === 0 ? null : `Editaste archivos que no te corresponden: ${files.join(', ')}`;
   };
-  const note = await agents.ask('build', { ticket, decisions: [], profile: Object.keys(profiles).join(' y '), otherProfiles: [], skills, failure: null, folders }, cwd, outside);
+  const note = await agents.ask('build', { ticket, decisions: [], profile: Object.keys(profiles).join(' y '), otherProfiles: [], skills, failure: null, folders, screen: null }, cwd, outside);
   return { ...note, files: await lab.changed(name, cwd), ...(await lab.tryHidden(name, cwd, runs)) };
 }
 

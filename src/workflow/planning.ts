@@ -157,9 +157,10 @@ const orderProblem = (after: readonly number[], index: number): string | null =>
 const riskProblem = (ticket: Pick<Ticket, 'files' | 'risk'>, allowed: Risk, { config }: Dependencies): string | null =>
   allowed === 'low' && realRisk(ticket, config.risk) !== 'low' ? 'tiene más riesgo que la especificación' : null;
 
-function ticketProblem(ticket: Pick<Ticket, 'files' | 'profiles' | 'requirements' | 'criteria'>, spec: Spec, { config }: Dependencies): string | null {
+function ticketProblem(ticket: Pick<Ticket, 'files' | 'profiles' | 'requirements' | 'criteria'> & Partial<Pick<Ticket, 'newScreen'>>, spec: Spec, { config }: Dependencies): string | null {
   const unknown = ticket.profiles.filter((profile) => !(profile in config.profiles));
   if (unknown.length > 0) return `no existe el perfil ${unknown.join(', ')}`;
+  if (ticket.newScreen != null && !ticket.profiles.includes('frontend')) return '`newScreen` solo va en un ticket que construye el perfil frontend';
   if (new Set(ticket.profiles).size !== ticket.profiles.length) return 'repite un perfil';
   const invented = ticket.requirements.filter((id) => !spec.requirements.some((requirement) => requirement.id === id));
   if (invented.length > 0) return `no existe el requisito ${invented.join(', ')}`;

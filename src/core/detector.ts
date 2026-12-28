@@ -2,6 +2,7 @@ import type { Decision, Failure, Lesson, Run, Spec, Ticket } from './artifacts.t
 import type { Config } from './config.ts';
 import type { Signal } from './evals.ts';
 import { realRisk } from './policy.ts';
+import type { Screens } from './screens.ts';
 
 /** Foto del proyecto. `merged` se calcula con Git: nadie tiene que anotarlo. */
 export interface State {
@@ -9,6 +10,7 @@ export interface State {
   readonly specs: readonly { readonly spec: Spec; readonly approved: boolean }[];
   readonly decisions: readonly { readonly decision: Decision; readonly merged: boolean }[];
   readonly tickets: readonly TicketState[];
+  readonly screens: readonly Screens[];
   readonly lessons: readonly { readonly lesson: Lesson; readonly merged: boolean }[];
   readonly signals: readonly Signal[];
 }
@@ -25,10 +27,11 @@ export type AgentAction =
   | { readonly kind: 'contracts'; readonly decision: string }
   | { readonly kind: 'tickets'; readonly spec: string; readonly requirements: readonly string[] }
   | { readonly kind: 'replan'; readonly ticket: string }
+  | { readonly kind: 'screens'; readonly ticket: string }
   | { readonly kind: 'run'; readonly ticket: string }
   | { readonly kind: 'lesson'; readonly ticket: string; readonly failure: number };
 export type PersonAction = {
-  readonly kind: 'choose' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'review-ticket' | 'review-lesson';
+  readonly kind: 'choose' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'choose-screen' | 'review-ticket' | 'review-lesson';
   readonly id: string;
 };
 interface Pending<A = AgentAction | PersonAction> {
@@ -112,7 +115,17 @@ function missingInTicket(entry: TicketState, state: State): Pending[] {
   if (run !== null && run.status !== 'superseded') return [missingInRun(ticket, run)];
   if (hasOpenDecisions(ticket.spec, state)) return [];
   if (!approved) return [forPerson(`Aprobar el ticket: ${ticket.title}`, 'approve-ticket', ticket.id)];
+  const screen = missingScreen(ticket, state);
+  if (screen !== null) return [screen];
   return canStart(ticket, state) ? [forAgent(`Construir ${ticket.id}: ${ticket.title}`, { kind: 'run', ticket: ticket.id })] : [];
+}
+
+/** Antes de escribir pruebas o código, la persona escoge cómo se ve. */
+function missingScreen({ id, title, newScreen }: Ticket, { screens }: State): Pending | null {
+  if (newScreen === null) return null;
+  const proposed = screens.find((entry) => entry.id === id);
+  if (proposed === undefined || proposed.correction !== null) return forAgent(`Proponer pantallas para ${id}: ${title}`, { kind: 'screens', ticket: id });
+  return proposed.choice === null ? forPerson(`Escoger la pantalla: ${title}`, 'choose-screen', id) : null;
 }
 
 const missingInRun = ({ id, title }: Ticket, run: Run): Pending =>

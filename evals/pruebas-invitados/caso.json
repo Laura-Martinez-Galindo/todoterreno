@@ -48,7 +48,8 @@
       "after": [],
       "risk": "medium",
       "id": "T001",
-      "spec": "S001"
+      "spec": "S001",
+      "newScreen": null
     },
     "run": "node node_modules/playwright/cli.js test",
     "folders": [

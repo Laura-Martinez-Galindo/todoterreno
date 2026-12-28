@@ -2,6 +2,7 @@ import { type AgentAction, findMissing, type Missing, type State } from '../core
 import { learn } from './learn.ts';
 import { createTickets, decisionsOf, find, findOptions, integrateAnswers, replan, writeContracts } from './planning.ts';
 import type { Dependencies } from './ports.ts';
+import { proposeScreens } from './screens.ts';
 import { runTicket } from './run-ticket.ts';
 
 /** Hace todo lo que no necesita a una persona, y se detiene al llegar a una decisión o al tope de gasto. */
@@ -26,13 +27,22 @@ export async function advance(deps: Dependencies): Promise<Missing> {
   }
 }
 
-async function perform(state: State, action: AgentAction, deps: Dependencies): Promise<void> {
+const perform = (state: State, action: AgentAction, deps: Dependencies): Promise<void> =>
+  'ticket' in action ? performOnTicket(state, action, deps) : performOnSpec(state, action, deps);
+
+async function performOnSpec(state: State, action: Exclude<AgentAction, { ticket: string }>, deps: Dependencies): Promise<void> {
   switch (action.kind) {
     case 'options': return findOptions(state, action.spec, action.question, deps);
     case 'integrate': return integrateAnswers(state, action.spec, deps);
     case 'contracts': return writeContracts(state, action.decision, deps);
     case 'tickets': return createTickets(state, action.spec, action.requirements, deps);
+  }
+}
+
+async function performOnTicket(state: State, action: Extract<AgentAction, { ticket: string }>, deps: Dependencies): Promise<void> {
+  switch (action.kind) {
     case 'replan': return replan(state, action.ticket, deps);
+    case 'screens': return proposeScreens(state, action.ticket, deps);
     case 'lesson': return learn(state, action.ticket, action.failure, deps);
     case 'run': {
       const { ticket, run } = find(state.tickets, (entry) => entry.ticket.id === action.ticket, action.ticket);

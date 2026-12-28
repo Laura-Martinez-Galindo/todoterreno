@@ -8,8 +8,24 @@ import {
 import { type Config, configSchema } from '../core/config.ts';
 import type { State } from '../core/detector.ts';
 import { signalSchema } from '../core/evals.ts';
+import { screensSchema } from '../core/screens.ts';
 import type { Store } from '../workflow/ports.ts';
 import { git, isMerged } from './git.ts';
+
+/** Las tres propuestas de cada ticket: sus datos en un archivo y sus páginas al lado. */
+const screenFiles = (root: string): Pick<Store, 'saveScreens' | 'chosenScreen'> => ({
+  async saveScreens(screens, pages = []) {
+    await mkdir(join(root, screens.id), { recursive: true });
+    for (const { file, html } of pages) await writeFile(join(root, screens.id, file), html);
+    await writeJson(join(root, `${screens.id}.json`), screensSchema.parse(screens));
+  },
+  async chosenScreen(id) {
+    const screens = await readJson(join(root, `${id}.json`), screensSchema);
+    if (screens?.choice == null) return null;
+    const html = await readFile(join(root, id, screens.choice), 'utf8');
+    return screens.note === '' ? html : `Ajuste que pidió la persona: ${screens.note}\n\n${html}`;
+  },
+});
 
 const approvalSchema = z.strictObject({ sha256: z.string(), approvedAt: z.string() });
 const FOLDERS = { S: 'specs', D: 'decisions', T: 'tickets', L: 'lessons', N: 'signals' } as const;
@@ -79,6 +95,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
           return { ticket, run, approved: await isApproved(ticket, decisions), merged: await merged(run?.commit) };
         }),
       ),
+      screens: await loadAll('screens', screensSchema),
       signals: await loadAll('signals', signalSchema),
       lessons: await Promise.all(lessons.map(async (lesson) => ({ lesson, merged: await merged(lesson.commit) }))),
     };
@@ -93,6 +110,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
     saveRun: (run) => writeJson(path('runs', run.ticket), runSchema.parse(run)),
     saveLesson: (lesson) => writeJson(path('lessons', lesson.id), lessonSchema.parse(lesson)),
     saveSignal: (signal) => writeJson(path('signals', signal.id), signalSchema.parse(signal)),
+    ...screenFiles(join(root, 'screens')),
     approve: async (item) => {
       const sha256 = fingerprint(item, await loadAll('decisions', decisionSchema));
       await writeJson(path('approvals', item.id), { sha256, approvedAt: new Date().toISOString() });

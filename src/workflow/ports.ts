@@ -3,6 +3,7 @@ import type { Config } from '../core/config.ts';
 import type { State } from '../core/detector.ts';
 import type { EvalCase, Improvement, Measured, Signal } from '../core/evals.ts';
 import type { Input, Output, StepName } from '../core/handoffs.ts';
+import type { Screens } from '../core/screens.ts';
 
 interface CommandResult {
   readonly ok: boolean;
@@ -77,10 +78,21 @@ export interface Store {
   saveRun(run: Run): Promise<void>;
   saveLesson(lesson: Lesson): Promise<void>;
   saveSignal(signal: Signal): Promise<void>;
+  /** Guarda las propuestas y, si cambiaron, sus páginas. */
+  saveScreens(screens: Screens, pages?: readonly ScreenPage[]): Promise<void>;
+  /** La página que escogió la persona, con su ajuste. null si el ticket no tiene. */
+  chosenScreen(id: string): Promise<string | null>;
   approve(item: Spec | Ticket): Promise<void>;
   revoke(id: string): Promise<void>;
   charter(): Promise<string | null>;
   skills(names: readonly string[]): Promise<string[]>;
+}
+
+/** Abre las propuestas en un navegador vacío y las deja juntas en una página, o dice qué está mal. */
+export type Preview = (id: string, folder: string, files: readonly string[]) => Promise<{ readonly pages: readonly ScreenPage[] } | { readonly problem: string }>;
+export interface ScreenPage {
+  readonly file: string;
+  readonly html: string;
 }
 
 export interface Dependencies {
@@ -92,6 +104,7 @@ export interface Dependencies {
   readonly workspace: () => Promise<Workspace>;
   /** Abre la aplicación de esa carpeta, o dice por qué no abrió. null si el proyecto no tiene. */
   readonly openApp: (cwd: string) => Promise<OpenApp | { readonly problem: string } | null>;
+  readonly preview: Preview;
   /** Devuelve las direcciones que no abren. */
   readonly brokenLinks: (urls: readonly string[]) => Promise<string[]>;
   readonly log: (message: string) => void;

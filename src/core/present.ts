@@ -2,6 +2,7 @@ import type { Decision, Lesson, Run, Spec, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
 import type { Missing, PersonAction, State, TicketState } from './detector.ts';
 import { matches, realRisk } from './policy.ts';
+import { screensText } from './screens.ts';
 
 const RISK = { low: 'bajo', medium: 'medio', high: 'alto' } as const;
 const list = (items: readonly string[]): string => items.map((item) => `- ${item}`).join('\n') || '- (nada)';
@@ -23,11 +24,14 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
     'review-contracts': () => contractsText(decisionOf(state, id), changed),
     'approve-spec': () => specText(state.specs.find(({ spec }) => spec.id === id)?.spec, config),
     'approve-ticket': () => ticketText(ticketOf(state, id).ticket, config),
+    'choose-screen': () => screensText(required(state.screens.find((entry) => entry.id === id)), previewPage(id)),
     'review-ticket': () => changeText(ticketOf(state, id), changed, config),
     'review-lesson': () => lessonText(state.lessons.find(({ lesson }) => lesson.id === id)?.lesson, changed),
   };
   return show[kind]();
 }
+
+const previewPage = (id: string): string => `.factory/pantallas/${id}/index.html`;
 
 const contractsText = ({ id, contracts }: Decision, changed: readonly string[]): string =>
   `Contratos de ${id}: ${contracts?.summary ?? ''}\n\nArchivos:\n${list(changed)}\n\nRama: factory/${id}`;
@@ -89,6 +93,7 @@ function ticketText(ticket: Ticket, config: Config): string {
     ticket.problem,
     `Criterios:\n${list(ticket.criteria.map(({ id, given, when, then }) => `${id}: ${given}. ${when}. ${then}`))}`,
     `Queda fuera:\n${list(ticket.outOfScope)}`,
+    ...(ticket.newScreen === null ? [] : [`Vas a escoger entre tres pantallas antes de construir: ${ticket.newScreen}`]),
     ...(ticket.after.length > 0 ? [`Después de: ${ticket.after.join(', ')}`] : []),
   ].join('\n\n');
 }

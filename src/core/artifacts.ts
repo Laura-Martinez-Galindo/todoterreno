@@ -101,6 +101,8 @@ const ticketDraftSchema = z.strictObject({
   decisions: z.array(z.string().regex(/^D\d{3,}$/)),
   /** Posición, desde 1, de los tickets de este mismo plan que deben integrarse antes. */
   after: z.array(z.int().min(1)),
+  /** Qué pantalla cambia tanto que la persona debe escoger cómo se ve. null: sigue lo que ya existe. */
+  newScreen: text(300).nullable(),
   risk: riskSchema,
 });
 export type TicketDraft = z.infer<typeof ticketDraftSchema>;
@@ -114,7 +116,7 @@ export const ticketSchema = ticketDraftSchema.extend({
 export type Ticket = z.infer<typeof ticketSchema>;
 
 export const revisionSchema = z.strictObject({
-  ticket: ticketDraftSchema.omit({ after: true, decisions: true }),
+  ticket: ticketDraftSchema.omit({ after: true, decisions: true, newScreen: true }),
   question: questionSchema.nullable(),
 });
 
