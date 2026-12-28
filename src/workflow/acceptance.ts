@@ -1,11 +1,13 @@
-import type { Decision, Ticket } from '../core/artifacts.ts';
+import type { Decision, Failure, Ticket } from '../core/artifacts.ts';
 import { InvalidDelivery, type Output } from '../core/handoffs.ts';
+import { secretsIn, weakTests } from '../core/inspect.ts';
 import { type Mutant, mutants, mutantText } from '../core/mutants.ts';
 import { trimOutput } from '../core/prompt.ts';
 import { requireAllowed, setup, Stop } from './gates.ts';
 import type { Dependencies, Workspace } from './ports.ts';
 
 const MUTANTS = 6;
+const REPEATS = 2;
 
 /** El autor escribe las pruebas y el programa las corre antes de que exista el cambio. Devuelve el commit con las pruebas. */
 export async function writeTests(ticket: Ticket, decisions: readonly Decision[], base: string, workspace: Workspace, deps: Dependencies): Promise<string> {
@@ -21,6 +23,8 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
     for (const { id } of ticket.criteria) {
       if (!(await workspace.contains(cwd, [...files], `${ticket.id}-${id}`))) return `Falta la prueba del criterio ${ticket.id}-${id}`;
     }
+    const weak = qualityProblem(await workspace.diff(base, commit));
+    if (weak !== null) return weak;
     // Se corren en una copia limpia: solo cuenta lo que quedó guardado.
     if (checkDir === null) {
       checkDir = await workspace.open(commit);
@@ -39,6 +43,25 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
   return commit;
 }
 
+/** Lo que un programa puede ver en el texto, sin correr nada. */
+export function qualityProblem(diff: string): string | null {
+  const secrets = secretsIn(diff);
+  if (secrets.length > 0) return `Hay claves en el código. Quítalas y usa variables de entorno: ${secrets.join('; ')}`;
+  const weak = weakTests(diff);
+  return weak.length > 0 ? `Hay pruebas que no son confiables: ${weak.join('; ')}` : null;
+}
+
+/** Repite las pruebas sin cambiar nada. Si una vez falla, el resultado depende de la suerte. Devuelve también cuánto tardan. */
+export async function repeat(cwd: string, { commands, config, log }: Dependencies): Promise<{ failure: Omit<Failure, 'commit'> | null; ms: number }> {
+  log(`Control: repite las pruebas ${REPEATS} veces para ver si siempre dan lo mismo`);
+  const start = Date.now();
+  for (let count = 0; count < REPEATS; count++) {
+    const result = await commands.run(config.acceptance.run, cwd);
+    if (!result.ok) return { failure: { source: 'resultado inestable', detail: `Las mismas pruebas pasaron antes y ahora fallan, sin cambiar nada. Busca orden, hora, azar o datos compartidos:\n${trimOutput(result.output)}` }, ms: 0 };
+  }
+  return { failure: null, ms: (Date.now() - start) / REPEATS };
+}
+
 /** Una prueba que ya pasa no demuestra el cambio, salvo que su autor diga que solo protege algo que ya funciona. */
 export async function redProblem({ id: ticket, criteria }: Pick<Ticket, 'id' | 'criteria'>, already: readonly string[], cwd: string, { commands, config }: Pick<Dependencies, 'commands' | 'config'>): Promise<string | null> {
   const { run, one } = config.acceptance;
@@ -55,15 +78,13 @@ export async function redProblem({ id: ticket, criteria }: Pick<Ticket, 'id' | '
 }
 
 /** Rompe a propósito unas líneas del cambio y devuelve las que ninguna prueba notó. Deja la carpeta como estaba. */
-export async function unnoticed(diff: string, cwd: string, commit: string, workspace: Workspace, { commands, config, log }: Dependencies): Promise<string[]> {
+export async function unnoticed(diff: string, ms: number, cwd: string, commit: string, workspace: Workspace, { commands, config, log }: Dependencies): Promise<string[]> {
   const tried = mutants(diff, MUTANTS);
   if (tried.length === 0) return [];
   log(`Control: rompe ${tried.length} línea(s) a propósito para ver si las pruebas lo notan`);
   const survivors: Mutant[] = [];
-  const start = Date.now();
-  await commands.run(config.acceptance.run, cwd);
   // Un cambio puede dejar un ciclo sin fin. Si tarda mucho más que lo normal, las pruebas lo notaron.
-  const patience = Math.max(30_000, (Date.now() - start) * 4);
+  const patience = Math.max(30_000, ms * 4);
   for (const mutant of tried) {
     await workspace.replaceLine(cwd, mutant.file, mutant.line, mutant.after);
     if ((await commands.run(config.acceptance.run, cwd, patience)).ok) survivors.push(mutant);

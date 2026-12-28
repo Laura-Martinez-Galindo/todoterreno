@@ -1,3 +1,5 @@
+import { changedLines } from './diff.ts';
+
 /** Un cambio a propósito en una línea nueva. Si las pruebas siguen pasando, nadie vigila esa línea. */
 export interface Mutant {
   readonly file: string;
@@ -20,8 +22,8 @@ const CHANGES: readonly (readonly [RegExp, string])[] = [
 
 /** Elige hasta `limit` cambios, uno por línea y repartidos por todo lo nuevo. Recibe la salida de `git diff`. */
 export function mutants(diff: string, limit: number): Mutant[] {
-  const found = addedLines(diff).flatMap(({ file, line, text }): Mutant[] => {
-    if (!CODE.test(file) || IGNORED.test(text)) return [];
+  const found = changedLines(diff).flatMap(({ file, line, text, added }): Mutant[] => {
+    if (!added || !CODE.test(file) || IGNORED.test(text)) return [];
     const code = hideStrings(text);
     for (const [pattern, replacement] of CHANGES) {
       const match = pattern.exec(code);
@@ -37,17 +39,3 @@ export const mutantText = ({ file, line, before, after }: Mutant): string => `${
 
 /** Un signo dentro de un texto no es una condición. Conserva las posiciones. */
 const hideStrings = (text: string): string => text.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, (found) => '_'.repeat(found.length));
-
-function addedLines(diff: string): { file: string; line: number; text: string }[] {
-  const added: { file: string; line: number; text: string }[] = [];
-  let file = '';
-  let line = 0;
-  for (const row of diff.split('\n')) {
-    const start = /^@@ -\S+ \+(\d+)/.exec(row)?.[1];
-    if (row.startsWith('+++ ')) file = row.replace(/^\+\+\+ (b\/)?/, '').trim();
-    else if (start !== undefined) line = Number(start);
-    else if (row.startsWith('+')) added.push({ file, line: line++, text: row.slice(1) });
-    else if (row.startsWith(' ')) line++;
-  }
-  return added;
-}

@@ -1,7 +1,8 @@
 import type { Decision, Delivery, Failure, Report, Risk, Run, Ticket } from '../core/artifacts.ts';
 import { builderPaths, highestRisk, minimumRisk, realRisk, reviewModes } from '../core/policy.ts';
+import { notices, sensitive } from '../core/inspect.ts';
 import { failureText, trimOutput } from '../core/prompt.ts';
-import { unnoticed, writeTests } from './acceptance.ts';
+import { qualityProblem, repeat, unnoticed, writeTests } from './acceptance.ts';
 import { requireAllowed, runGates, Stop, withWorkspace } from './gates.ts';
 import { review } from './review.ts';
 import type { Dependencies, Workspace } from './ports.ts';
@@ -18,13 +19,15 @@ interface Record {
   deliveries: Delivery[];
   reports: Report[];
   unnoticed: string[];
+  sensitive: string[];
+  notices: string[];
 }
 
 /** Lleva un ticket aprobado hasta una rama comprobada. Nunca integra: eso lo decide una persona. */
 export async function runTicket(ticket: Ticket, decisions: readonly Decision[], previous: Run | null, deps: Dependencies): Promise<Run> {
   const base = await deps.repository.head();
   const risk = realRisk(ticket, deps.config.risk);
-  const record: Record = { failures: [...(previous?.failures ?? [])], deliveries: [], reports: [], unnoticed: [] };
+  const record: Record = { failures: [...(previous?.failures ?? [])], deliveries: [], reports: [], unnoticed: [], sensitive: [], notices: [] };
   const finish = (status: Run['status'], reason: string, commit: string | null): Run => ({
     ticket: ticket.id, base, status, reason, commit, contractRequest: null, ...record,
   });
@@ -116,17 +119,30 @@ function requireProgress(changes: readonly string[][], { risk }: Job, { config }
 /** Primero los controles automáticos; QA solo mira lo que ya los pasó y nunca recibe la nota del constructor. */
 async function check(job: Job & { tests: string }, candidate: string, cwd: string, record: Record, deps: Dependencies): Promise<Omit<Failure, 'commit'> | null> {
   const { ticket, decisions, workspace, risk, tests } = job;
+  const built = await workspace.diff(tests, candidate);
+  const quality = qualityProblem(built);
+  if (quality !== null) return { source: 'claves y pruebas confiables', detail: quality };
   const failure = await runGates(cwd, deps);
   if (failure !== null) return failure;
+  const { failure: unstable, ms } = await repeat(cwd, deps);
+  if (unstable !== null) return unstable;
+  Object.assign(record, { reports: [], sensitive: sensitive(built), notices: notices(built) });
+  record.unnoticed = risk === 'low' ? [] : await unnoticed(built, ms, cwd, candidate, workspace, deps);
   const changes = trimOutput(await workspace.diff(job.base, candidate), 60_000);
-  const results = [...deps.config.gates.map(({ name }) => name), 'reglas aprendidas', 'aceptación'].map((name) => `${name}: pasó`);
-  record.unnoticed = risk === 'low' ? [] : await unnoticed(await workspace.diff(tests, candidate), cwd, candidate, workspace, deps);
-  if (record.unnoticed.length > 0) results.push(`Ninguna prueba notó estos cambios a propósito, así que míralos con cuidado: ${record.unnoticed.join('; ')}`);
-  record.reports = [];
-  for (const mode of reviewModes(risk)) {
+  const results = resultsText(record, deps);
+  for (const mode of reviewModes(risk, record.sensitive)) {
     const { report, failure: found } = await review({ ticket, decisions: [...decisions], changes, results, mode }, cwd, deps);
     if (report !== null) record.reports.push(report);
     if (found !== null) return found;
   }
   return null;
+}
+
+/** Lo que QA necesita saber de los controles: qué pasó y dónde mirar con más cuidado. */
+function resultsText({ unnoticed: lines, sensitive: delicate }: Record, { config }: Dependencies): string[] {
+  return [
+    ...[...config.gates.map(({ name }) => name), 'reglas aprendidas', 'aceptación', 'claves en el código', 'pruebas estables'].map((name) => `${name}: pasó`),
+    ...(lines.length > 0 ? [`Ninguna prueba notó estos cambios a propósito, así que míralos con cuidado: ${lines.join('; ')}`] : []),
+    ...(delicate.length > 0 ? [`Partes delicadas para la seguridad: ${delicate.join('; ')}`] : []),
+  ];
 }

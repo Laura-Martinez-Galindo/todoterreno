@@ -1,0 +1,79 @@
+import { changedLines, type ChangedLine } from './diff.ts';
+
+type Rule = readonly [RegExp, string];
+
+const TEST_FILE = /(^|\/)(tests?|__tests__|specs?|e2e)\/|[._](test|spec)\.\w+$|(^|\/)test_\w+\.py$/;
+const where = ({ file, line }: ChangedLine): string => `${file}:${line}`;
+
+/** Claves con un formato conocido. Es una red mínima: un proyecto puede sumar gitleaks como control. */
+const SECRETS: readonly Rule[] = [
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, 'clave privada'],
+  [/\b(AKIA|ASIA)[A-Z0-9]{16}\b/, 'clave de AWS'],
+  [/\bgh[pousr]_\w{30,}|\bgithub_pat_\w{40,}/, 'clave de GitHub'],
+  [/\b[sr]k_live_\w{16,}/, 'clave de pagos'],
+  [/\bsk-(ant|proj)-[\w-]{20,}/, 'clave de un servicio de IA'],
+  [/\bsb_secret_\w{16,}/, 'clave secreta de Supabase'],
+  [/\bAIza[\w-]{35}\b/, 'clave de Google'],
+  [/\bxox[abprs]-[\w-]{12,}/, 'clave de Slack'],
+  [/\b(postgres(ql)?|mysql|mongodb(\+srv)?|rediss?):\/\/[^\s:/@]+:(?!\$|<|\[|postgres@|password@)[^\s@]{4,}@(?!localhost|127\.0\.0\.1)/, 'contraseña de una base de datos'],
+];
+
+/** Una clave de Supabase es pública o de administrador según su contenido. */
+const isAdminToken = (text: string): boolean =>
+  [...text.matchAll(/\beyJ[\w-]+\.(eyJ[\w-]+)\.[\w-]+/g)].some(([, body = '']) => Buffer.from(body, 'base64url').toString().includes('service_role'));
+
+/** Dónde hay claves en lo nuevo. Nunca devuelve su valor. */
+export const secretsIn = (diff: string): string[] =>
+  changedLines(diff).filter(({ added }) => added).flatMap((line) => {
+    const kind = isAdminToken(line.text) ? 'clave de administrador de Supabase' : SECRETS.find(([pattern]) => pattern.test(line.text))?.[1];
+    return kind === undefined ? [] : [`${where(line)} (${kind})`];
+  });
+
+const WEAK: readonly Rule[] = [
+  [/\b(test|it|describe|suite)\.(only|skip|todo|fixme)\b|\bx(it|describe|test)\(|\bf(it|describe)\(|pytest\.(mark\.)?skip|@Disabled\b|\bt\.Skip\(/, 'salta pruebas o deja solo una'],
+  [/waitForTimeout\(|setTimeout\(\s*(resolve|r|res|done)\b|\b(time\.)?sleep\(/, 'espera un tiempo fijo en lugar de un resultado'],
+  [/\bMath\.random\(|\brandom\.(random|randint|choice)\(/, 'usa azar sin una semilla fija'],
+  [/\bexpect\((true|false|\d+)\)|\bassert(\.ok)?\(true\)|\bassert\.\w*[eE]qual\((\d+|true|false), \3\)|\bassert True\b/, 'comprueba algo que siempre es cierto'],
+];
+
+/** Pruebas que dan verde sin comprobar nada, o que a veces fallan solas. */
+export const weakTests = (diff: string): string[] =>
+  changedLines(diff).filter(({ added, file }) => added && TEST_FILE.test(file)).flatMap((line) => {
+    const problem = WEAK.find(([pattern]) => pattern.test(line.text))?.[1];
+    return problem === undefined ? [] : [`${where(line)} ${problem}`];
+  });
+
+/** Lo que más se equivocan los agentes de código es quién puede hacer qué, y ningún analizador lo ve: se manda a una sesión de ataque. */
+const SENSITIVE: readonly Rule[] = [
+  [/\b(app|router|fastify|server)\.(get|post|put|patch|delete)\(|export (async )?function (GET|POST|PUT|PATCH|DELETE)\b|@(Get|Post|Put|Patch|Delete)(Mapping)?\(|['"]use server['"]/, 'abre una entrada al servidor'],
+  [/(create|alter|drop) policy|row level security|security definer|service_role|\bgrant \w+/i, 'cambia permisos de la base de datos'],
+  [/\b(jwt|jsonwebtoken|bcrypt|argon2|set-cookie|signIn\w*|signUp\w*|resetPassword\w*)\b/i, 'cambia sesiones o contraseñas'],
+  [/dangerouslySetInnerHTML|\.innerHTML\s*=|insertAdjacentHTML|v-html|\{@html/, 'muestra HTML sin limpiar'],
+  [/\beval\(|new Function\(|child_process|(?<![.\w])exec(File)?(Sync)?\(|os\.system|subprocess\./, 'ejecuta código o comandos'],
+  [/\b(select\b.+\bfrom|insert into|update\s+\w+\s+set|delete from)\b.*(\$\{|['"`]\s*\+)/i, 'arma una consulta pegando texto'],
+  [/rejectUnauthorized:\s*false|verify\s*=\s*False|allow-origin['"]?\s*[,:]\s*['"]\*|origin:\s*['"]\*/i, 'quita una protección de red'],
+  [/type=['"]file['"]|\bmulter\b|\bformidable\b/, 'recibe archivos'],
+];
+
+/** Partes del cambio que merecen un intento de ataque, aunque el ticket sea de riesgo bajo. */
+export const sensitive = (diff: string): string[] =>
+  changedLines(diff).filter(({ added, file }) => added && !TEST_FILE.test(file) && !/\.(md|txt|lock|json)$/.test(file)).flatMap((line) => {
+    const reason = SENSITIVE.find(([pattern]) => pattern.test(line.text))?.[1];
+    return reason === undefined ? [] : [`${where(line)} ${reason}`];
+  });
+
+const TEST_CASE = /^\s*(it|test|func Test\w+|def test_\w+|@Test)\b/;
+
+/** Lo que la persona debe saber aunque todo pase: dependencias nuevas y pruebas quitadas. */
+export function notices(diff: string): string[] {
+  const lines = changedLines(diff);
+  const packages = (added: boolean) => lines.filter((line) => line.added === added && line.file.endsWith('package.json')).flatMap(({ text }) => /^\s*"([@\w./-]+)":\s*"[\^~]?\d/.exec(text)?.[1] ?? []);
+  const old = new Set(packages(false));
+  const dependencies = packages(true).filter((name) => name !== 'version' && !old.has(name));
+  const tests = (added: boolean) => lines.filter((line) => line.added === added && TEST_FILE.test(line.file) && TEST_CASE.test(line.text)).length;
+  const lost = tests(false) - tests(true);
+  return [
+    ...(dependencies.length > 0 ? [`Dependencias nuevas: ${dependencies.join(', ')}. Comprueba que existan de verdad y quién las mantiene`] : []),
+    ...(lost > 0 ? [`El cambio quita ${lost} prueba(s) que ya existían`] : []),
+  ];
+}

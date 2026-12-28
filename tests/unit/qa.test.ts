@@ -40,7 +40,7 @@ test('el programa elige las skills de QA según lo que va a revisar', async () =
   const text = await loadInstructions(join(import.meta.dirname, '..', '..'), 'verify', new Map(), { app: 'http://localhost:1', mode: 'attack' });
   assert.match(text, /Usar la aplicación/);
   assert.ok(text.length < config.limits.instructionChars);
-  assert.deepEqual([reviewModes('low'), reviewModes('medium'), reviewModes('high')], [['review'], ['review'], ['review', 'attack']]);
+  assert.deepEqual([reviewModes('low', []), reviewModes('medium', []), reviewModes('high', []), reviewModes('low', ['a.ts:1'])], [['review'], ['review'], ['review', 'attack'], ['review', 'attack']]);
 });
 
 test('el navegador solo recibe acciones de persona, nunca ejecutar código ni subir archivos', async (t) => {

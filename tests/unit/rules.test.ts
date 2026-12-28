@@ -73,7 +73,7 @@ test('un artefacto de más o de menos detiene el paso', () => {
 });
 
 const run = (ticket: string, source: string): Run => ({
-  ticket, base: 'a', status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], unnoticed: [], failures: [{ source, detail: '', commit: 'b' }],
+  ticket, base: 'a', status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], unnoticed: [], sensitive: [], notices: [], failures: [{ source, detail: '', commit: 'b' }],
 });
 const entry = (id: string, source: string): State['tickets'][number] => ({
   ticket: { ...ticketDraft, id, spec: 'S001', after: [] }, approved: true, merged: true, run: run(id, source),

@@ -63,9 +63,20 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 
 1. El autor de pruebas lee el ticket y el código de hoy. No ve la implementación, y el constructor no ve las pruebas.
 2. El programa corre la prueba de cada criterio antes de construir. Todas deben fallar, menos las que su autor declare en `already`. Si algo no cuadra, se las devuelve una vez con el motivo.
-3. Cuando el cambio pasa, el programa rompe hasta seis líneas nuevas a propósito (`src/core/mutants.ts`). Las que ninguna prueba nota llegan a QA y a ti. En riesgo bajo no lo hace.
+3. Cuando el cambio pasa, el programa repite las pruebas dos veces. Si alguna falla sin cambiar nada, el resultado es inestable y vuelve al constructor.
+4. Luego rompe hasta seis líneas nuevas a propósito (`src/core/mutants.ts`). Las que ninguna prueba nota llegan a QA y a ti. En riesgo bajo no lo hace.
+
+El programa también rechaza pruebas saltadas, con esperas fijas, con azar o que siempre dan verde (`src/core/inspect.ts`).
 
 Para medirlo, cada caso de `evals/pruebas-*` trae soluciones correctas y equivocadas en `versiones`: unas buenas pruebas aceptan las primeras y rechazan las otras.
+
+## Cómo se cuida la seguridad
+
+- **Claves:** si una línea nueva trae una clave conocida, el cambio vuelve al constructor. El informe dice dónde, nunca el valor.
+- **Partes delicadas:** una entrada nueva al servidor, permisos, sesiones, HTML sin limpiar o comandos suman una sesión de ataque, aunque el riesgo sea bajo.
+- **Avisos para ti:** dependencias nuevas y pruebas quitadas.
+
+Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de dependencias (`npm audit --audit-level=high`), gitleaks y semgrep. Ninguno de ellos detecta bien quién puede hacer qué: para eso está la sesión de ataque.
 
 ## Cómo revisa QA
 

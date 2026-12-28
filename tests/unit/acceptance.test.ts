@@ -58,7 +58,7 @@ test('unas pruebas débiles se notan: QA y la persona reciben la línea sin vigi
 
 test('los cambios a propósito caen en líneas nuevas de código y se reparten', () => {
   const lines = ['// a > b', "import { x } from 'y';", "const t = 'a > b';", "if (s === ' > ' && a >= b) {", 'plain();', 'if (c && d) {', 'if (e < f) {'];
-  const diff = ['--- a/src/x.ts', '+++ b/src/x.ts', '@@ -3,1 +3,8 @@', ' old < line;', ...lines.map((line) => `+${line}`), '--- /dev/null', '+++ b/nota.md', '@@ -0,0 +1 @@', '+a > b'].join('\n');
+  const diff = ['diff --git a/src/x.ts b/src/x.ts', '--- a/src/x.ts', '+++ b/src/x.ts', '@@ -3,1 +3,8 @@', ' old < line;', ...lines.map((line) => `+${line}`), 'diff --git a/nota.md b/nota.md', '--- /dev/null', '+++ b/nota.md', '@@ -0,0 +1 @@', '+a > b'].join('\n');
   assert.deepEqual(mutants(diff, 6).map(mutantText), ['src/x.ts:7 `if (s === \' > \' && a >= b) {` → `if (s === \' > \' && a > b) {`', 'src/x.ts:9 `if (c && d) {` → `if (c || d) {`', 'src/x.ts:10 `if (e < f) {` → `if (e <= f) {`']);
   assert.equal(mutants(diff, 2).length, 2);
 });

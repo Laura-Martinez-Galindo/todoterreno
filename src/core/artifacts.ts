@@ -171,6 +171,9 @@ export const runSchema = z.strictObject({
   reports: z.array(reportSchema),
   /** Líneas del cambio que se rompieron a propósito sin que ninguna prueba lo notara. */
   unnoticed: z.array(z.string()).default([]),
+  /** Partes delicadas para la seguridad: por ellas hubo una sesión de ataque. */
+  sensitive: z.array(z.string()).default([]),
+  notices: z.array(z.string()).default([]),
 });
 export type Run = z.infer<typeof runSchema>;
 
