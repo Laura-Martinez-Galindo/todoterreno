@@ -46,7 +46,7 @@ export const caseSchema = z.strictObject({
   reserved: z.boolean(),
   request: z.string().min(1),
   /** Solo para QA: el ticket que revisa y cómo abrir la aplicación del caso. El programa cambia `{port}` por un puerto libre. */
-  work: z.strictObject({ ticket: ticketSchema, app: z.strictObject({ start: z.string(), url: z.string() }) }).nullable().default(null),
+  work: z.strictObject({ mode: z.enum(['review', 'attack']).default('review'), ticket: ticketSchema, app: z.strictObject({ start: z.string(), url: z.string() }) }).nullable().default(null),
   checks: z.array(z.discriminatedUnion('kind', [programCheck, judgeCheck])).min(1).max(8),
   samples: z.array(sample).max(4),
 });

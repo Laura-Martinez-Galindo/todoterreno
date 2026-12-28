@@ -27,7 +27,7 @@ export function fileLab(engine: string, config: Config, log: (message: string) =
       return all.filter((item) => item.step === step);
     },
     async instructions(step) {
-      const files = instructionFiles(STEPS[step].role, step, { app: '' });
+      const files = instructionFiles(STEPS[step].role, step, { app: '', mode: 'attack' });
       return new Map(await Promise.all(files.map(async (file) => [file, await readFile(join(engine, file), 'utf8')] as const)));
     },
     async openApp({ start, url }, cwd) {

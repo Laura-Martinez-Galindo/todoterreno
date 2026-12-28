@@ -103,7 +103,7 @@ test('el filtro solo deja pasar los sitios de la lista', async (t) => {
 test('los casos de QA son válidos, uno es reservado y ninguno delata sus errores en el código', async () => {
   const root = join(import.meta.dirname, '..', '..');
   const cases = await fileLab(root, config, () => undefined).cases('verify');
-  assert.deepEqual(cases.map(({ reserved }) => reserved).sort(), [false, true]);
+  assert.deepEqual(cases.map(({ reserved }) => reserved).sort(), [false, false, true]);
   for (const { name, work } of cases) {
     assert.ok(work !== null);
     for (const file of work.ticket.files) assert.doesNotMatch(await readFile(join(root, 'evals', name, 'proyecto', file), 'utf8'), /bug|a prop[oó]sito|error puesto/i);
