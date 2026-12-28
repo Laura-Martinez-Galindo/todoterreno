@@ -7,11 +7,12 @@ import {
 } from '../core/artifacts.ts';
 import { type Config, configSchema } from '../core/config.ts';
 import type { State } from '../core/detector.ts';
+import { signalSchema } from '../core/evals.ts';
 import type { Store } from '../workflow/ports.ts';
 import { git, isMerged } from './git.ts';
 
 const approvalSchema = z.strictObject({ sha256: z.string(), approvedAt: z.string() });
-const FOLDERS = { S: 'specs', D: 'decisions', T: 'tickets', L: 'lessons' } as const;
+const FOLDERS = { S: 'specs', D: 'decisions', T: 'tickets', L: 'lessons', N: 'signals' } as const;
 
 export async function writeJson(path: string, value: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
@@ -55,7 +56,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
       if (isMissing(error)) return [];
       throw error;
     });
-    return files.filter((name) => /^[SDTL]\d+\.json$/.test(name)).map((name) => name.slice(0, -5)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+    return files.filter((name) => /^[SDTLN]\d+\.json$/.test(name)).map((name) => name.slice(0, -5)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
   };
   const loadAll = async <T>(folder: string, schema: z.ZodType<T>): Promise<T[]> =>
     (await Promise.all((await ids(folder)).map((id) => readJson(path(folder, id), schema)))).filter((item) => item !== null);
@@ -78,6 +79,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
           return { ticket, run, approved: await isApproved(ticket, decisions), merged: await merged(run?.commit) };
         }),
       ),
+      signals: await loadAll('signals', signalSchema),
       lessons: await Promise.all(lessons.map(async (lesson) => ({ lesson, merged: await merged(lesson.commit) }))),
     };
   }
@@ -90,6 +92,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
     saveTicket: (ticket) => writeJson(path('tickets', ticket.id), ticketSchema.parse(ticket)),
     saveRun: (run) => writeJson(path('runs', run.ticket), runSchema.parse(run)),
     saveLesson: (lesson) => writeJson(path('lessons', lesson.id), lessonSchema.parse(lesson)),
+    saveSignal: (signal) => writeJson(path('signals', signal.id), signalSchema.parse(signal)),
     approve: async (item) => {
       const sha256 = fingerprint(item, await loadAll('decisions', decisionSchema));
       await writeJson(path('approvals', item.id), { sha256, approvedAt: new Date().toISOString() });

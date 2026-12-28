@@ -8,13 +8,17 @@ import { shellCommands } from './adapters/commands.ts';
 import { requireDoctor, runDoctor } from './adapters/doctor.ts';
 import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
 import { brokenLinks } from './adapters/links.ts';
+import { fileLab } from './adapters/lab.ts';
 import { fileStore, loadConfig } from './adapters/store.ts';
 import { findMissing, type PersonAction, type State } from './core/detector.ts';
+import { improvementText, MEASURED } from './core/evals.ts';
 import { chosenText, decisionText, missingText } from './core/present.ts';
 import { advance } from './workflow/advance.ts';
 import { type Answer, decide } from './workflow/decide.ts';
+import { type Bench, improve, settle } from './workflow/improve.ts';
 import { createSpec } from './workflow/planning.ts';
 import type { Dependencies } from './workflow/ports.ts';
+import { reproduce } from './workflow/signals.ts';
 
 const HELP = `Uso: npm run factory -- <comando>
 
@@ -22,7 +26,9 @@ const HELP = `Uso: npm run factory -- <comando>
   pedir "<idea>"     Empieza una función nueva. También: pedir --archivo <ruta>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
-  estado             Todo lo que falta, y quién debe hacerlo`;
+  estado             Todo lo que falta, y quién debe hacerlo
+  mejorar            Mide a los agentes, aprende de tus correcciones y propone cambios a sus instrucciones
+  mejoras            Te muestra esos cambios con sus resultados para que los aceptes o no`;
 
 const log = (message: string) => {
   console.log(message);
@@ -67,7 +73,7 @@ async function proceed(deps: Context): Promise<void> {
 }
 
 async function decidePending(deps: Context): Promise<void> {
-  if (!process.stdin.isTTY) throw new Error('Solo una persona puede decidir, desde una terminal interactiva.');
+  requirePerson();
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
   const skipped = new Set<string>();
   try {
@@ -87,6 +93,44 @@ async function decidePending(deps: Context): Promise<void> {
   log('\nNo hay más decisiones por ahora. Continúa con: npm run factory -- seguir');
 }
 
+const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
+
+async function improveAgents(deps: Context): Promise<void> {
+  await requireDoctor(deps.repo, deps.config);
+  const bench = benchOf(deps);
+  if ((await bench.lab.improvements()).some(({ accepted }) => accepted === null)) throw new Error('Hay una mejora esperando tu decisión: npm run factory -- mejoras');
+  const { signals } = await deps.store.state(deps.config);
+  for (const signal of signals.filter(({ result }) => result === null)) {
+    const result = await reproduce(signal, bench);
+    await deps.store.saveSignal({ ...signal, result });
+    log(`${signal.id}: ${result}`);
+  }
+  for (const step of MEASURED) {
+    const improvement = await improve(step, bench);
+    if (improvement !== null) log(`\n${improvementText(improvement)}\n\nTodavía no se aplicó. Para decidir: npm run factory -- mejoras`);
+  }
+}
+
+async function decideImprovements(deps: Context): Promise<void> {
+  requirePerson();
+  const bench = benchOf(deps);
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    for (const improvement of (await bench.lab.improvements()).filter(({ accepted }) => accepted === null)) {
+      log(improvementText(improvement));
+      const answer = await askApproval(terminal, improvement.id);
+      if (answer !== null) await settle(improvement, answer, bench);
+    }
+  } finally {
+    terminal.close();
+  }
+  log('\nNo hay más mejoras por decidir.');
+}
+
+function requirePerson(): void {
+  if (!process.stdin.isTTY) throw new Error('Solo una persona puede decidir, desde una terminal interactiva.');
+}
+
 async function changedFiles({ kind, id }: PersonAction, { repo }: Context): Promise<string[]> {
   if (!kind.startsWith('review-')) return [];
   const names = await git(repo, 'diff', '--name-only', '--no-renames', '-z', `HEAD...factory/${id}`);
@@ -99,6 +143,10 @@ async function askPerson(terminal: Interface, state: State, { kind, id }: Person
     const decision = state.decisions.find((entry) => entry.decision.id === id)?.decision;
     return reply === '' || decision === undefined ? null : { accept: true, choice: chosenText(decision, reply) };
   }
+  return askApproval(terminal, id);
+}
+
+async function askApproval(terminal: Interface, id: string): Promise<{ accept: true } | { accept: false; correction: string } | null> {
   const reply = (await terminal.question(`\nEscribe ${id} para aceptar, o explica qué corregir (Enter para dejarlo pendiente): `)).trim();
   if (reply === '') return null;
   return reply.toUpperCase() === id ? { accept: true } : { accept: false, correction: reply };
@@ -108,6 +156,8 @@ async function main(): Promise<void> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { archivo: { type: 'string' } } });
   const [command, idea] = positionals;
   if (command === 'pedir') return request(idea, values.archivo);
+  if (command === 'mejorar') return improveAgents(await context());
+  if (command === 'mejoras') return decideImprovements(await context());
   if (command === 'seguir') return proceed(await context());
   if (command === 'decidir') return decidePending(await context());
   if (command === 'estado') {

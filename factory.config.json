@@ -26,6 +26,7 @@
     "architect": { "model": "opus", "maxUsd": 3 },
     "testAuthor": { "model": "opus", "maxUsd": 3 },
     "builder": { "model": "sonnet", "maxUsd": 3 },
-    "qa": { "model": "opus", "maxUsd": 2 }
+    "qa": { "model": "opus", "maxUsd": 2 },
+    "evaluator": { "model": "opus", "maxUsd": 2 }
   }
 }

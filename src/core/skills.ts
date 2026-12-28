@@ -12,3 +12,10 @@ export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
 
 /** Las fuentes son para quien mantiene la skill; el agente no las necesita. */
 export const withoutSources = (skill: string): string => skill.split(/^## Fuentes$/m)[0]?.trim() ?? '';
+
+/** Archivos propios de un paso, en el orden en que los lee el agente. */
+export const instructionFiles = (role: string, step: StepName): string[] => [
+  `agents/${role}.md`,
+  `agents/${role}.${step}.md`,
+  ...(STEP_SKILLS[step] ?? []).map((name) => `skills/${name}.md`),
+];

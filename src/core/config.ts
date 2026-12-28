@@ -34,6 +34,8 @@ export const configSchema = z.strictObject({
     testAuthor: agent,
     builder: agent,
     qa: agent,
+    /** Mide a los demás agentes y propone cambios a sus instrucciones. */
+    evaluator: agent.default({ model: 'opus', maxUsd: 2 }),
   }),
 });
 export type Config = z.infer<typeof configSchema>;

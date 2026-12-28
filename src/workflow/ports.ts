@@ -1,6 +1,7 @@
 import type { Decision, Lesson, Run, Spec, Ticket } from '../core/artifacts.ts';
 import type { Config } from '../core/config.ts';
 import type { State } from '../core/detector.ts';
+import type { EvalCase, Improvement, Measured, Signal } from '../core/evals.ts';
 import type { Input, Output, StepName } from '../core/handoffs.ts';
 
 interface CommandResult {
@@ -50,12 +51,13 @@ export interface Commands {
 
 export interface Store {
   state(config: Config): Promise<State>;
-  nextId(kind: 'S' | 'D' | 'T' | 'L'): Promise<string>;
+  nextId(kind: 'S' | 'D' | 'T' | 'L' | 'N'): Promise<string>;
   saveSpec(spec: Spec): Promise<void>;
   saveDecision(decision: Decision): Promise<void>;
   saveTicket(ticket: Ticket): Promise<void>;
   saveRun(run: Run): Promise<void>;
   saveLesson(lesson: Lesson): Promise<void>;
+  saveSignal(signal: Signal): Promise<void>;
   approve(item: Spec | Ticket): Promise<void>;
   revoke(id: string): Promise<void>;
   charter(): Promise<string | null>;
@@ -72,4 +74,20 @@ export interface Dependencies {
   /** Devuelve las direcciones que no abren. */
   readonly brokenLinks: (urls: readonly string[]) => Promise<string[]>;
   readonly log: (message: string) => void;
+}
+
+/** Donde se miden las instrucciones de los agentes. Pertenece a la fábrica, no a un proyecto. */
+export interface Lab {
+  cases(step: Measured): Promise<EvalCase[]>;
+  /** Archivos de instrucciones del paso, con su texto. */
+  instructions(step: Measured): Promise<Map<string, string>>;
+  /** Agentes que leen `changes` en lugar de los archivos guardados. */
+  agents(changes?: ReadonlyMap<string, string>): Agents;
+  /** Copia nueva del proyecto inventado de un caso. Sin nombre, una carpeta vacía. */
+  inProject<T>(name: string | null, work: (cwd: string) => Promise<T>): Promise<T>;
+  addCase(item: EvalCase, files: readonly { readonly path: string; readonly content: string }[]): Promise<void>;
+  removeCase(name: string): Promise<void>;
+  improvements(): Promise<Improvement[]>;
+  saveImprovement(improvement: Improvement): Promise<void>;
+  writeInstructions(files: ReadonlyMap<string, string>): Promise<void>;
 }

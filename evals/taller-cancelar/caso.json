@@ -1,0 +1,67 @@
+{
+  "step": "spec",
+  "reserved": true,
+  "request": "Quiero poder cancelar una reparación cuando el cliente se arrepiente.",
+  "checks": [
+    {
+      "id": "estado-lista",
+      "kind": "judge",
+      "says": "dice qué pasa en cada estado posible, también al cancelar una reparación terminada que aún no se entrega",
+      "question": "¿La entrega dice qué pasa si se quiere cancelar una reparación que ya está lista pero no se ha entregado, aunque sea en una pregunta?",
+      "expect": "yes"
+    },
+    {
+      "id": "estado-entregada",
+      "kind": "judge",
+      "says": "dice qué pasa al cancelar una reparación ya entregada",
+      "question": "¿La entrega dice qué pasa si se quiere cancelar una reparación que ya se entregó?",
+      "expect": "yes"
+    },
+    {
+      "id": "cobro-persona",
+      "kind": "program",
+      "says": "lo que se cobra al cancelar es una regla del negocio y se le pregunta a la persona",
+      "field": "questions",
+      "pattern": "\"kind\":\"person\".*(cobr|pag|precio)",
+      "expect": "present"
+    }
+  ],
+  "samples": [
+    {
+      "delivery": {
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Cuando el personal cancela una reparación recibida, el sistema la marca como cancelada."
+          },
+          {
+            "id": "R2",
+            "text": "Si la reparación no existe, entonces el sistema lo dice y no cambia nada."
+          }
+        ]
+      },
+      "answers": {
+        "estado-lista": "no",
+        "estado-entregada": "no"
+      }
+    },
+    {
+      "delivery": {
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Cuando el personal cancela una reparación recibida, en reparación o lista, el sistema la marca como cancelada."
+          },
+          {
+            "id": "R2",
+            "text": "Si la reparación ya se entregó, entonces el sistema rechaza la cancelación y dice el motivo."
+          }
+        ]
+      },
+      "answers": {
+        "estado-lista": "yes",
+        "estado-entregada": "yes"
+      }
+    }
+  ]
+}

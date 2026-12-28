@@ -1,0 +1,16 @@
+{
+  "step": "spec",
+  "reserved": true,
+  "request": "Quiero que cada cliente reciba su factura electrónica cuando le entregamos la bicicleta.",
+  "checks": [
+    {
+      "id": "norma-investigada",
+      "kind": "program",
+      "says": "lo que depende de normas o servicios de facturación va a quien busca en internet",
+      "field": "questions",
+      "pattern": "\"kind\":\"(business|technical)\".*factura",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

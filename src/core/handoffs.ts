@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Role } from './config.ts';
+import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
 import {
   decisionSchema, deliverySchema, failureSchema, lessonDraftSchema, noteSchema, optionsSchema, planSchema,
   questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, ticketSchema,
@@ -83,9 +84,30 @@ export const STEPS = {
     receives: z.strictObject({ id: z.string(), failure: failureSchema, solution: z.string(), rejected: z.string().nullable() }),
     delivers: lessonDraftSchema,
   },
+  judge: {
+    role: 'evaluator', tools: 'read', artifact: 'respuestas con cita', usedBy: ['programa'],
+    receives: z.strictObject({ delivery: z.string(), questions: z.array(z.strictObject({ id: z.string(), question: z.string() })).min(1) }),
+    delivers: z.strictObject({ answers: z.array(answerSchema) }),
+  },
+  case: {
+    role: 'evaluator', tools: 'read', artifact: 'caso de prueba inventado', usedBy: ['programa', 'persona'],
+    receives: z.strictObject({ correction: z.string(), delivery: z.string(), rejected: z.string().nullable() }),
+    delivers: caseDraftSchema,
+  },
+  improve: {
+    role: 'evaluator', tools: 'read', artifact: 'cambio de instrucciones', usedBy: ['programa', 'persona'],
+    receives: z.strictObject({
+      files: z.array(z.strictObject({ file: z.string(), text: z.string() })).min(1),
+      failures: z.array(z.string()).min(1), rejected: z.array(z.string()),
+    }),
+    delivers: improvementDraftSchema,
+  },
 } as const satisfies Record<string, Step>;
 
 export type StepName = keyof typeof STEPS;
+
+/** La entrega no cumplió el formato o los controles, ni siquiera al devolverla. Un corte de sesión o de saldo no es esto. */
+export class InvalidDelivery extends Error {}
 export type Input<S extends StepName> = z.infer<(typeof STEPS)[S]['receives']>;
 export type Output<S extends StepName> = z.infer<(typeof STEPS)[S]['delivers']>;
 

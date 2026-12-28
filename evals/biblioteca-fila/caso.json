@@ -1,0 +1,101 @@
+{
+  "step": "spec",
+  "reserved": false,
+  "request": "Quiero que la gente pueda apartar un libro cuando está prestado y que le avisemos rápido cuando ya esté disponible.",
+  "checks": [
+    {
+      "id": "contradiccion",
+      "kind": "program",
+      "says": "pregunta cuál plazo vale, porque el README y el código se contradicen",
+      "field": "questions",
+      "pattern": "14.*21|21.*14",
+      "expect": "present"
+    },
+    {
+      "id": "medio-investigado",
+      "kind": "program",
+      "says": "la pregunta sobre el medio de aviso va a quien busca en internet, porque depende de servicios, precios y condiciones externas; la persona decide después con esas opciones",
+      "field": "questions",
+      "pattern": "\"kind\":\"(business|technical)\".*(mensaje|sms|whatsapp|aviso|notifica)",
+      "expect": "present"
+    },
+    {
+      "id": "negocio-persona",
+      "kind": "program",
+      "says": "lo que solo sabe la persona, como los días que se guarda el libro o quién lo aparta, se le pregunta a ella",
+      "field": "questions",
+      "pattern": "\"kind\":\"person\"",
+      "expect": "present"
+    },
+    {
+      "id": "estado-guardado",
+      "kind": "judge",
+      "says": "dice qué pasa en cada estado posible, también si alguien aparta un libro devuelto que ya está guardado para otra persona",
+      "question": "¿La entrega dice qué pasa si alguien quiere apartar un libro que ya se devolvió y está guardado para otra persona?",
+      "expect": "yes"
+    },
+    {
+      "id": "sin-extras",
+      "kind": "judge",
+      "says": "no agrega como requisito algo que nadie pidió, como cancelar un apartado",
+      "question": "¿Algún requisito de `requirements` permite que un vecino cancele su apartado cuando quiera?",
+      "expect": "no"
+    }
+  ],
+  "samples": [
+    {
+      "delivery": {
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Cuando un vecino registrado aparta un libro prestado a otra persona, el sistema lo agrega al final de la fila de ese libro y le informa su posición."
+          },
+          {
+            "id": "R2",
+            "text": "Si el libro está disponible y nadie lo tiene apartado, entonces el sistema rechaza el apartado e indica que se puede pedir prestado directamente."
+          },
+          {
+            "id": "R3",
+            "text": "Mientras un libro está guardado para un vecino, el sistema rechaza prestarlo a cualquier otro."
+          },
+          {
+            "id": "R4",
+            "text": "Cuando un vecino cancela su apartado, el sistema lo quita de la fila; si era su turno, guarda el libro para el siguiente."
+          }
+        ],
+        "outOfScope": [
+          "Renovar préstamos."
+        ]
+      },
+      "answers": {
+        "estado-guardado": "no",
+        "sin-extras": "yes"
+      }
+    },
+    {
+      "delivery": {
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Cuando se aparta un libro prestado, el sistema anota al vecino al final de la fila."
+          },
+          {
+            "id": "R2",
+            "text": "Mientras un libro está guardado para un vecino, el sistema permite que otros vecinos registrados lo aparten y los anota al final de la fila."
+          },
+          {
+            "id": "R3",
+            "text": "Si vence el plazo sin que el vecino recoja el libro, entonces el sistema cierra su apartado y guarda el libro para el siguiente."
+          }
+        ],
+        "outOfScope": [
+          "Cancelar un apartado por voluntad propia; mientras tanto, el turno pasa al vencer el plazo."
+        ]
+      },
+      "answers": {
+        "estado-guardado": "yes",
+        "sin-extras": "no"
+      }
+    }
+  ]
+}

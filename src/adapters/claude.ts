@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { Config } from '../core/config.ts';
-import { inputText, type Output, type StepName, STEPS } from '../core/handoffs.ts';
+import { InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../core/handoffs.ts';
 import { assertBudget } from '../core/prompt.ts';
-import { STEP_SKILLS, withoutSources } from '../core/skills.ts';
+import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Agents } from '../workflow/ports.ts';
 import { execute } from './process.ts';
 
@@ -34,17 +34,29 @@ export function claudeArguments(step: StepName, instructions: string, config: Co
   ];
 }
 
-/** Reglas de todos, el rol, lo propio de este paso si el rol hace varios, y sus skills. */
-export async function loadInstructions(engine: string, step: StepName): Promise<string> {
+/**
+ * Lo propio del rol, del paso y sus skills, y al final las reglas de todos.
+ * `changes` reemplaza archivos en memoria para medir unas instrucciones antes de guardarlas.
+ */
+export async function loadInstructions(engine: string, step: StepName, changes: ReadonlyMap<string, string> = new Map()): Promise<string> {
   const { role } = STEPS[step];
-  const agent = (name: string) => readFile(join(engine, 'agents', `${name}.md`), 'utf8');
-  const skills = (STEP_SKILLS[step] ?? []).map(async (name) => withoutSources(await readFile(join(engine, 'skills', `${name}.md`), 'utf8')));
-  const own = agent(`${role}.${step}`).catch(() => '');
-  return (await Promise.all([agent(role), own, ...skills, agent('_comun')])).filter((part) => part !== '').map((part) => part.trim()).join('\n\n');
+  const own = `agents/${role}.${step}.md`;
+  const load = async (file: string): Promise<string> => {
+    const text = changes.get(file) ?? (await readFile(join(engine, file), 'utf8').catch((error: unknown) => {
+      if (file === own) return '';
+      throw error;
+    }));
+    return withoutSources(text);
+  };
+  return (await Promise.all([...instructionFiles(role, step), 'agents/_comun.md'].map(load))).filter((part) => part !== '').join('\n\n');
 }
 
-export function claudeAgents(config: Config, engine: string, log: (message: string) => void): Agents {
-  let spent = 0;
+/** Gasto de la sesión, compartido por todas las versiones de instrucciones que se estén midiendo. */
+interface Meter {
+  usd: number;
+}
+
+export function claudeAgents(config: Config, engine: string, log: (message: string) => void, changes?: ReadonlyMap<string, string>, meter: Meter = { usd: 0 }): Agents {
   async function call(step: StepName, instructions: string, task: string, cwd: string): Promise<unknown> {
     const result = await execute(config.claude, claudeArguments(step, instructions, config), {
       cwd,
@@ -52,15 +64,15 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
       timeoutMs: config.limits.minutes * 60_000,
     });
     const reply = parseEnvelope(step, result.stdout, result.stderr);
-    spent += reply.total_cost_usd;
+    meter.usd += reply.total_cost_usd;
     log(`  costo: ${reply.total_cost_usd.toFixed(2)} USD`);
     if (result.code !== 0 || reply.is_error) throw new Error(`El paso ${step} falló: ${reply.result ?? 'sin detalle'}`);
     return reply.structured_output;
   }
   return {
-    spentUsd: () => spent,
+    spentUsd: () => meter.usd,
     async ask(step, input, cwd, reject) {
-      const instructions = await loadInstructions(engine, step);
+      const instructions = await loadInstructions(engine, step, changes);
       const task = inputText(step, input);
       assertBudget(`Instrucciones de ${step}`, instructions, config.limits.instructionChars);
       assertBudget(`Entrada de ${step}`, task, config.limits.inputChars);
@@ -78,7 +90,7 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
         if (reason === null) return output;
         problem = reason;
       }
-      throw new Error(`La entrega de ${step} no sirve: ${problem}`);
+      throw new InvalidDelivery(`La entrega de ${step} no sirve: ${problem}`);
     },
   };
 }

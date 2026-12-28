@@ -49,6 +49,8 @@ async function reviewContracts(state: State, id: string, answer: Answer, deps: D
 async function approveSpec(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {
   const spec = specOf(state, id);
   if (answer.accept) return deps.store.approve(spec);
+  // Corregir una spec dice que el planificador falló: queda anotado para mejorar sus instrucciones.
+  await deps.store.saveSignal({ id: await deps.store.nextId('N'), step: 'spec', correction: answer.correction, delivery: JSON.stringify(spec, null, 1), result: null });
   await createSpec(`${spec.request}\n\nCorrección de la persona: ${answer.correction}`, spec, deps);
 }
 

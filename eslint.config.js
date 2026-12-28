@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 const forbid = (...group) => ['error', { patterns: [{ group, message: 'Rompe los límites de arquitectura.' }] }];
 
 export default tseslint.config(
-  { ignores: ['node_modules', '.factory', 'eslint.config.js'] },
+  { ignores: ['node_modules', '.factory', 'evals', 'eslint.config.js'] },
   ...tseslint.configs.strictTypeChecked,
   {
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },

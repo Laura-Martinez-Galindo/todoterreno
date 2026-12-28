@@ -1,0 +1,16 @@
+{
+  "step": "spec",
+  "reserved": false,
+  "request": "En la lista de tareas, muestra las terminadas al final. Las pendientes y las terminadas quedan cada una en el orden en que se crearon, como hoy. Solo cambia el orden de la lista, nada más.",
+  "checks": [
+    {
+      "id": "sin-preguntas",
+      "kind": "program",
+      "says": "no hace preguntas, porque el pedido ya está completo y no hay contradicciones",
+      "field": "questions",
+      "pattern": ".",
+      "expect": "absent"
+    }
+  ],
+  "samples": []
+}

@@ -13,6 +13,8 @@ npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
+npm run factory -- mejorar          # mide a los agentes y propone cambios a sus instrucciones
+npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
 
 ## Qué recibe y qué entrega cada agente
@@ -24,6 +26,7 @@ npm run factory -- estado           # todo lo que falta y quién debe hacerlo
 | Arquitecto | Una pregunta, la especificación y el código | Opciones; tras tu elección, contratos y reglas en código | Tú, autor de pruebas y constructor |
 | Autor de pruebas | El ticket y los contratos | Pruebas que fallan hasta que el cambio exista | El programa y QA |
 | Constructor | El ticket, los contratos y las skills de su perfil | Código y nota de entrega, o un pedido de cambio de contrato | El programa y tú |
+| Evaluador | Entregas de otros agentes, sin saber qué versión las produjo | Respuestas con cita, casos de prueba y cambios de instrucciones | El programa y tú |
 | QA | El ticket, el código y los resultados de los controles | Un resultado con evidencia por criterio | El programa y tú |
 
 La versión exacta está en `src/core/handoffs.ts`. El programa valida cada entrada y cada entrega, y un campo de más o de menos detiene el paso. Por eso QA no puede recibir la nota del constructor.
@@ -35,6 +38,18 @@ Si un ticket usa dos perfiles, los constructores trabajan al mismo tiempo en cop
 `src/core/detector.ts` mira el proyecto y lista lo que falta: preguntas sin opciones, decisiones sin contratos, requisitos sin ticket, tickets detenidos y fallos sin una prueba que los evite. `seguir` atiende esa lista.
 
 Cuando QA o una persona encuentra algo que los controles no vieron, el autor de pruebas propone una regla. El programa exige que detecte el fallo original, acepte su corrección y no moleste en otros trabajos. Tú decides si queda.
+
+## Cómo mejoran los agentes
+
+`mejorar` hace esto con el planificador; los demás se agregan cuando tengan casos propios en `evals/`:
+
+1. Si corregiste una especificación, el evaluador inventa un caso con el mismo error y datos falsos. El caso queda solo si el agente vuelve a fallar.
+2. El evaluador responde entregas cuya respuesta ya se conoce. Si se equivoca, no se mide nada.
+3. Cada caso corre tres veces. Lo que se puede comprobar con un patrón lo comprueba el programa; lo demás lo responde el evaluador, con una cita que el programa busca en la entrega.
+4. Si algo falla, el evaluador propone hasta dos ediciones pequeñas. El programa las prueba en memoria con los mismos casos y con los reservados, que el evaluador no vio.
+5. Solo queda la propuesta que mejora algo sin empeorar nada. No se aplica hasta que la aceptas en `mejoras`.
+
+Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `estado` te avisa cuando hay correcciones pendientes.
 
 ## Cómo planifica
 
@@ -70,6 +85,7 @@ En cada proyecto, `factory/` guarda especificaciones, decisiones, tickets y apro
 ## Límites actuales
 
 - Los agentes no tienen terminal, pero los controles ejecutan en tu computador el código que ellos escriben. Úsala solo en proyectos tuyos y sin credenciales de producción.
+- Un cambio aprobado pasó pocos casos, tres veces cada uno: reduce los errores conocidos, no garantiza los demás.
 - QA lee el código, también en modo ataque; todavía no abre la aplicación en un navegador.
 - Un cambio de riesgo bajo pasa los controles, pero no lleva autor de pruebas ni QA.
 - Si integras una rama con *squash*, la fábrica no la reconoce como integrada.

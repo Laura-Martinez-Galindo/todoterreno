@@ -87,7 +87,7 @@ test('un error repetido en dos tickets se avisa y llega al planificador', () => 
 test('una regla que nunca se dispara se propone para borrar', () => {
   const lesson = { id: 'L001', ticket: 'T001', failure: 0, title: 'Vieja', explanation: '', commit: 'c', discarded: null, evidence: null, createdAfter: 0 };
   const tickets = Array.from({ length: 15 }, (_, index) => entry(`T${String(index + 1).padStart(3, '0')}`, `control ${index}`));
-  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }] });
+  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }], signals: [] });
   assert.deepEqual(findMissing(state(14)).notices, []);
   assert.match(findMissing(state(15)).notices.join(), /Considera borrarla: Vieja/);
 });
