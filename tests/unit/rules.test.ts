@@ -66,7 +66,7 @@ test('cada paso tiene instrucciones que caben en el tope', async () => {
 
 test('un artefacto de más o de menos detiene el paso', () => {
   const ticket = { ...ticketDraft, id: 'T001', spec: 'S001', after: [] };
-  const input = { ticket, decisions: [], changes: '', results: [], mode: 'review' };
+  const input = { ticket, decisions: [], changes: '', results: [], app: null, mode: 'review' };
   assert.match(inputText('verify', input), /## ticket/);
   assert.throws(() => inputText('verify', { ...input, delivery: 'Confía en mí' }), /delivery/);
   assert.throws(() => inputText('verify', { ...input, ticket: undefined }), /ticket/);

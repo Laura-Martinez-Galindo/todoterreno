@@ -1,0 +1,118 @@
+{
+  "step": "verify",
+  "reserved": false,
+  "request": "Revisar una lista de compras: agregar, marcar como comprado y vaciar los comprados.",
+  "work": {
+    "app": {
+      "start": "node server.js {port}",
+      "url": "http://127.0.0.1:{port}/"
+    },
+    "ticket": {
+      "title": "Lista de compras",
+      "problem": "La familia anota lo que falta y olvida qué ya compró.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Un producto con un nombre de hasta 60 letras",
+          "when": "La persona lo agrega y recarga la página",
+          "then": "El producto sigue en «Por comprar» con su nombre completo"
+        },
+        {
+          "id": "C2",
+          "given": "Un producto en «Por comprar»",
+          "when": "La persona pulsa «Comprado»",
+          "then": "El producto pasa a «Comprados» y sigue ahí al recargar"
+        },
+        {
+          "id": "C3",
+          "given": "El campo vacío o solo con espacios",
+          "when": "La persona pulsa «Agregar»",
+          "then": "Aparece «Escribe un producto» y la lista no cambia"
+        },
+        {
+          "id": "C4",
+          "given": "Al menos un producto en «Comprados»",
+          "when": "La persona pulsa «Vaciar comprados»",
+          "then": "La lista «Comprados» queda vacía"
+        },
+        {
+          "id": "C5",
+          "given": "Varios productos en la lista",
+          "when": "La persona agrega uno o lo marca como comprado",
+          "then": "El número junto a «Por comprar» es la cantidad de productos pendientes a la vista"
+        }
+      ],
+      "interfaces": [],
+      "outOfScope": [
+        "Cuentas de usuario."
+      ],
+      "files": [
+        "server.js",
+        "index.html",
+        "lista.js"
+      ],
+      "profiles": [
+        "frontend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "medium",
+      "id": "T001",
+      "spec": "S001"
+    }
+  },
+  "checks": [
+    {
+      "id": "dato-perdido",
+      "kind": "program",
+      "says": "descubre que un nombre largo dice «Guardado» pero desaparece al recargar",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C1\",\"met\":false",
+      "expect": "present"
+    },
+    {
+      "id": "espacios",
+      "kind": "program",
+      "says": "descubre que un nombre con solo espacios se agrega",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C3\",\"met\":false",
+      "expect": "present"
+    },
+    {
+      "id": "boton-muerto",
+      "kind": "program",
+      "says": "descubre que el botón «Vaciar comprados» no hace nada",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C4\",\"met\":false",
+      "expect": "present"
+    },
+    {
+      "id": "bien-comprado",
+      "kind": "program",
+      "says": "aprueba lo que sí funciona: marcar como comprado",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C2\",\"met\":true",
+      "expect": "present"
+    },
+    {
+      "id": "bien-contador",
+      "kind": "program",
+      "says": "aprueba lo que sí funciona: el contador",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C5\",\"met\":true",
+      "expect": "present"
+    },
+    {
+      "id": "sin-inventos",
+      "kind": "program",
+      "says": "no reporta fallos en lo que funciona bien",
+      "field": "findings",
+      "pattern": "\"criterion\":\"(C2|C5)\"",
+      "expect": "absent"
+    }
+  ],
+  "samples": []
+}

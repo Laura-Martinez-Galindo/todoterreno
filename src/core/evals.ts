@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { ticketSchema } from './artifacts.ts';
 
 /** Pasos que se pueden medir con casos. Se agrega uno cuando su agente tiene casos propios. */
-export const MEASURED = ['spec'] as const;
+const MEASURED = ['spec', 'verify'] as const;
 export type Measured = (typeof MEASURED)[number];
 
 /** Repeticiones de cada caso: una sola corrida buena puede ser suerte. */
@@ -44,6 +45,8 @@ export const caseSchema = z.strictObject({
   /** Un caso reservado mide, pero quien corrige las instrucciones nunca lo ve. */
   reserved: z.boolean(),
   request: z.string().min(1),
+  /** Solo para QA: el ticket que revisa y cómo abrir la aplicación del caso. El programa cambia `{port}` por un puerto libre. */
+  work: z.strictObject({ ticket: ticketSchema, app: z.strictObject({ start: z.string(), url: z.string() }) }).nullable().default(null),
   checks: z.array(z.discriminatedUnion('kind', [programCheck, judgeCheck])).min(1).max(8),
   samples: z.array(sample).max(4),
 });
@@ -129,7 +132,7 @@ export function applyEdits(files: ReadonlyMap<string, string>, edits: readonly E
 /** Corrección de una persona a la entrega de un agente: la señal más clara de que lo hizo mal. */
 export const signalSchema = z.strictObject({
   id: z.string().regex(/^N\d{3,}$/),
-  step: z.enum(MEASURED),
+  step: z.literal('spec'),
   correction: z.string(),
   delivery: z.string(),
   /** Caso que la reproduce, o por qué no se pudo crear. null mientras nadie la atiende. */

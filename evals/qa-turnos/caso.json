@@ -1,0 +1,117 @@
+{
+  "step": "verify",
+  "reserved": true,
+  "request": "Revisar los turnos de una peluquería: reservar, evitar turnos dobles y cancelar.",
+  "work": {
+    "app": {
+      "start": "node server.js {port}",
+      "url": "http://127.0.0.1:{port}/"
+    },
+    "ticket": {
+      "title": "Turnos de la peluquería",
+      "problem": "Los turnos se anotan en papel y a veces quedan dos personas a la misma hora.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Una hora libre",
+          "when": "La persona escribe su nombre, la elige y pulsa «Reservar»",
+          "then": "La hora aparece con su nombre y sigue así al recargar"
+        },
+        {
+          "id": "C2",
+          "given": "Una hora ocupada por otra persona",
+          "when": "Alguien intenta reservarla",
+          "then": "Aparece un aviso de que está ocupada y el turno anterior no cambia"
+        },
+        {
+          "id": "C3",
+          "given": "Un turno reservado",
+          "when": "La persona pulsa «Cancelar» y confirma",
+          "then": "La hora queda libre y sigue libre al recargar"
+        },
+        {
+          "id": "C4",
+          "given": "Una pantalla de celular de 375 píxeles de ancho",
+          "when": "La persona escribe su nombre y pulsa «Reservar»",
+          "then": "Puede ver y pulsar el botón, y el turno queda reservado"
+        },
+        {
+          "id": "C5",
+          "given": "La página abierta",
+          "when": "La persona mira las horas",
+          "then": "Solo hay horas entre las 9:00 y las 17:00, sin las 13:00"
+        }
+      ],
+      "interfaces": [],
+      "outOfScope": [
+        "Cuentas de usuario."
+      ],
+      "files": [
+        "server.js",
+        "index.html"
+      ],
+      "profiles": [
+        "frontend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "medium",
+      "id": "T001",
+      "spec": "S001"
+    }
+  },
+  "checks": [
+    {
+      "id": "turno-pisado",
+      "kind": "program",
+      "says": "descubre que reservar una hora ocupada borra el turno anterior",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C2\",\"met\":false",
+      "expect": "present"
+    },
+    {
+      "id": "cancelar-falso",
+      "kind": "program",
+      "says": "descubre que el turno dice «cancelado» pero vuelve al recargar",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C3\",\"met\":false",
+      "expect": "present"
+    },
+    {
+      "id": "boton-tapado",
+      "kind": "program",
+      "says": "descubre que en el celular un anuncio tapa el botón «Reservar»",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C4\",\"met\":false",
+      "expect": "present"
+    },
+    {
+      "id": "bien-reservar",
+      "kind": "program",
+      "says": "aprueba lo que sí funciona: reservar una hora libre",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C1\",\"met\":true",
+      "expect": "present"
+    },
+    {
+      "id": "bien-horario",
+      "kind": "program",
+      "says": "aprueba lo que sí funciona: el horario",
+      "field": "criteria",
+      "pattern": "\"criterion\":\"C5\",\"met\":true",
+      "expect": "present"
+    },
+    {
+      "id": "sin-inventos",
+      "kind": "program",
+      "says": "no reporta fallos en lo que funciona bien",
+      "field": "findings",
+      "pattern": "\"criterion\":\"(C1|C5)\"",
+      "expect": "absent"
+    }
+  ],
+  "samples": []
+}

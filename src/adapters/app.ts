@@ -1,12 +1,13 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { type AddressInfo, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AppConfig } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
 import type { Browser, OpenApp } from '../workflow/ports.ts';
-import { execute } from './process.ts';
+import { ENV, execute } from './process.ts';
 import { allowOnly } from './proxy.ts';
 import { writeJson } from './store.ts';
 
@@ -65,11 +66,20 @@ async function stop(child: ChildProcess): Promise<void> {
   await Promise.race([closed, pause(5000)]);
 }
 
+export const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const server = createServer().on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as AddressInfo;
+      server.close(() => { resolve(port); });
+    });
+  });
+
 export async function openApp(app: AppConfig, cwd: string, evidence: string): Promise<OpenApp | { problem: string }> {
   // Si algo ya responde ahí, QA revisaría otra aplicación y no este cambio.
   if (await answers(app.url)) throw new Error(`Ya hay algo abierto en ${app.url}. Ciérralo y vuelve a intentarlo.`);
   let log = '';
-  const child = spawn(app.start, { cwd, shell: true, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(app.start, { cwd, env: ENV, shell: true, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const collect = (chunk: Buffer): void => { log = (log + chunk.toString('utf8')).slice(-20_000); };
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);

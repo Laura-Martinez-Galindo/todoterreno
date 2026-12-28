@@ -13,7 +13,7 @@ npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
-npm run factory -- mejorar          # mide a los agentes y propone cambios a sus instrucciones
+npm run factory -- mejorar qa       # mide a un agente (planificador o qa) y propone cambios a sus instrucciones
 npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
 
@@ -27,7 +27,7 @@ npm run factory -- mejoras          # ves esos cambios con sus resultados y deci
 | Autor de pruebas | El ticket y los contratos | Pruebas que fallan hasta que el cambio exista | El programa y QA |
 | Constructor | El ticket, los contratos y las skills de su perfil | Código y nota de entrega, o un pedido de cambio de contrato | El programa y tú |
 | Evaluador | Entregas de otros agentes, sin saber qué versión las produjo | Respuestas con cita, casos de prueba y cambios de instrucciones | El programa y tú |
-| QA | El ticket, el código y los resultados de los controles | Un resultado con evidencia por criterio | El programa y tú |
+| QA | El ticket, el código, los resultados de los controles y la aplicación abierta | Un resultado con evidencia y capturas por criterio | El programa y tú |
 
 La versión exacta está en `src/core/handoffs.ts`. El programa valida cada entrada y cada entrega, y un campo de más o de menos detiene el paso. Por eso QA no puede recibir la nota del constructor.
 
@@ -41,7 +41,7 @@ Cuando QA o una persona encuentra algo que los controles no vieron, el autor de 
 
 ## Cómo mejoran los agentes
 
-`mejorar` hace esto con el planificador; los demás se agregan cuando tengan casos propios en `evals/`:
+`mejorar <agente>` hace esto con el planificador y con QA; los demás se agregan cuando tengan casos propios en `evals/`:
 
 1. Si corregiste una especificación, el evaluador inventa un caso con el mismo error y datos falsos. El caso queda solo si el agente vuelve a fallar.
 2. El evaluador responde entregas cuya respuesta ya se conoce. Si se equivoca, no se mide nada.
@@ -59,6 +59,14 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 
 `src/core/plan-check.ts` devuelve la entrega si usa palabras que no se pueden medir, si no dice qué pasa cuando algo falla o si cita un archivo que no existe. Las skills de cada paso están en `src/core/skills.ts`; las de los demás agentes siguen en su versión anterior.
 
+## Cómo revisa QA
+
+1. El programa abre la aplicación del cambio y prepara un navegador vacío, sin tus sesiones. Si no abre, el motivo vuelve al constructor.
+2. QA usa la aplicación criterio por criterio. Solo puede hacer lo que haría una persona: no ejecuta código en la página ni sube archivos.
+3. El navegador solo llega a la aplicación y a los sitios de `allowedHosts`. Lo demás lo bloquea `src/adapters/proxy.ts`.
+4. `src/workflow/review.ts` devuelve el informe si falta un criterio, si no usó la aplicación o si cita una captura que no existe.
+5. Las capturas citadas quedan en `.factory/evidence/<ticket>`. En riesgo alto, otra sesión sin memoria de la primera intenta romper el cambio.
+
 ## Configuración
 
 `factory.config.json` se lee del último commit, así que un cambio debe estar guardado en Git para tener efecto.
@@ -67,6 +75,7 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 - **`profiles`**: qué carpetas edita cada constructor y qué skills carga. `factory:backend` usa la del motor; otra ruta se busca en el proyecto.
 - **`contracts`**: archivos que solo cambia el arquitecto, con tu aprobación.
 - **`risk`**: rutas de riesgo medio y alto. El riesgo decide qué apruebas y cuántas veces revisa QA.
+- **`app`**: cómo abrir la aplicación para que QA la use, por ejemplo `{ "start": "npm run dev", "url": "http://localhost:3000/" }`. Acepta `browser` (`chrome` o `msedge`), `waitSeconds` y `allowedHosts`. Sin este campo, QA solo lee el código y lo dice en su informe.
 - **`limits`**: intentos, revisiones abiertas, tamaños y gasto por sesión.
 
 Un patrón que empieza con `!` excluye archivos. Las aprobaciones, la configuración y `.github` están protegidas siempre.
@@ -87,5 +96,5 @@ En cada proyecto, `factory/` guarda especificaciones, decisiones, tickets y apro
 - Los agentes no tienen terminal, pero los controles ejecutan en tu computador el código que ellos escriben. Úsala solo en proyectos tuyos y sin credenciales de producción.
 - Un cambio aprobado pasó pocos casos, tres veces cada uno: reduce los errores conocidos, no garantiza los demás.
 - QA lee el código, también en modo ataque; todavía no abre la aplicación en un navegador.
-- Un cambio de riesgo bajo pasa los controles, pero no lleva autor de pruebas ni QA.
+- Un cambio de riesgo bajo pasa los controles y QA, pero todavía no lleva autor de pruebas.
 - Si integras una rama con *squash*, la fábrica no la reconoce como integrada.

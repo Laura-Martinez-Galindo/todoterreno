@@ -166,7 +166,7 @@ test('un cambio más riesgoso que lo aprobado se detiene', async () => {
 });
 
 test('un informe de QA incompleto no cuenta como aprobado', async () => {
-  const factory = await newFactory({ verify: () => ({ criteria: [{ criterion: 'C9', met: true, evidence: 'Todo bien' }], findings: [] }) });
+  const factory = await newFactory({ verify: () => ({ criteria: [{ criterion: 'C9', met: true, evidence: 'Todo bien', method: 'code', screenshots: [] }], findings: [] }) });
   await assert.rejects(untilBuilt(factory), /Falta el resultado de C1/);
 });
 

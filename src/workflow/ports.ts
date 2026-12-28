@@ -95,6 +95,7 @@ export interface Dependencies {
 
 /** Donde se miden las instrucciones de los agentes. Pertenece a la fábrica, no a un proyecto. */
 export interface Lab {
+  openApp(app: { readonly start: string; readonly url: string }, cwd: string): Promise<OpenApp | { readonly problem: string }>;
   cases(step: Measured): Promise<EvalCase[]>;
   /** Archivos de instrucciones del paso, con su texto. */
   instructions(step: Measured): Promise<Map<string, string>>;

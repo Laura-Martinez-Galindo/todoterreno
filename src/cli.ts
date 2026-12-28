@@ -12,7 +12,7 @@ import { brokenLinks } from './adapters/links.ts';
 import { fileLab } from './adapters/lab.ts';
 import { fileStore, loadConfig } from './adapters/store.ts';
 import { findMissing, type PersonAction, type State } from './core/detector.ts';
-import { improvementText, MEASURED } from './core/evals.ts';
+import { improvementText, type Measured } from './core/evals.ts';
 import { chosenText, decisionText, missingText } from './core/present.ts';
 import { advance } from './workflow/advance.ts';
 import { type Answer, decide } from './workflow/decide.ts';
@@ -28,7 +28,7 @@ const HELP = `Uso: npm run factory -- <comando>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
   estado             Todo lo que falta, y quién debe hacerlo
-  mejorar            Mide a los agentes, aprende de tus correcciones y propone cambios a sus instrucciones
+  mejorar <agente>   Mide a un agente (planificador o qa) y propone cambios a sus instrucciones
   mejoras            Te muestra esos cambios con sus resultados para que los aceptes o no`;
 
 const log = (message: string) => {
@@ -97,20 +97,22 @@ async function decidePending(deps: Context): Promise<void> {
 
 const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
 
-async function improveAgents(deps: Context): Promise<void> {
+const STEP_OF: Readonly<Record<string, Measured>> = { planificador: 'spec', qa: 'verify' };
+
+async function improveAgent(agent: string | undefined, deps: Context): Promise<void> {
+  const step = STEP_OF[agent ?? ''];
+  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, o mejorar qa.');
   await requireDoctor(deps.repo, deps.config);
   const bench = benchOf(deps);
   if ((await bench.lab.improvements()).some(({ accepted }) => accepted === null)) throw new Error('Hay una mejora esperando tu decisión: npm run factory -- mejoras');
   const { signals } = await deps.store.state(deps.config);
-  for (const signal of signals.filter(({ result }) => result === null)) {
+  for (const signal of signals.filter((entry) => entry.result === null && entry.step === step)) {
     const result = await reproduce(signal, bench);
     await deps.store.saveSignal({ ...signal, result });
     log(`${signal.id}: ${result}`);
   }
-  for (const step of MEASURED) {
-    const improvement = await improve(step, bench);
-    if (improvement !== null) log(`\n${improvementText(improvement)}\n\nTodavía no se aplicó. Para decidir: npm run factory -- mejoras`);
-  }
+  const improvement = await improve(step, bench);
+  if (improvement !== null) log(`\n${improvementText(improvement)}\n\nTodavía no se aplicó. Para decidir: npm run factory -- mejoras`);
 }
 
 async function decideImprovements(deps: Context): Promise<void> {
@@ -158,7 +160,7 @@ async function main(): Promise<void> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { archivo: { type: 'string' } } });
   const [command, idea] = positionals;
   if (command === 'pedir') return request(idea, values.archivo);
-  if (command === 'mejorar') return improveAgents(await context());
+  if (command === 'mejorar') return improveAgent(idea, await context());
   if (command === 'mejoras') return decideImprovements(await context());
   if (command === 'seguir') return proceed(await context());
   if (command === 'decidir') return decidePending(await context());

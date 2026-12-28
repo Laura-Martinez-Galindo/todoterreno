@@ -14,7 +14,7 @@ export interface ProcessResult {
 }
 
 // Con esta variable, un `node --test` hijo sale con código 0 aunque sus pruebas fallen.
-const ENV = { ...process.env };
+export const ENV = { ...process.env };
 delete ENV.NODE_TEST_CONTEXT;
 
 export function execute(command: string, args: readonly string[], options: ProcessOptions): Promise<ProcessResult> {

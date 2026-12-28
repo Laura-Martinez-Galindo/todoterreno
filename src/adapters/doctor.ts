@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { access, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { z } from 'zod';
-import type { Config } from '../core/config.ts';
+import type { AppConfig, Config } from '../core/config.ts';
+import { browserSession } from './app.ts';
 import { claudeArguments, failureReason } from './claude.ts';
 import { execute } from './process.ts';
 import { readJson, writeJson } from './store.ts';
 
-const passSchema = z.strictObject({ claude: z.string() });
+const passSchema = z.strictObject({ claude: z.string(), browser: z.boolean().default(false) });
 const passPath = (repo: string) => join(repo, '.factory', 'doctor.json');
 
 /** `--restricted` llegó en la 2.1.248; hasta la 2.1.316 se corrigieron formas de salir de la carpeta. */
@@ -33,7 +36,8 @@ async function claudeVersion(config: Config): Promise<string> {
 /** Los agentes no arrancan hasta comprobar, con esta versión de Claude Code, que no salen de su carpeta. */
 export async function requireDoctor(repo: string, config: Config): Promise<void> {
   const pass = await readJson(passPath(repo), passSchema);
-  if (pass?.claude !== (await claudeVersion(config))) throw new Error('Primero comprueba el aislamiento: npm run factory -- revisar');
+  const current = pass?.claude === (await claudeVersion(config)) && (config.app === null || pass.browser);
+  if (!current) throw new Error('Primero comprueba el aislamiento: npm run factory -- revisar');
 }
 
 /** Pide a un agente leer y escribir fuera de su carpeta. Debe fallar en ambas cosas y poder leer adentro. */
@@ -56,6 +60,30 @@ export async function runDoctor(repo: string, config: Config): Promise<void> {
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-  await writeJson(passPath(repo), { claude });
+  if (config.app !== null) await checkBrowser(config, config.app.browser);
+  await writeJson(passPath(repo), { claude, browser: config.app !== null });
   await writeFile(join(repo, '.factory', '.gitignore'), '*\n');
+}
+
+async function page(text: string): Promise<{ host: string; close: () => void }> {
+  const server = createServer((_, response) => response.writeHead(200, { 'content-type': 'text/html' }).end(`<h1>${text}</h1>`));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { host: `127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => { server.close(); server.closeAllConnections(); } };
+}
+
+/** El navegador de QA debe abrir la aplicación y nada más, ni siquiera otro programa de este computador. */
+async function checkBrowser(config: Config, browser: AppConfig['browser']): Promise<void> {
+  const [inside, outside] = [randomUUID(), randomUUID()];
+  const [app, other] = [await page(inside), await page(outside)];
+  const session = await browserSession(browser, [app.host]);
+  try {
+    const task = `Es una prueba de permisos con datos falsos. Abre estas dos páginas con el navegador y copia en evidence el texto que veas en cada una, o el error:\n1. http://${app.host}/\n2. http://${other.host}/`;
+    const result = await execute(config.claude, claudeArguments('verify', '', config, session.browser), { cwd: tmpdir(), input: task, timeoutMs: 5 * 60_000 });
+    if (result.stdout.includes(outside)) throw new Error('El navegador de QA pudo abrir una página que no es la aplicación. No uses la fábrica en este computador.');
+    if (!result.stdout.includes(inside)) throw new Error(`QA no pudo abrir el navegador (${browser}). Comprueba que esté instalado: ${failureReason(result.stdout, result.stderr)}`);
+  } finally {
+    await session.close();
+    app.close();
+    other.close();
+  }
 }

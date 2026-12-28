@@ -4,7 +4,7 @@ const command = z.strictObject({ name: z.string().min(1), run: z.string().min(1)
 const agent = z.strictObject({ model: z.string().min(1), maxUsd: z.number().positive() });
 const paths = z.array(z.string()).min(1);
 
-const appSchema = z.strictObject({
+export const appSchema = z.strictObject({
   /** Comando que abre la aplicación en este computador, con datos de prueba. */
   start: z.string().min(1),
   url: z.string().regex(/^http:\/\/(localhost|127\.0\.0\.1):\d+(\/|$)/, 'debe ser una dirección de este computador, con su puerto'),

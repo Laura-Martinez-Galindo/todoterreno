@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista de compras</title>
+<style>body{font:18px system-ui;max-width:40rem;margin:2rem auto;padding:0 1rem}li{margin:.5rem 0}button,input{font:inherit;padding:.4rem .8rem}</style>
+</head>
+<body>
+<h1>Lista de compras</h1>
+<form><label>Producto <input name="name" autocomplete="off"></label> <button>Agregar</button></form>
+<p role="status"></p>
+<h2>Por comprar (<span id="count">0</span>)</h2><ul id="pending"></ul>
+<h2>Comprados</h2><ul id="bought"></ul>
+<button id="clear-bought">Vaciar comprados</button>
+<script type="module">
+const $ = (selector) => document.querySelector(selector);
+const api = async (method, path, body) => (await fetch(path, { method, body: body && JSON.stringify(body) })).json();
+let list = await api('GET', '/api/items');
+
+function draw() {
+  $('#pending').replaceChildren(...list.filter((item) => !item.bought).map((item) => {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.textContent = 'Comprado';
+    button.setAttribute('aria-label', `Marcar ${item.name} como comprado`);
+    button.addEventListener('click', async () => { list = await api('POST', '/api/bought', { id: item.id }); draw(); });
+    row.append(`${item.name} `, button);
+    return row;
+  }));
+  $('#bought').replaceChildren(...list.filter((item) => item.bought).map((item) => {
+    const row = document.createElement('li');
+    row.textContent = item.name;
+    return row;
+  }));
+  $('#count').textContent = list.filter((item) => !item.bought).length;
+}
+
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const item = await api('POST', '/api/items', { name: $('input').value });
+  $('[role=status]').textContent = item.error ?? 'Guardado';
+  if (item.error) return;
+  list = [...list, item];
+  $('input').value = '';
+  draw();
+});
+$('#clear')?.addEventListener('click', async () => { list = await api('DELETE', '/api/bought'); draw(); });
+draw();
+</script>
+</body>
+</html>

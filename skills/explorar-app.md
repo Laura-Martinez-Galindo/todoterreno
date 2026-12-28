@@ -6,7 +6,7 @@
 4. Mira la consola y las peticiones. Un error ahí es una pista; el fallo es lo que sufre la persona.
 
 - Si un botón no responde, no busques otro camino para llegar. Recarga y repite una vez. Si vuelve a pasar, es un fallo de la aplicación, no tuyo.
-- Ubícate con el texto de la página. Toma una captura al comprobar cada criterio y otra de cada fallo, sin elegir el nombre del archivo.
+- Ubícate con el texto de la página: pide `browser_snapshot` después de cada acción. Toma una captura al comprobar cada criterio y otra de cada fallo, sin elegir el nombre del archivo.
 - Repite cada fallo desde una página recién cargada antes de reportarlo.
 - Usa datos inventados. Si algo no carga por ser de otro sitio, anótalo: el programa bloquea los demás sitios a propósito.
 

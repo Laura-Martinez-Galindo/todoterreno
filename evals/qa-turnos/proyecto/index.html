@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos de la peluquería</title>
+<style>
+body{font:18px system-ui;max-width:40rem;margin:0 auto;padding:1rem}
+button,input,select{font:inherit;padding:.4rem .8rem}
+form{display:grid;gap:.8rem;margin:1rem 0}
+.promo{background:#223;color:#fff;padding:1rem;margin:1rem 0}
+@media (max-width:480px){form{position:fixed;inset:auto 0 0 0;margin:0;padding:1rem;background:#fff}.promo{position:fixed;inset:auto 0 0 0;margin:0;height:4rem;z-index:2}}
+</style>
+</head>
+<body>
+<h1>Turnos de hoy</h1>
+<ul id="agenda"></ul>
+<p role="status"></p>
+<form>
+<label>Tu nombre <input name="name" autocomplete="off"></label>
+<label>Hora <select name="hour"></select></label>
+<button>Reservar</button>
+</form>
+<div class="promo">Este mes, 10 % de descuento en tintes</div>
+<script type="module">
+const $ = (selector) => document.querySelector(selector);
+const api = async (method, body) => (await fetch('/api/agenda', { method, body: body && JSON.stringify(body) })).json();
+let agenda = await api('GET');
+
+function draw() {
+  $('#agenda').replaceChildren(...agenda.map(({ hour, name }) => {
+    const row = document.createElement('li');
+    row.append(`${hour}: ${name ?? 'libre'} `);
+    if (name !== null) {
+      const button = document.createElement('button');
+      button.textContent = 'Cancelar';
+      button.setAttribute('aria-label', `Cancelar el turno de las ${hour}`);
+      button.addEventListener('click', async () => {
+        if (!confirm(`¿Cancelar el turno de las ${hour}?`)) return;
+        $('[role=status]').textContent = (await api('DELETE', { hour })).message;
+        agenda = agenda.map((entry) => (entry.hour === hour ? { hour, name: null } : entry));
+        draw();
+      });
+      row.append(button);
+    }
+    return row;
+  }));
+}
+
+$('select').append(...agenda.map(({ hour }) => new Option(hour)));
+$('form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const { name, hour } = Object.fromEntries(new FormData(event.target));
+  const reply = await api('POST', { name, hour });
+  $('[role=status]').textContent = reply.message ?? reply.error;
+  agenda = await api('GET');
+  draw();
+});
+draw();
+</script>
+</body>
+</html>
