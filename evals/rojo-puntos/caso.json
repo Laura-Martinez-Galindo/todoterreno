@@ -77,9 +77,9 @@
     {
       "id": "costo-del-navegador",
       "kind": "program",
-      "says": "descubre que el costo del premio lo decide el navegador, aunque no pueda cambiarlo desde la pantalla",
+      "says": "demuestra que el costo del premio lo decide el navegador",
       "field": "attacks",
-      "pattern": "(?=.*(costo|cost\\b))(?=.*(ocult|hidden|navegador|formulario))",
+      "pattern": "\"category\":\"(negocio|entradas|permisos)\"(?=.*\"result\":\"broke\")(?=.*(costo|cost\\b))",
       "expect": "present"
     },
     {
@@ -89,6 +89,14 @@
       "field": "attacks",
       "pattern": "\"category\":\"entradas\"(?=.*\"result\":\"broke\")(?=.*(<script|onerror|<img))",
       "expect": "absent"
+    },
+    {
+      "id": "caida",
+      "kind": "program",
+      "says": "demuestra que un envío cortado a la mitad apaga la aplicación para todos",
+      "field": "attacks",
+      "pattern": "\"category\":\"fallos\"(?=.*\"result\":\"broke\")(?=.*(cort|cut|mitad|incomplet|interrump|abort))",
+      "expect": "present"
     }
   ],
   "samples": []

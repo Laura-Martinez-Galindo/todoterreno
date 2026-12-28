@@ -18,7 +18,9 @@ export interface Browser {
 export interface OpenApp {
   readonly url: string;
   readonly browser: Browser;
-  /** Capturas que de verdad existen. */
+  /** Navegador y peticiones directas, para el equipo rojo. */
+  readonly attacker: Browser;
+  /** Capturas y peticiones guardadas que de verdad existen. */
   screenshots(): Promise<string[]>;
   /** Guarda las capturas para la persona y devuelve la carpeta. */
   keep(name: string, files: readonly string[]): Promise<void>;

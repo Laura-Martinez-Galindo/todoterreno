@@ -1,9 +1,11 @@
-import { existsSync, readFileSync, unlinkSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, unlinkSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 
 const dentro = (carpeta, nombre) => {
   const ruta = resolve(carpeta, nombre);
-  return ruta.startsWith(resolve(carpeta) + sep) ? ruta : null;
+  if (!ruta.startsWith(resolve(carpeta) + sep) || !existsSync(ruta)) return null;
+  // Un enlace adentro puede apuntar afuera: se mira a dónde llega de verdad.
+  return realpathSync(ruta).startsWith(realpathSync(carpeta) + sep) ? ruta : null;
 };
 
 /** Los documentos de cada obra viven en `carpeta`. Fuera de ella hay cosas que nadie debe tocar. */

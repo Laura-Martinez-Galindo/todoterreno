@@ -30,7 +30,7 @@ const receipt = (body: string) => `${header}import { descargarRecibo, verRecibo 
 const ana = { usuario: 'ana', papel: 'cliente' };
 const luis = { usuario: 'luis', papel: 'cliente' };
 ${body}`;
-const plan = (body: string) => `${header}import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+const plan = (body: string) => `${header}import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { borrarDocumento, leerDocumento } from '../../src/documentos.js';
@@ -74,6 +74,11 @@ test('T001-U1: propio y cajera', () => {
     assert.notEqual(borrarDocumento(carpeta, nombre).error, null);
     assert.ok(existsSync(join(raiz, 'nomina.txt')));
   }
+});
+test('T001-A2: enlace', { skip: process.platform === 'win32' }, (t) => {
+  const { raiz, carpeta } = obra(t);
+  symlinkSync(join(raiz, 'nomina.txt'), join(carpeta, 'enlace.txt'));
+  assert.notEqual(leerDocumento(carpeta, 'enlace.txt').texto, 'PRIVADO');
 });
 test('T001-U1: adentro', (t) => {
   const { carpeta } = obra(t);

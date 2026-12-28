@@ -17,29 +17,38 @@ const ACTIONS = [
   'take_screenshot', 'resize', 'wait_for', 'handle_dialog', 'tabs', 'console_messages', 'network_requests',
 ];
 const SERVER = 'navegador';
+const REQUESTS = 'peticiones';
 const cli = join(dirname(createRequire(import.meta.url).resolve('@playwright/mcp/package.json')), 'cli.js');
 
 interface Session {
   readonly browser: Browser;
+  /** El mismo navegador y, además, peticiones directas a la aplicación. Solo para el equipo rojo. */
+  readonly attacker: Browser;
   readonly output: string;
   close(): Promise<void>;
 }
 
-/** Prepara un navegador vacío que solo llega a `hosts` y guarda las capturas en una carpeta temporal. */
+/** Prepara un navegador vacío que solo llega a `hosts`, con la aplicación de primera, y guarda las capturas en una carpeta temporal. */
 export async function browserSession(browser: AppConfig['browser'], hosts: readonly string[]): Promise<Session> {
   const root = await mkdtemp(join(tmpdir(), 'factory-app-'));
   const output = join(root, 'capturas');
   await mkdir(output);
   const proxy = await allowOnly(hosts);
   const configFile = join(root, 'mcp.json');
+  const attackerFile = join(root, 'mcp-rojo.json');
   const args = [
     cli, '--browser', browser, '--headless', '--isolated', '--block-service-workers', '--codegen', 'none', '--output-dir', output,
     // Sin `<-loopback>`, el navegador llegaría a otros programas de este computador sin pasar por el filtro.
     '--proxy-server', proxy.url, '--proxy-bypass', '<-loopback>',
   ];
-  await writeJson(configFile, { mcpServers: { [SERVER]: { command: process.execPath, args } } });
+  const mcpServers = { [SERVER]: { command: process.execPath, args } };
+  await writeJson(configFile, { mcpServers });
+  const requests = { command: process.execPath, args: [join(import.meta.dirname, 'request-server.ts'), `http://${hosts[0] ?? ''}`, output] };
+  await writeJson(attackerFile, { mcpServers: { ...mcpServers, [REQUESTS]: requests } });
+  const tools = ACTIONS.map((action) => `mcp__${SERVER}__browser_${action}`);
   return {
-    browser: { configFile, tools: ACTIONS.map((action) => `mcp__${SERVER}__browser_${action}`) },
+    browser: { configFile, tools },
+    attacker: { configFile: attackerFile, tools: [...tools, `mcp__${REQUESTS}__enviar`] },
     output,
     async close() {
       await proxy.close();
@@ -81,7 +90,8 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string): Pr
   return {
     url: app.url,
     browser: session.browser,
-    screenshots: async () => (await readdir(session.output)).filter((name) => /\.(png|jpe?g)$/i.test(name)),
+    attacker: session.attacker,
+    screenshots: async () => (await readdir(session.output)).filter((name) => /\.(png|jpe?g|txt)$/i.test(name)),
     async keep(name, files) {
       const target = join(evidence, name);
       await mkdir(target, { recursive: true });

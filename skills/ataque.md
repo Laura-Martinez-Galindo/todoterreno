@@ -4,9 +4,9 @@ Prueba en este orden:
 
 - **Permisos** (`permisos`): abrir, cambiar o borrar algo de otra persona cambiando un identificador; repetir la acción sin sesión, con otro papel o después de salir. Es el fallo más común en código hecho por IA.
 - **Entradas** (`entradas`): texto que termine como código, consulta, ruta de archivo o dirección interna. También por los campos ocultos y la dirección.
-- **Negocio** (`negocio`): cantidades negativas, saltarse un paso, repetir un cobro o un cupón, dos acciones a la vez, intentos sin límite. Cambia lo que el navegador nunca debería decidir: precio, puntaje, papel, dueño.
+- **Negocio** (`negocio`): cantidades negativas, saltarse un paso, repetir un cobro o un cupón, dos acciones a la vez, intentos sin límite. Cambia lo que el navegador nunca debería decidir: precio, puntaje, papel, dueño. Con `enviar`, mándalo cambiado: cero, negativo y enorme.
 - **Fugas** (`fugas`): datos de más en una respuesta, una página, un error o la consola.
-- **Fallos** (`fallos`): una dirección rara, un dato que falta, un servicio que no responde. ¿Se cae para todos? ¿Queda abierto o cerrado?
+- **Fallos** (`fallos`): una dirección rara, un dato que falta, un servicio que no responde. ¿Se cae para todos? ¿Queda abierto o cerrado? Al final, porque puede cerrar la aplicación: manda un formulario y corta a la mitad con `cut`, sin haber entrado.
 
 Antes de decir `resisted`, prueba al menos dos variantes. Antes de decir `broke`, repítelo desde cero.
 

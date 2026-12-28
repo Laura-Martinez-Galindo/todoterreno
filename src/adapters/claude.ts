@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { Config } from '../core/config.ts';
 import { InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../core/handoffs.ts';
-import { assertBudget } from '../core/prompt.ts';
+import { assertBudget, retryText } from '../core/prompt.ts';
 import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Agents, Browser } from '../workflow/ports.ts';
 import { execute } from './process.ts';
@@ -78,19 +78,17 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
       const task = inputText(step, input);
       assertBudget(`Instrucciones de ${step}`, instructions, config.limits.instructionChars);
       assertBudget(`Entrada de ${step}`, task, config.limits.inputChars);
+      let prompt = task;
       let problem = '';
       // Una entrega inválida se devuelve una vez con el motivo; la segunda detiene el paso.
       for (let attempt = 1; attempt <= 2; attempt++) {
-        const reply = await call(step, instructions, problem === '' ? task : `${task}\n\n## Tu entrega anterior no sirve\n${problem}`, cwd, browser);
+        const reply = await call(step, instructions, prompt, cwd, browser);
         const parsed = STEPS[step].delivers.safeParse(reply);
-        if (!parsed.success) {
-          problem = z.prettifyError(parsed.error);
-          continue;
-        }
         const output = parsed.data as Output<typeof step>;
-        const reason = (await reject?.(output)) ?? null;
+        const reason = parsed.success ? ((await reject?.(output)) ?? null) : z.prettifyError(parsed.error);
         if (reason === null) return output;
         problem = reason;
+        prompt = retryText(task, reply, problem);
       }
       throw new InvalidDelivery(`La entrega de ${step} no sirve: ${problem}`);
     },

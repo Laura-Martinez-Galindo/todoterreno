@@ -23,7 +23,7 @@ export const attack = (request: Assault, cwd: string, deps: Tools): Promise<{ at
   withApp(cwd, deps, async (app) => {
     deps.log(`Equipo rojo: intenta romper el cambio${app === null ? ' leyendo el código' : ' en la aplicación'}`);
     const reject = async ({ attacks }: { attacks: Attack[] }): Promise<string | null> => attackProblem(attacks, app === null ? null : await app.screenshots());
-    const report = await deps.agents.ask('attack', { ...request, app: app?.url ?? null }, cwd, reject, app?.browser);
+    const report = await deps.agents.ask('attack', { ...request, app: app?.url ?? null }, cwd, reject, app?.attacker);
     await app?.keep(`${request.ticket.id}-ataques`, names(report.attacks));
     return report;
   });

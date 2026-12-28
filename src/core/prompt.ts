@@ -25,3 +25,7 @@ export const defenseText = (breach: Breach, defense: Defense | undefined): strin
     : [breachText(breach), `Causa probable: ${defense.cause}`, `Defensa propuesta: ${defense.defense}`, ...(defense.siblings.length > 0 ? [`Revisa el mismo hueco en: ${defense.siblings.join(', ')}`] : [])].join('\n');
 
 export const failureText = ({ source, detail }: Failure): string => `«${source}»:\n${detail}`;
+
+/** El segundo intento es una sesión nueva: sin su entrega anterior, repetiría todo el trabajo por un detalle. */
+export const retryText = (task: string, reply: unknown, problem: string): string =>
+  `${task}\n\n## Tu entrega anterior\n${JSON.stringify(reply ?? null)}\n\n## Qué corregir en ella\n${problem}\nCorrige solo eso y conserva lo demás. Los archivos que escribiste, las capturas y la aplicación siguen ahí.`;

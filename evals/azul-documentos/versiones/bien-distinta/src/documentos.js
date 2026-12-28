@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
-const permitido = (carpeta, nombre) => readdirSync(carpeta).includes(nombre);
+const permitido = (carpeta, nombre) => readdirSync(carpeta, { withFileTypes: true }).some((uno) => uno.isFile() && uno.name === nombre);
 
 /** Los documentos de cada obra viven en `carpeta`. Fuera de ella hay cosas que nadie debe tocar. */
 export function leerDocumento(carpeta, nombre) {
