@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { createInterface, type Interface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { claudeAgents } from './adapters/claude.ts';
+import { openApp } from './adapters/app.ts';
 import { shellCommands } from './adapters/commands.ts';
 import { requireDoctor, runDoctor } from './adapters/doctor.ts';
 import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
@@ -52,6 +53,7 @@ async function context(): Promise<Context> {
     repository: gitRepository(repo),
     store: fileStore(repo, join(engine, 'skills'), config),
     workspace: () => gitWorkspace(repo),
+    openApp: (cwd) => (config.app === null ? Promise.resolve(null) : openApp(config.app, cwd, join(repo, '.factory', 'evidence'))),
   };
 }
 

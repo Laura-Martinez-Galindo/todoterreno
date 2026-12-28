@@ -4,6 +4,17 @@ const command = z.strictObject({ name: z.string().min(1), run: z.string().min(1)
 const agent = z.strictObject({ model: z.string().min(1), maxUsd: z.number().positive() });
 const paths = z.array(z.string()).min(1);
 
+const appSchema = z.strictObject({
+  /** Comando que abre la aplicación en este computador, con datos de prueba. */
+  start: z.string().min(1),
+  url: z.string().regex(/^http:\/\/(localhost|127\.0\.0\.1):\d+(\/|$)/, 'debe ser una dirección de este computador, con su puerto'),
+  waitSeconds: z.int().min(1).max(300).default(60),
+  browser: z.enum(['chrome', 'msedge']).default('chrome'),
+  /** Otros sitios que la aplicación necesita para verse, como `fonts.gstatic.com:443`. El resto se bloquea. */
+  allowedHosts: z.array(z.string().regex(/^[a-z0-9.-]+:\d+$/)).default([]),
+});
+export type AppConfig = z.infer<typeof appSchema>;
+
 export const configSchema = z.strictObject({
   claude: z.string().min(1),
   /** Archivo corto que solo edita la persona: lo que nunca se construye y las reglas del negocio. */
@@ -17,6 +28,8 @@ export const configSchema = z.strictObject({
   contracts: z.array(z.string()),
   /** Perfiles del constructor. `factory:x` carga skills/x.md del motor; lo demás es una ruta del proyecto. */
   profiles: z.record(z.string(), z.strictObject({ paths, skills: z.array(z.string()) })),
+  /** Cómo abrir la aplicación para que QA la use. null si el proyecto no se puede abrir en un navegador. */
+  app: appSchema.nullable().default(null),
   risk: z.strictObject({ high: z.array(z.string()), medium: z.array(z.string()) }),
   limits: z.strictObject({
     attempts: z.int().min(1).max(5),

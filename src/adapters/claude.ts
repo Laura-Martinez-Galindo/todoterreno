@@ -5,7 +5,7 @@ import type { Config } from '../core/config.ts';
 import { InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../core/handoffs.ts';
 import { assertBudget } from '../core/prompt.ts';
 import { instructionFiles, withoutSources } from '../core/skills.ts';
-import type { Agents } from '../workflow/ports.ts';
+import type { Agents, Browser } from '../workflow/ports.ts';
 import { execute } from './process.ts';
 
 const READ = ['Read', 'Glob', 'Grep'];
@@ -19,14 +19,16 @@ const envelope = z.object({
 });
 
 /** Ningún rol recibe terminal: los comandos conocidos los ejecuta el programa. */
-export function claudeArguments(step: StepName, instructions: string, config: Config): string[] {
+export function claudeArguments(step: StepName, instructions: string, config: Config, browser?: Browser): string[] {
   const { role, tools, delivers } = STEPS[step];
   const names = TOOLS[tools].join(',');
+  const allowed = browser === undefined ? names : [names, ...browser.tools].join(',');
   return [
     '--print', '--output-format', 'json', '--no-session-persistence',
     '--restricted', '--strict-mcp-config', '--permission-prompts', 'none',
     '--permission-mode', 'acceptEdits',
-    '--tools', names, '--allowedTools', names,
+    '--tools', names, '--allowedTools', allowed,
+    ...(browser === undefined ? [] : ['--mcp-config', browser.configFile]),
     '--model', config.agents[role].model,
     '--max-budget-usd', String(config.agents[role].maxUsd),
     '--append-system-prompt', instructions,
@@ -38,7 +40,7 @@ export function claudeArguments(step: StepName, instructions: string, config: Co
  * Lo propio del rol, del paso y sus skills, y al final las reglas de todos.
  * `changes` reemplaza archivos en memoria para medir unas instrucciones antes de guardarlas.
  */
-export async function loadInstructions(engine: string, step: StepName, changes: ReadonlyMap<string, string> = new Map()): Promise<string> {
+export async function loadInstructions(engine: string, step: StepName, changes: ReadonlyMap<string, string> = new Map(), input: object = {}): Promise<string> {
   const { role } = STEPS[step];
   const own = `agents/${role}.${step}.md`;
   const load = async (file: string): Promise<string> => {
@@ -48,7 +50,7 @@ export async function loadInstructions(engine: string, step: StepName, changes: 
     }));
     return withoutSources(text);
   };
-  return (await Promise.all([...instructionFiles(role, step), 'agents/_comun.md'].map(load))).filter((part) => part !== '').join('\n\n');
+  return (await Promise.all([...instructionFiles(role, step, input), 'agents/_comun.md'].map(load))).filter((part) => part !== '').join('\n\n');
 }
 
 /** Gasto de la sesión, compartido por todas las versiones de instrucciones que se estén midiendo. */
@@ -57,8 +59,8 @@ interface Meter {
 }
 
 export function claudeAgents(config: Config, engine: string, log: (message: string) => void, changes?: ReadonlyMap<string, string>, meter: Meter = { usd: 0 }): Agents {
-  async function call(step: StepName, instructions: string, task: string, cwd: string): Promise<unknown> {
-    const result = await execute(config.claude, claudeArguments(step, instructions, config), {
+  async function call(step: StepName, instructions: string, task: string, cwd: string, browser?: Browser): Promise<unknown> {
+    const result = await execute(config.claude, claudeArguments(step, instructions, config, browser), {
       cwd,
       input: task,
       timeoutMs: config.limits.minutes * 60_000,
@@ -71,15 +73,15 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
   }
   return {
     spentUsd: () => meter.usd,
-    async ask(step, input, cwd, reject) {
-      const instructions = await loadInstructions(engine, step, changes);
+    async ask(step, input, cwd, reject, browser) {
+      const instructions = await loadInstructions(engine, step, changes, input);
       const task = inputText(step, input);
       assertBudget(`Instrucciones de ${step}`, instructions, config.limits.instructionChars);
       assertBudget(`Entrada de ${step}`, task, config.limits.inputChars);
       let problem = '';
       // Una entrega inválida se devuelve una vez con el motivo; la segunda detiene el paso.
       for (let attempt = 1; attempt <= 2; attempt++) {
-        const reply = await call(step, instructions, problem === '' ? task : `${task}\n\n## Tu entrega anterior no sirve\n${problem}`, cwd);
+        const reply = await call(step, instructions, problem === '' ? task : `${task}\n\n## Tu entrega anterior no sirve\n${problem}`, cwd, browser);
         const parsed = STEPS[step].delivers.safeParse(reply);
         if (!parsed.success) {
           problem = z.prettifyError(parsed.error);

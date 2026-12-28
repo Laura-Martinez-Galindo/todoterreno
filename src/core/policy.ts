@@ -48,5 +48,5 @@ export function minimumRisk(files: readonly string[], rules: Config['risk']): Ri
 export const realRisk = (item: Pick<Ticket, 'files' | 'risk'>, rules: Config['risk']): Risk =>
   highestRisk(item.risk, minimumRisk(item.files, rules));
 
-export const reviewModes = (risk: Risk): readonly ('review' | 'attack')[] =>
-  ({ low: [], medium: ['review'], high: ['review', 'attack'] } as const)[risk];
+/** QA revisa todo cambio. El riesgo alto suma otra sesión, sin memoria de la primera, que intenta romperlo. */
+export const reviewModes = (risk: Risk): readonly ('review' | 'attack')[] => (risk === 'high' ? ['review', 'attack'] : ['review']);

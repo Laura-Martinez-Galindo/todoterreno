@@ -10,12 +10,23 @@ export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
   replan: ['dividir-trabajo', 'requisitos'],
 };
 
+/** Lo que decide qué skills hacen falta. Sale de la entrada del paso, no del agente. */
+interface Situation {
+  readonly app?: unknown;
+  readonly mode?: unknown;
+}
+
+export const skillsOf = (step: StepName, { app, mode }: Situation = {}): readonly string[] =>
+  step === 'verify'
+    ? ['revision-con-evidencia', ...(typeof app === 'string' ? ['explorar-app'] : []), ...(mode === 'attack' ? ['ataque'] : [])]
+    : (STEP_SKILLS[step] ?? []);
+
 /** Las fuentes son para quien mantiene la skill; el agente no las necesita. */
 export const withoutSources = (skill: string): string => skill.split(/^## Fuentes$/m)[0]?.trim() ?? '';
 
 /** Archivos propios de un paso, en el orden en que los lee el agente. */
-export const instructionFiles = (role: string, step: StepName): string[] => [
+export const instructionFiles = (role: string, step: StepName, situation?: Situation): string[] => [
   `agents/${role}.md`,
   `agents/${role}.${step}.md`,
-  ...(STEP_SKILLS[step] ?? []).map((name) => `skills/${name}.md`),
+  ...skillsOf(step, situation).map((name) => `skills/${name}.md`),
 ];

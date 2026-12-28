@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after } from 'node:test';
+import { openApp } from '../src/adapters/app.ts';
 import { shellCommands } from '../src/adapters/commands.ts';
 import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
 import { fileStore } from '../src/adapters/store.ts';
@@ -97,7 +98,7 @@ export const options = (source: string): Options => {
   return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], recommendation: 'Opción A', unconfirmed: [] };
 };
 export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null };
-export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5' }], findings: [] };
+export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5', method: 'code', screenshots: [] }], findings: [] };
 
 export type Script = { [S in StepName]?: (input: Input<S>, cwd: string, call: number) => Promise<Output<S>> | Output<S> };
 
@@ -139,6 +140,7 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
     repository: gitRepository(repo),
     commands: shellCommands(1),
     workspace: () => gitWorkspace(repo),
+    openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openApp(settings.app, cwd, join(repo, '.factory', 'evidence'))),
     brokenLinks: (urls) => Promise.resolve(urls.filter((url) => url.includes('roto'))),
     log: () => undefined,
     agents: {

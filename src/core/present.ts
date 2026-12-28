@@ -96,12 +96,14 @@ function ticketText(ticket: Ticket, config: Config): string {
 function changeText({ ticket, run }: TicketState, changed: readonly string[], config: Config): string {
   const { deliveries, reports, failures } = required<Run>(run ?? undefined);
   const critical = changed.filter((path) => matches(path, config.risk.high));
-  const evidence = reports.flatMap(({ criteria }) => criteria.map((c) => `${c.criterion}: ${c.evidence}`));
+  const shots = reports.flatMap(({ criteria }) => criteria.flatMap(({ screenshots }) => screenshots)).length;
+  const evidence = reports.flatMap(({ criteria }) => criteria.map((c) => `${c.criterion} (${c.method === 'app' ? 'usando la app' : 'leyendo el código'}): ${c.evidence}`));
   return [
     `${ticket.id}: ${ticket.title}`,
     `Qué se hizo:\n${list(deliveries.map(({ summary }) => summary))}`,
     `Dudas del constructor:\n${list(deliveries.flatMap(({ doubts }) => doubts))}`,
-    evidence.length > 0 ? `Evidencia de QA:\n${list(evidence)}` : 'QA no participó: el riesgo es bajo y pasaron los controles automáticos.',
+    `Evidencia de QA:\n${list(evidence)}`,
+    ...(shots > 0 ? [`Capturas: .factory/evidence/${ticket.id}`] : []),
     `Fallos corregidos en el camino: ${failures.length}`,
     `Archivos:\n${list(changed)}`,
     ...(critical.length > 0 ? [`Lee con calma estos archivos, son de riesgo alto:\n${list(critical)}`] : []),

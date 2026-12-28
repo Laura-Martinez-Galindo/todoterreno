@@ -1,7 +1,8 @@
 import type { Decision, Delivery, Failure, Report, Risk, Run, Ticket } from '../core/artifacts.ts';
 import { builderPaths, highestRisk, minimumRisk, realRisk, reviewModes } from '../core/policy.ts';
-import { failureText, reportFailure, trimOutput } from '../core/prompt.ts';
+import { failureText, trimOutput } from '../core/prompt.ts';
 import { requireAllowed, runGates, setup, Stop, withWorkspace } from './gates.ts';
+import { review } from './review.ts';
 import type { Dependencies, Workspace } from './ports.ts';
 
 interface Job {
@@ -135,17 +136,12 @@ async function check(job: Job, candidate: string, cwd: string, record: Record, d
   const failure = await runGates(cwd, risk, deps);
   if (failure !== null) return failure;
   const changes = trimOutput(await workspace.diff(job.base, candidate), 60_000);
-  const results = [...deps.config.gates.map(({ name }) => `${name}: pasó`), 'reglas aprendidas: pasó', 'aceptación: pasó'];
+  const results = [...deps.config.gates.map(({ name }) => name), 'reglas aprendidas', ...(risk === 'low' ? [] : ['aceptación'])].map((name) => `${name}: pasó`);
   record.reports = [];
   for (const mode of reviewModes(risk)) {
-    deps.log(mode === 'attack' ? 'QA: intenta romper el cambio' : 'QA: comprueba cada criterio');
-    const report = await deps.agents.ask('verify', { ticket, decisions: [...decisions], changes, results, mode }, cwd, (output) => {
-      const missing = ticket.criteria.filter(({ id }) => !output.criteria.some(({ criterion }) => criterion === id));
-      return missing.length === 0 ? null : `Falta el resultado de ${missing.map(({ id }) => id).join(', ')}`;
-    });
-    record.reports.push(report);
-    const detail = reportFailure(report);
-    if (detail !== null) return { source: 'QA', detail };
+    const { report, failure: found } = await review({ ticket, decisions: [...decisions], changes, results, mode }, cwd, deps);
+    if (report !== null) record.reports.push(report);
+    if (found !== null) return found;
   }
   return null;
 }

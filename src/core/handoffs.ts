@@ -75,7 +75,9 @@ export const STEPS = {
   verify: {
     role: 'qa', tools: 'read', artifact: 'informe con evidencia', usedBy: ['programa', 'persona'],
     receives: z.strictObject({
-      ticket: ticketSchema, decisions, changes: z.string(), results: z.array(z.string()), mode: z.enum(['review', 'attack']),
+      ticket: ticketSchema, decisions, changes: z.string(), results: z.array(z.string()),
+      /** Dirección de la aplicación abierta, o null si solo se puede leer el código. */
+      app: z.string().nullable(), mode: z.enum(['review', 'attack']),
     }),
     delivers: reportSchema,
   },

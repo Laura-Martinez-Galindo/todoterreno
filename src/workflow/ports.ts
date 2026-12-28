@@ -9,12 +9,27 @@ interface CommandResult {
   readonly output: string;
 }
 
+/** Navegador aparte, sin las sesiones de la persona, que solo abre la aplicación. */
+export interface Browser {
+  readonly configFile: string;
+  readonly tools: readonly string[];
+}
+export interface OpenApp {
+  readonly url: string;
+  readonly browser: Browser;
+  /** Capturas que de verdad existen. */
+  screenshots(): Promise<string[]>;
+  /** Guarda las capturas para la persona y devuelve la carpeta. */
+  keep(name: string, files: readonly string[]): Promise<void>;
+  close(): Promise<void>;
+}
+
 export interface Agents {
   /**
    * Valida la entrada y la entrega de cada paso. `reject` agrega comprobaciones que un esquema no puede expresar:
    * devuelve el motivo o null.
    */
-  ask<S extends StepName>(step: S, input: Input<S>, cwd: string, reject?: (output: Output<S>) => string | null | Promise<string | null>): Promise<Output<S>>;
+  ask<S extends StepName>(step: S, input: Input<S>, cwd: string, reject?: (output: Output<S>) => string | null | Promise<string | null>, browser?: Browser): Promise<Output<S>>;
   spentUsd(): number;
 }
 
@@ -71,6 +86,8 @@ export interface Dependencies {
   readonly commands: Commands;
   readonly store: Store;
   readonly workspace: () => Promise<Workspace>;
+  /** Abre la aplicación de esa carpeta, o dice por qué no abrió. null si el proyecto no tiene. */
+  readonly openApp: (cwd: string) => Promise<OpenApp | { readonly problem: string } | null>;
   /** Devuelve las direcciones que no abren. */
   readonly brokenLinks: (urls: readonly string[]) => Promise<string[]>;
   readonly log: (message: string) => void;
