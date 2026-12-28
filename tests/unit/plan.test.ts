@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { git } from '../../src/adapters/git.ts';
-import { config, delivery, newFactory, options, question, RIGHT, specDraft, ticketDraft, untilBuilt, write } from '../support.ts';
+import { asking, config, delivery, newFactory, options, RIGHT, specDraft, ticketDraft, untilBuilt, write } from '../support.ts';
 
 const kinds = (items: readonly { action: { kind: string } }[]) => items.map(({ action }) => action.kind);
 
 test('una pregunta de negocio va al investigador, con sus fuentes comprobadas, y tú eliges', async () => {
   const factory = await newFactory({
-    spec: () => ({ ...specDraft, questions: [question('business')] }),
+    spec: asking('business'),
     research: () => options('https://ejemplo.test/roto'),
   });
   await factory.request();
@@ -15,24 +15,25 @@ test('una pregunta de negocio va al investigador, con sus fuentes comprobadas, y
   const [entry] = (await factory.deps.store.state(config)).decisions;
   assert.deepEqual(entry?.decision.brokenSources, ['https://ejemplo.test/roto']);
   await factory.answer('choose', { accept: true, choice: 'Opción A' });
+  await factory.advance();
   await factory.answer('approve-spec');
   await factory.advance();
   assert.match(factory.calls.find(({ step }) => step === 'tickets')?.text ?? '', /"choice": "Opción A"/);
 });
 
 test('el investigador debe dar direcciones y el arquitecto archivos que existan', async () => {
-  const web = await newFactory({ spec: () => ({ ...specDraft, questions: [question('technical')] }), research: () => options('lo recuerdo') });
+  const web = await newFactory({ spec: asking('technical'), research: () => options('lo recuerdo') });
   await web.request();
   await assert.rejects(web.advance(), /no es una dirección https/);
   for (const source of ['src/inventado.js', '../fuera.js', '/etc/passwd']) {
-    const code = await newFactory({ spec: () => ({ ...specDraft, questions: [question('architecture')] }), design: () => options(source) });
+    const code = await newFactory({ spec: asking('architecture'), design: () => options(source) });
     await code.request();
     await assert.rejects(code.advance(), /no es un archivo del proyecto/, source);
   }
 });
 
 test('una preferencia personal no pasa por ningún agente', async () => {
-  const factory = await newFactory({ spec: () => ({ ...specDraft, questions: [question('person')] }) });
+  const factory = await newFactory({ spec: asking('person') });
   await factory.request();
   assert.deepEqual(kinds((await factory.advance()).person), ['choose']);
   assert.deepEqual(factory.calls.map(({ step }) => step), ['spec']);
@@ -42,7 +43,7 @@ const CONTRACT = 'export const LIMITE = 10;\n';
 
 test('los contratos se revisan e integran antes de crear tickets, y puedes rechazarlos', async () => {
   const factory = await newFactory({
-    spec: () => ({ ...specDraft, questions: [question('architecture')] }),
+    spec: asking('architecture'),
     design: () => options('src/index.js'),
     contracts: async (_, cwd, call) => {
       await write(cwd, { 'src/contracts/limite.js': call === 0 ? 'export const LIMITE = 1;\n' : CONTRACT });
@@ -151,10 +152,11 @@ test('el tope de gasto detiene la sesión antes de otro paso', async () => {
 });
 
 test('corregir la especificación conserva las decisiones y pide otra aprobación', async () => {
-  const factory = await newFactory({ spec: (_, __, call) => ({ ...specDraft, questions: call === 0 ? [question('person')] : [] }) });
+  const factory = await newFactory({ spec: asking('person') });
   await factory.request();
   await factory.advance();
   await factory.answer('choose', { accept: true, choice: 'Azul' });
+  await factory.advance();
   await factory.answer('approve-spec', { accept: false, correction: 'También debe restar' });
   assert.match(factory.calls.at(-1)?.text ?? '', /También debe restar/);
   const [entry] = (await factory.deps.store.state(config)).specs;

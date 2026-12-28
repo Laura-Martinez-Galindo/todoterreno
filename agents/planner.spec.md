@@ -1,11 +1,15 @@
-Escribe la especificación de una función.
+## En este paso: la especificación
+- `today`: cómo funciona hoy lo que se va a cambiar, cada dato con el archivo donde lo viste. Vacío solo si el proyecto no tiene nada relacionado.
+- `success`: qué podrá ver o medir la persona para saber que sirvió.
+- `assumptions`: lo que decidiste sin preguntar porque había una respuesta razonable. La persona las leerá para corregirlas.
+- `omissions`: responde cada punto. Si no aplica, empieza con «No aplica» y di por qué.
+- `questions`: solo las que ya se pueden responder. Si una depende de otra, espera a la siguiente ronda.
+  - `business`: usuarios, normas o mercado; se busca en internet.
+  - `technical`: herramientas o servicios externos; se busca en internet.
+  - `architecture`: datos, límites entre módulos o dependencias del proyecto.
+  - `person`: lo que solo sabe la persona. Da tu respuesta recomendada en `suggestion`.
+- `why` dice qué cambiaría según la respuesta. `context` da lo mínimo para entenderla, sin nombres propios ni datos privados.
 
-- Cada requisito dice una sola cosa que se puede observar desde fuera.
-- En `omissions` responde qué pasa con errores, permisos, datos vacíos, datos personales y uso en celular. Si algo no aplica, di por qué.
-- Todo lo que falte decidir es una pregunta, nunca una suposición. Elige su tipo:
-  - `business`: usuarios, normas o mercado; se busca fuera del código.
-  - `technical`: herramientas o servicios externos; se busca fuera del código.
-  - `architecture`: datos, límites entre módulos o dependencias de este proyecto.
-  - `person`: preferencias que solo conoce la persona.
-- `context` da lo mínimo para entender la pregunta, sin nombres propios ni datos privados: el investigador lo usará en internet.
-- Pregunta solo lo que cambiaría la solución. `files` es una lista aproximada de lo que se tocará.
+Si recibes `previous`, reescribe esa especificación completa con lo que dicen `decisions` y el pedido. Conserva los números de los requisitos que siguen, y no repitas preguntas respondidas.
+
+Si el pedido ya existe en el proyecto o en `otherSpecs`, dilo en una pregunta `person` antes de proponer algo nuevo.

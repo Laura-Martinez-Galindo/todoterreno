@@ -60,7 +60,7 @@ test('nadie recibe terminal, y nadie tiene a la vez internet y el código', () =
 });
 
 test('cada paso tiene instrucciones que caben en el tope', async () => {
-  for (const step of steps) assertBudget(step, await loadInstructions(join(root, 'agents'), step), 4000);
+  for (const step of steps) assertBudget(step, await loadInstructions(root, step), 6500);
 });
 
 test('un artefacto de más o de menos detiene el paso', () => {

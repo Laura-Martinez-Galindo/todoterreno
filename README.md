@@ -36,6 +36,14 @@ Si un ticket usa dos perfiles, los constructores trabajan al mismo tiempo en cop
 
 Cuando QA o una persona encuentra algo que los controles no vieron, el autor de pruebas propone una regla. El programa exige que detecte el fallo original, acepte su corrección y no moleste en otros trabajos. Tú decides si queda.
 
+## Cómo planifica
+
+1. El planificador lee el código y entrega una especificación con lo que ya existe, lo que supuso y hasta cinco preguntas. Cada pregunta dice qué cambia según la respuesta.
+2. Tú respondes. El planificador reescribe la especificación con tus respuestas y puede abrir otra ronda, hasta tres.
+3. Apruebas el resultado y lo divide en tickets.
+
+`src/core/plan-check.ts` devuelve la entrega si usa palabras que no se pueden medir, si no dice qué pasa cuando algo falla o si cita un archivo que no existe. Las skills de cada paso están en `src/core/skills.ts`; las de los demás agentes siguen en su versión anterior.
+
 ## Configuración
 
 `factory.config.json` se lee del último commit, así que un cambio debe estar guardado en Git para tener efecto.

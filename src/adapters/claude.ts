@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Config } from '../core/config.ts';
 import { inputText, type Output, type StepName, STEPS } from '../core/handoffs.ts';
 import { assertBudget } from '../core/prompt.ts';
+import { STEP_SKILLS, withoutSources } from '../core/skills.ts';
 import type { Agents } from '../workflow/ports.ts';
 import { execute } from './process.ts';
 
@@ -33,15 +34,16 @@ export function claudeArguments(step: StepName, instructions: string, config: Co
   ];
 }
 
-/** Las instrucciones comunes del rol más las de este paso, si el rol hace varios. */
-export async function loadInstructions(agentsDir: string, step: StepName): Promise<string> {
+/** Reglas de todos, el rol, lo propio de este paso si el rol hace varios, y sus skills. */
+export async function loadInstructions(engine: string, step: StepName): Promise<string> {
   const { role } = STEPS[step];
-  const common = await readFile(join(agentsDir, `${role}.md`), 'utf8');
-  const own = await readFile(join(agentsDir, `${role}.${step}.md`), 'utf8').catch(() => '');
-  return `${common}\n${own}`.trim();
+  const agent = (name: string) => readFile(join(engine, 'agents', `${name}.md`), 'utf8');
+  const skills = (STEP_SKILLS[step] ?? []).map(async (name) => withoutSources(await readFile(join(engine, 'skills', `${name}.md`), 'utf8')));
+  const own = agent(`${role}.${step}`).catch(() => '');
+  return (await Promise.all([agent(role), own, ...skills, agent('_comun')])).filter((part) => part !== '').map((part) => part.trim()).join('\n\n');
 }
 
-export function claudeAgents(config: Config, agentsDir: string, log: (message: string) => void): Agents {
+export function claudeAgents(config: Config, engine: string, log: (message: string) => void): Agents {
   let spent = 0;
   async function call(step: StepName, instructions: string, task: string, cwd: string): Promise<unknown> {
     const result = await execute(config.claude, claudeArguments(step, instructions, config), {
@@ -58,7 +60,7 @@ export function claudeAgents(config: Config, agentsDir: string, log: (message: s
   return {
     spentUsd: () => spent,
     async ask(step, input, cwd, reject) {
-      const instructions = await loadInstructions(agentsDir, step);
+      const instructions = await loadInstructions(engine, step);
       const task = inputText(step, input);
       assertBudget(`Instrucciones de ${step}`, instructions, config.limits.instructionChars);
       assertBudget(`Entrada de ${step}`, task, config.limits.inputChars);

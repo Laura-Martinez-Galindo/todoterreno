@@ -24,7 +24,10 @@ interface Step {
 export const STEPS = {
   spec: {
     role: 'planner', tools: 'read', artifact: 'especificación', usedBy: ['persona', 'architect', 'planner'],
-    receives: z.strictObject({ request: z.string().min(1), charter, repeatedFailures: z.array(z.string()) }),
+    receives: z.strictObject({
+      request: z.string().min(1), charter, previous: specSchema.nullable(), decisions,
+      otherSpecs: z.array(z.string()), repeatedFailures: z.array(z.string()),
+    }),
     delivers: specDraftSchema,
   },
   research: {

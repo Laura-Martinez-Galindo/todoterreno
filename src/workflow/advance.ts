@@ -1,6 +1,6 @@
 import { type AgentAction, findMissing, type Missing, type State } from '../core/detector.ts';
 import { learn } from './learn.ts';
-import { createTickets, decisionsOf, find, findOptions, replan, writeContracts } from './planning.ts';
+import { createTickets, decisionsOf, find, findOptions, integrateAnswers, replan, writeContracts } from './planning.ts';
 import type { Dependencies } from './ports.ts';
 import { runTicket } from './run-ticket.ts';
 
@@ -29,6 +29,7 @@ export async function advance(deps: Dependencies): Promise<Missing> {
 async function perform(state: State, action: AgentAction, deps: Dependencies): Promise<void> {
   switch (action.kind) {
     case 'options': return findOptions(state, action.spec, action.question, deps);
+    case 'integrate': return integrateAnswers(state, action.spec, deps);
     case 'contracts': return writeContracts(state, action.decision, deps);
     case 'tickets': return createTickets(state, action.spec, action.requirements, deps);
     case 'replan': return replan(state, action.ticket, deps);

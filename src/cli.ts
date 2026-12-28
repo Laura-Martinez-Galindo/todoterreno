@@ -41,7 +41,7 @@ async function context(): Promise<Context> {
     config,
     log,
     brokenLinks,
-    agents: claudeAgents(config, join(engine, 'agents'), log),
+    agents: claudeAgents(config, engine, log),
     commands: shellCommands(config.limits.minutes),
     repository: gitRepository(repo),
     store: fileStore(repo, join(engine, 'skills'), config),
@@ -96,8 +96,8 @@ async function changedFiles({ kind, id }: PersonAction, { repo }: Context): Prom
 async function askPerson(terminal: Interface, state: State, { kind, id }: PersonAction): Promise<Answer | null> {
   if (kind === 'choose') {
     const reply = (await terminal.question('\nEscribe el número de la opción o tu propia respuesta (Enter para dejarlo pendiente): ')).trim();
-    const proposal = state.decisions.find(({ decision }) => decision.id === id)?.decision.proposal ?? null;
-    return reply === '' ? null : { accept: true, choice: chosenText(proposal, reply) };
+    const decision = state.decisions.find((entry) => entry.decision.id === id)?.decision;
+    return reply === '' || decision === undefined ? null : { accept: true, choice: chosenText(decision, reply) };
   }
   const reply = (await terminal.question(`\nEscribe ${id} para aceptar, o explica qué corregir (Enter para dejarlo pendiente): `)).trim();
   if (reply === '') return null;

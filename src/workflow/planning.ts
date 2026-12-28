@@ -2,6 +2,7 @@ import type { Decision, Question, Risk, Run, Spec, Ticket } from '../core/artifa
 import { builderPaths, filesOutside, highestRisk, realRisk } from '../core/policy.ts';
 import { repeatedFailures, type State } from '../core/detector.ts';
 import type { Output } from '../core/handoffs.ts';
+import { criteriaProblem, specProblem } from '../core/plan-check.ts';
 import { failureText } from '../core/prompt.ts';
 import { requireAllowed, runGates, withWorkspace } from './gates.ts';
 import type { Dependencies } from './ports.ts';
@@ -26,13 +27,40 @@ const inProject = <T>(deps: Dependencies, work: (cwd: string) => Promise<T>): Pr
 
 export async function createSpec(request: string, previous: Spec | null, deps: Dependencies): Promise<Spec> {
   const state = await deps.store.state(deps.config);
-  const input = { request, charter: await deps.store.charter(), repeatedFailures: repeatedFailures(state.tickets) };
-  deps.log('Planificador: escribe la especificación');
-  const draft = await inProject(deps, (cwd) => deps.agents.ask('spec', input, cwd));
+  const decisions = previous === null ? [] : decisionsOf(state, previous.id);
+  const input = {
+    request,
+    charter: await deps.store.charter(),
+    previous,
+    decisions,
+    otherSpecs: state.specs.filter(({ spec }) => spec.id !== previous?.id).map(({ spec }) => `${spec.id}: ${spec.title}`),
+    repeatedFailures: repeatedFailures(state.tickets),
+  };
+  deps.log(previous === null ? 'Planificador: escribe la especificación' : 'Planificador: actualiza la especificación');
+  const draft = await withWorkspace(deps, async (workspace) => {
+    const cwd = await workspace.open(await deps.repository.head());
+    return deps.agents.ask('spec', input, cwd, async (output) => {
+      for (const { file } of output.today) if (!(await workspace.exists(cwd, file))) return `\`today\` cita ${file}, que no existe en el proyecto`;
+      return specProblem(output, previous);
+    });
+  });
   const answered = previous === null ? [] : previous.questions.filter((q) => state.decisions.some(({ decision }) => decision.spec === previous.id && decision.question.id === q.id));
-  const spec = { ...draft, id: previous?.id ?? (await deps.store.nextId('S')), request, questions: addQuestions(answered, draft.questions) };
+  const spec = {
+    ...draft,
+    id: previous?.id ?? (await deps.store.nextId('S')),
+    request,
+    questions: addQuestions(answered, draft.questions),
+    round: (previous?.round ?? 0) + 1,
+    integrated: decisions.map(({ id }) => id),
+  };
   await deps.store.saveSpec(spec);
   return spec;
+}
+
+/** Las respuestas cambian los requisitos: la persona aprueba el resultado, no un texto anterior a sus decisiones. */
+export async function integrateAnswers(state: State, specId: string, deps: Dependencies): Promise<void> {
+  const spec = specOf(state, specId);
+  await createSpec(spec.request, spec, deps);
 }
 
 /** Cada pregunta va a un solo rol: lo que está fuera del código lo busca el investigador; lo de adentro, el arquitecto. */
@@ -128,14 +156,14 @@ const orderProblem = (after: readonly number[], index: number): string | null =>
 const riskProblem = (ticket: Pick<Ticket, 'files' | 'risk'>, allowed: Risk, { config }: Dependencies): string | null =>
   allowed === 'low' && realRisk(ticket, config.risk) !== 'low' ? 'tiene más riesgo que la especificación' : null;
 
-function ticketProblem(ticket: Pick<Ticket, 'files' | 'profiles' | 'requirements'>, spec: Spec, { config }: Dependencies): string | null {
+function ticketProblem(ticket: Pick<Ticket, 'files' | 'profiles' | 'requirements' | 'criteria'>, spec: Spec, { config }: Dependencies): string | null {
   const unknown = ticket.profiles.filter((profile) => !(profile in config.profiles));
   if (unknown.length > 0) return `no existe el perfil ${unknown.join(', ')}`;
   if (new Set(ticket.profiles).size !== ticket.profiles.length) return 'repite un perfil';
   const invented = ticket.requirements.filter((id) => !spec.requirements.some((requirement) => requirement.id === id));
   if (invented.length > 0) return `no existe el requisito ${invented.join(', ')}`;
   const outside = ticket.files.filter((path) => ticket.profiles.every((profile) => filesOutside([path], builderPaths(config, profile)).length > 0));
-  return outside.length === 0 ? null : `sus constructores no pueden editar ${outside.join(', ')}`;
+  return outside.length === 0 ? criteriaProblem(ticket) : `sus constructores no pueden editar ${outside.join(', ')}`;
 }
 
 /** Un ticket detenido vuelve al planificador. Siempre necesita una aprobación nueva, aunque el texto no cambie. */
@@ -152,7 +180,7 @@ export async function replan(state: State, ticketId: string, deps: Dependencies)
 
 async function reviseTicket(state: State, ticket: Ticket, run: Run, spec: Spec, deps: Dependencies) {
   if (run.contractRequest !== null) {
-    const question: Question = { id: 'Q1', kind: 'architecture', question: `¿Cambiamos el contrato que usa ${ticket.id}?`, context: run.contractRequest.slice(0, 1500) };
+    const question: Question = { id: 'Q1', kind: 'architecture', question: `¿Cambiamos el contrato que usa ${ticket.id}?`, context: run.contractRequest.slice(0, 1500), why: 'El ticket no se puede construir con el contrato actual.', suggestion: null };
     return { revised: ticket, question };
   }
   deps.log(`Planificador: corrige ${ticket.id}`);

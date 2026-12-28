@@ -19,6 +19,7 @@ export interface TicketState {
 
 export type AgentAction =
   | { readonly kind: 'options'; readonly spec: string; readonly question: string }
+  | { readonly kind: 'integrate'; readonly spec: string }
   | { readonly kind: 'contracts'; readonly decision: string }
   | { readonly kind: 'tickets'; readonly spec: string; readonly requirements: readonly string[] }
   | { readonly kind: 'replan'; readonly ticket: string }
@@ -85,10 +86,19 @@ function missingInSpec({ spec, approved }: State['specs'][number], state: State)
       .filter(({ decision }) => decision.choice !== null && decision.contracts === null)
       .map(({ decision }) => forAgent(`Decisión sin contratos: ${decision.id}`, { kind: 'contracts', decision: decision.id }));
   }
-  if (!approved && realRisk(spec, state.config.risk) !== 'low') {
+  const tickets = state.tickets.filter(({ ticket }) => ticket.spec === spec.id);
+  if (!approved && tickets.length === 0) {
+    const pending = own.filter(({ decision }) => !spec.integrated.includes(decision.id));
+    if (pending.length > 0) return [forAgent(`Respuestas sin llevar a la especificación: ${pending.length}`, { kind: 'integrate', spec: spec.id })];
+  }
+  return missingAfterAnswers({ spec, approved }, tickets, state.config);
+}
+
+function missingAfterAnswers({ spec, approved }: State['specs'][number], tickets: readonly TicketState[], config: Config): Pending[] {
+  if (!approved && realRisk(spec, config.risk) !== 'low') {
     return [forPerson(`Aprobar la especificación: ${spec.title}`, 'approve-spec', spec.id)];
   }
-  const covered = new Set(state.tickets.filter(({ ticket }) => ticket.spec === spec.id).flatMap(({ ticket }) => ticket.requirements));
+  const covered = new Set(tickets.flatMap(({ ticket }) => ticket.requirements));
   const requirements = spec.requirements.map(({ id }) => id).filter((id) => !covered.has(id));
   if (requirements.length === 0) return [];
   return [forAgent(`Requisitos sin ticket: ${requirements.join(', ')}`, { kind: 'tickets', spec: spec.id, requirements })];

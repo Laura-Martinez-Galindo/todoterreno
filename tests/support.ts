@@ -62,7 +62,10 @@ export const specDraft: Output<'spec'> = {
   title: 'Sumar dos números',
   goal: 'La app necesita sumar dos números.',
   requirements: [{ id: 'R1', text: 'Se pueden sumar dos números' }],
-  omissions: { errors: 'No aplica', permissions: 'No aplica', emptyData: 'No aplica', personalData: 'No aplica', mobile: 'No aplica' },
+  success: 'sum(2, 3) devuelve 5',
+  today: [],
+  assumptions: [],
+  omissions: { errors: 'No aplica', permissions: 'No aplica', emptyData: 'No aplica', personalData: 'No aplica', mobile: 'No aplica', repeated: 'No aplica' },
   outOfScope: [],
   questions: [],
   files: ['src/sum.js'],
@@ -72,7 +75,7 @@ export const ticketDraft: TicketDraft = {
   title: 'Sumar dos números',
   problem: 'Hace falta una función que sume.',
   requirements: ['R1'],
-  criteria: [{ id: 'C1', text: 'sum(2, 3) devuelve 5' }],
+  criteria: [{ id: 'C1', given: 'Dos números', when: 'Se llama a sum(2, 3)', then: 'Devuelve 5' }],
   interfaces: ['src/sum.js exporta sum(a, b)'],
   outOfScope: [],
   files: ['src/sum.js'],
@@ -81,7 +84,9 @@ export const ticketDraft: TicketDraft = {
   after: [],
   risk: 'low',
 };
-export const question = (kind: Question['kind']): Question => ({ id: 'Q1', kind, question: '¿Qué camino tomamos?', context: '' });
+export const question = (kind: Question['kind']): Question => ({ id: 'Q1', kind, question: '¿Qué camino tomamos?', context: '', why: 'Cambia lo que se construye', suggestion: 'El camino corto' });
+/** Pregunta en la primera ronda; en la segunda ya integró la respuesta. */
+export const asking = (kind: Question['kind']) => (_: unknown, __: string, call: number): Output<'spec'> => ({ ...specDraft, questions: call === 0 ? [question(kind)] : [] });
 export const options = (source: string): Options => {
   const option = { summary: 'Un camino', value: 'Alto', cost: 'Bajo', risk: 'Bajo', difficulty: 'Baja', reversibility: 'Fácil', sources: [source] };
   return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], recommendation: 'Opción A', unconfirmed: [] };

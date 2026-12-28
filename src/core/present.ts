@@ -1,4 +1,4 @@
-import type { Decision, Lesson, Options, Run, Spec, Ticket } from './artifacts.ts';
+import type { Decision, Lesson, Run, Spec, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
 import type { Missing, PersonAction, State, TicketState } from './detector.ts';
 import { matches, realRisk } from './policy.ts';
@@ -40,7 +40,11 @@ const decisionOf = (state: State, id: string): Decision => required(state.decisi
 const ticketOf = (state: State, id: string): TicketState => required(state.tickets.find(({ ticket }) => ticket.id === id));
 
 function optionsText({ question, proposal, brokenSources }: Decision): string {
-  if (proposal === null) return `${question.question}\n${question.context}`;
+  if (proposal === null) {
+    return [question.question, question.context, `Qué cambia según tu respuesta: ${question.why}`, ...(question.suggestion === null ? [] : [`1. ${question.suggestion} (recomendada)`])]
+      .filter((part) => part !== '')
+      .join('\n\n');
+  }
   const options = proposal.options.map((option, index) =>
     [
       `${index + 1}. ${option.name}: ${option.summary}`,
@@ -56,8 +60,9 @@ function optionsText({ question, proposal, brokenSources }: Decision): string {
 }
 
 /** Un número elige una opción; cualquier otro texto es la respuesta propia de la persona. */
-export function chosenText(proposal: Options | null, reply: string): string {
-  if (proposal === null || !/^\d+$/.test(reply)) return reply;
+export function chosenText({ proposal, question }: Pick<Decision, 'proposal' | 'question'>, reply: string): string {
+  if (!/^\d+$/.test(reply)) return reply;
+  if (proposal === null) return reply === '1' ? (question.suggestion ?? reply) : reply;
   const option = proposal.options[Number(reply) - 1];
   if (option === undefined) throw new Error(`No existe la opción ${reply}.`);
   return `${option.name}: ${option.summary}`;
@@ -65,12 +70,15 @@ export function chosenText(proposal: Options | null, reply: string): string {
 
 function specText(item: Spec | undefined, config: Config): string {
   const spec = required(item);
-  const { errors, permissions, emptyData, personalData, mobile } = spec.omissions;
+  const { errors, permissions, emptyData, personalData, mobile, repeated } = spec.omissions;
   return [
     `${spec.id}: ${spec.title} (riesgo ${RISK[realRisk(spec, config.risk)]})`,
     spec.goal,
+    `Sabrás que sirvió si: ${spec.success}`,
+    `Lo que decidí sin preguntarte. Corrígelo si no es así:\n${list(spec.assumptions)}`,
+    `Cómo funciona hoy:\n${list(spec.today.map(({ fact, file }) => `${fact} (${file})`))}`,
     `Requisitos:\n${list(spec.requirements.map(({ id, text }) => `${id}: ${text}`))}`,
-    `Lo que suele olvidarse:\n${list([`Errores: ${errors}`, `Permisos: ${permissions}`, `Sin datos: ${emptyData}`, `Datos personales: ${personalData}`, `Celular: ${mobile}`])}`,
+    `Lo que suele olvidarse:\n${list([`Errores: ${errors}`, `Permisos: ${permissions}`, `Sin datos: ${emptyData}`, `Datos personales: ${personalData}`, `Celular: ${mobile}`, `Acción repetida: ${repeated}`])}`,
     `Queda fuera:\n${list(spec.outOfScope)}`,
   ].join('\n\n');
 }
@@ -79,7 +87,7 @@ function ticketText(ticket: Ticket, config: Config): string {
   return [
     `${ticket.id}: ${ticket.title} (riesgo ${RISK[realRisk(ticket, config.risk)]}; construye: ${ticket.profiles.join(' y ')})`,
     ticket.problem,
-    `Criterios:\n${list(ticket.criteria.map(({ id, text }) => `${id}: ${text}`))}`,
+    `Criterios:\n${list(ticket.criteria.map(({ id, given, when, then }) => `${id}: ${given}. ${when}. ${then}`))}`,
     `Queda fuera:\n${list(ticket.outOfScope)}`,
     ...(ticket.after.length > 0 ? [`Después de: ${ticket.after.join(', ')}`] : []),
   ].join('\n\n');

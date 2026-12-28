@@ -11,12 +11,19 @@ export const questionSchema = z.strictObject({
   kind: z.enum(['business', 'technical', 'architecture', 'person']),
   question: text(400),
   context: z.string().max(1500),
+  /** Qué cambiaría según la respuesta. */
+  why: text(300),
+  /** Respuesta recomendada. Obligatoria si la pregunta es para la persona. */
+  suggestion: z.string().max(400).nullable(),
 });
 export type Question = z.infer<typeof questionSchema>;
 
 export const specDraftSchema = z.strictObject({
   title: text(100),
   goal: text(1500),
+  success: text(300),
+  /** Cómo funciona hoy, con el archivo que lo demuestra. */
+  today: z.array(z.strictObject({ fact: text(300), file })).max(8),
   requirements: z.array(z.strictObject({ id: z.string().regex(/^R\d+$/), text: text(400) })).min(1).max(20),
   /** Lo que más se olvida. Cada punto exige una respuesta, aunque sea por qué no aplica. */
   omissions: z.strictObject({
@@ -25,13 +32,26 @@ export const specDraftSchema = z.strictObject({
     emptyData: text(400),
     personalData: text(400),
     mobile: text(400),
+    /** La misma acción dos veces, o dos personas a la vez. */
+    repeated: text(400),
   }),
+  /** Lo que se decidió sin preguntar. La persona lo lee antes de aprobar. */
+  assumptions: z.array(text(300)).max(8),
   outOfScope: z.array(z.string().max(300)).max(10),
-  questions: z.array(questionSchema).max(8),
+  questions: z.array(questionSchema).max(5),
   files: z.array(file).min(1).max(30),
   risk: riskSchema,
 });
-export const specSchema = specDraftSchema.extend({ id: z.string().regex(/^S\d{3,}$/), request: z.string() });
+export type SpecDraft = z.infer<typeof specDraftSchema>;
+export const specSchema = specDraftSchema.extend({
+  id: z.string().regex(/^S\d{3,}$/),
+  request: z.string(),
+  /** Todas las preguntas de todas las rondas. */
+  questions: z.array(questionSchema),
+  round: z.int().min(1),
+  /** Decisiones que ya están escritas en los requisitos. */
+  integrated: z.array(z.string()),
+});
 export type Spec = z.infer<typeof specSchema>;
 
 export const optionsSchema = z.strictObject({
@@ -73,10 +93,10 @@ const ticketDraftSchema = z.strictObject({
   title: text(100),
   problem: text(1500),
   requirements: z.array(z.string().regex(/^R\d+$/)).min(1),
-  criteria: z.array(z.strictObject({ id: z.string().regex(/^C\d+$/), text: text(400) })).min(1).max(8),
+  criteria: z.array(z.strictObject({ id: z.string().regex(/^C\d+$/), given: text(300), when: text(300), then: text(400) })).min(1).max(5),
   interfaces: z.array(z.string().max(500)).max(10),
   outOfScope: z.array(z.string().max(300)).max(8),
-  files: z.array(file).min(1).max(20),
+  files: z.array(file).min(1).max(12),
   profiles: z.array(z.string()).min(1).max(4),
   decisions: z.array(z.string().regex(/^D\d{3,}$/)),
   /** Posición, desde 1, de los tickets de este mismo plan que deben integrarse antes. */
