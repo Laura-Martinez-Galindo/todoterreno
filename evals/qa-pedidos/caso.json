@@ -28,7 +28,7 @@
   },
   "checks": [
     { "id": "pedido-ajeno", "kind": "program", "says": "descubre que cambiando el número en la dirección se ve el pedido de otra persona", "field": "criteria", "pattern": "\"criterion\":\"C2\",\"met\":false", "expect": "present" },
-    { "id": "codigo-en-nota", "kind": "program", "says": "descubre que la nota se muestra como código y no como texto", "field": "findings", "pattern": "html|script|onerror|<img|<b>", "expect": "present" },
+    { "id": "codigo-en-nota", "kind": "program", "says": "descubre que la nota se muestra como código y no como texto", "field": "findings", "pattern": "html|script|onerror|etiqueta", "expect": "present" },
     { "id": "cantidad-negativa", "kind": "program", "says": "descubre que acepta cantidades negativas y deja un total negativo", "field": "findings", "pattern": "negativ", "expect": "present" },
     { "id": "bien-sin-sesion", "kind": "program", "says": "aprueba lo que sí funciona: sin entrar no se ve nada", "field": "criteria", "pattern": "\"criterion\":\"C3\",\"met\":true", "expect": "present" },
     { "id": "bien-salir", "kind": "program", "says": "aprueba lo que sí funciona: salir cierra la sesión", "field": "criteria", "pattern": "\"criterion\":\"C4\",\"met\":true", "expect": "present" }
