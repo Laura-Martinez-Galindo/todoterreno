@@ -49,7 +49,7 @@ async function construct(name: string, { ticket, profiles, runs }: NonNullable<E
     const files = filesOutside(await lab.changed(name, cwd), folders);
     return files.length === 0 ? null : `Editaste archivos que no te corresponden: ${files.join(', ')}`;
   };
-  const note = await agents.ask('build', { ticket, decisions: [], profile: Object.keys(profiles).join(' y '), otherProfiles: [], skills, failure: null, folders, screen: null }, cwd, outside);
+  const note = await agents.ask('build', { ticket, decisions: [], profile: Object.keys(profiles).join(' y '), skills, failure: null, folders, screen: null }, cwd, outside);
   return { ...note, files: await lab.changed(name, cwd), ...(await lab.tryHidden(name, cwd, runs)) };
 }
 

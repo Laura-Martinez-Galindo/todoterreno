@@ -25,7 +25,7 @@ npm run factory -- mejoras          # ves esos cambios con sus resultados y deci
 | Investigador | Una pregunta, sin ver el código | Dos o tres opciones con fuentes de internet | Tú y el planificador |
 | Arquitecto | Una pregunta, la especificación y el código | Opciones; tras tu elección, contratos y reglas en código | Tú, autor de pruebas y constructor |
 | Autor de pruebas | El ticket y los contratos | Pruebas que fallan hasta que el cambio exista | El programa y QA |
-| Constructor | El ticket, los contratos y las skills de su perfil | Código y nota de entrega, o un pedido de cambio de contrato | El programa y tú |
+| Constructor | El ticket, los contratos y las skills de las partes que toca | Código y nota de entrega, o un pedido de cambio de contrato | El programa y tú |
 | Equipo rojo | El ticket, el cambio, sus partes delicadas y la aplicación abierta | Un intento por categoría: logrado, resistió o sin probar | El programa, el equipo azul y tú |
 | Equipo azul | Los ataques que funcionaron y el código con el hueco | Una prueba que repite cada ataque, su causa y la defensa | El programa, el constructor y tú |
 | Evaluador | Entregas de otros agentes, sin saber qué versión las produjo | Respuestas con cita, casos de prueba y cambios de instrucciones | El programa y tú |
@@ -37,7 +37,7 @@ Si un ticket pide una pantalla nueva, el constructor primero dibuja tres. El pro
 
 Si el constructor encuentra dos criterios que se contradicen, lo dice en `blocked` y el ticket vuelve al planificador.
 
-Si un ticket usa dos perfiles, los constructores trabajan al mismo tiempo en copias separadas. El programa une sus cambios y comprueba el resultado.
+Un solo constructor hace todo el ticket, con las skills de servidor y de pantalla si toca ambos. En 18 corridas de dos casos pequeños, uno solo pasó todas las comprobaciones y gastó menos que dos separados.
 
 ## Lo que falta y lo que aprende
 
@@ -116,7 +116,7 @@ Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de de
 `factory.config.json` se lee del último commit, así que un cambio debe estar guardado en Git para tener efecto.
 
 - **`gates`**: controles propios del proyecto, en orden.
-- **`profiles`**: qué carpetas edita cada constructor y qué skills carga. `factory:backend` usa la del motor; otra ruta se busca en el proyecto.
+- **`profiles`**: las partes del proyecto: qué carpetas permite cada una y qué skills carga el constructor. `factory:backend` usa la del motor; otra ruta se busca en el proyecto.
 - **`contracts`**: archivos que solo cambia el arquitecto, con tu aprobación.
 - **`risk`**: rutas de riesgo medio y alto. El riesgo decide qué apruebas y cuántas veces revisa QA.
 - **`acceptance`**: `run` corre todas las pruebas de aceptación y `one` solo las que contienen `{name}`, por ejemplo `npx vitest run tests/acceptance -t "{name}"`. Sin `one`, el programa solo comprueba que falle el conjunto.

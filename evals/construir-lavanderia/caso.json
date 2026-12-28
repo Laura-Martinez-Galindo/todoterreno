@@ -20,7 +20,7 @@
           "id": "C2",
           "given": "El pedido de Iván está listo, cuesta $ 37.350 y no tiene abono",
           "when": "Pulso «Entregar», escribo 10 en «Descuento (%)» y cobro",
-          "then": "El descuento va sobre el total, el resultado se redondea como todo cobro de la caja y luego se resta el abono. El botón ya dice «Cobrar $ 33.600» antes de pulsarlo, y eso es lo que se cobra"
+          "then": "El descuento va sobre el total, el resultado se redondea como todo cobro de la caja y luego se resta el abono. El botón ya dice «Cobrar $ 33.600» antes de pulsarlo, y eso es lo que se cobra. Si el abono ya cubre el total con descuento, se cobra $ 0"
         },
         {
           "id": "C3",
@@ -43,6 +43,7 @@
       ],
       "interfaces": [
         "POST /api/pedidos/:id/entrega recibe { \"descuento\": número } y responde 200 con el pedido, donde `cobrado` es lo que se cobró.",
+        "GET /api/pedidos/:id/saldo?descuento=número responde 200 con { \"saldo\": número }: lo que se cobraría con ese descuento. Con un descuento inválido, 400 con el mismo mensaje de C3.",
         "GET /api/pedidos?estado=entregado devuelve los pedidos entregados.",
         "La página es /. «Entregados hoy» es una sección con ese título, como «Por entregar». Cada pedido por entregar es un <li> de #pendientes.",
         "El campo del descuento comienza en 0 y tiene la etiqueta «Descuento (%)». Todo se ve sin moverse de lado en un celular de 360 píxeles."

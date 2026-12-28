@@ -6,7 +6,10 @@ test('la segunda vez avisa y no cambia lo cobrado', async ({ page, request }) =>
   await abrir(page, 'Rosa', 'Cobrar $ 28.000');
   expect((await entregar(request, 1, 0)).status()).toBe(200);
   await page.getByLabel('Descuento (%)').fill('50');
-  await page.getByRole('button', { name: /^Cobrar/ }).click();
+  // La pantalla puede avisar al cambiar el descuento o al cobrar: las dos sirven.
+  const cobrar = page.getByRole('button', { name: /^Cobrar/ });
+  await expect(page.getByText('Ese pedido ya se entregó').or(cobrar).first()).toBeVisible();
+  if (await cobrar.isVisible()) await cobrar.click({ timeout: 1500 }).catch(() => undefined);
   await expect(page.getByText('Ese pedido ya se entregó')).toBeVisible();
   const otra = await entregar(request, 1, 50);
   expect(otra.status()).toBe(409);

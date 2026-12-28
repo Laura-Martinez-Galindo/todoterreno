@@ -80,7 +80,7 @@ export const STEPS = {
   build: {
     role: 'builder', tools: 'edit', artifact: 'código y nota de entrega', usedBy: ['programa', 'persona'],
     receives: z.strictObject({
-      ticket: ticketSchema, decisions, profile: z.string(), otherProfiles: z.array(z.string()), skills: z.array(z.string()),
+      ticket: ticketSchema, decisions, profile: z.string(), skills: z.array(z.string()),
       failure: z.string().nullable(), folders, screen: chosenScreen,
     }),
     delivers: deliverySchema,

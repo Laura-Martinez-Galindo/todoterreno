@@ -68,20 +68,14 @@ async function buildUntilGreen(job: Job, written: string, record: Record, deps: 
   const { ticket, workspace } = job;
   const { attempts } = deps.config.limits;
   let tests = written;
-  const builders: { profile: string; cwd: string; commit: string }[] = [];
-  for (const profile of ticket.profiles) builders.push({ profile, cwd: await workspace.open(job.base), commit: job.base });
+  const cwd = await workspace.open(job.base);
   const checkDir = await workspace.open(tests);
   let failure: Failure | null = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     deps.log(`Constructor (${ticket.profiles.join(' y ')}): intento ${attempt} de ${attempts}`);
-    const feedback = failure;
-    // Cada perfil trabaja en su copia y al mismo tiempo; solo comparten el ticket y los contratos.
-    const results = await Promise.allSettled(builders.map((builder) => buildOne(job, builder, feedback, deps)));
-    const broken = results.find((result) => result.status === 'rejected');
-    if (broken !== undefined) throw broken.reason;
-    record.deliveries = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value.delivery] : []));
-    requireProgress(results.flatMap((result) => (result.status === 'fulfilled' ? [result.value.files] : [])), job, deps);
-    const candidate = await workspace.combine(checkDir, tests, ...new Set(builders.map(({ commit }) => commit)));
+    const { delivery, commit } = await build(job, cwd, failure, deps);
+    record.deliveries = [delivery];
+    const candidate = await workspace.combine(checkDir, tests, commit);
     const found = await check({ ...job, tests }, candidate, checkDir, record, deps);
     if (found === null) return candidate;
     const { breaches = [], ...plain } = found;
@@ -97,51 +91,48 @@ async function buildUntilGreen(job: Job, written: string, record: Record, deps: 
   throw new Stop(`Falló ${attempts} veces. El último fallo fue ${failure === null ? '' : failureText(failure)}`);
 }
 
-async function buildOne(job: Job, builder: { profile: string; cwd: string; commit: string }, failure: Failure | null, deps: Dependencies) {
+/** Un solo constructor hace todo el ticket, con las skills de cada parte: quien escribe la pantalla ya conoce el servidor. */
+async function build(job: Job, cwd: string, failure: Failure | null, deps: Dependencies) {
   const { ticket, decisions, workspace } = job;
-  const { profile, cwd } = builder;
-  const folders = builderPaths(deps.config, profile);
+  const { profiles } = deps.config;
+  const parts = ticket.profiles.map((profile) => builderPaths(deps.config, profile));
+  const skills = [...new Set(ticket.profiles.flatMap((profile) => profiles[profile]?.skills ?? []))];
   const delivery = await deps.agents.ask(
     'build',
     {
       ticket,
       decisions: [...decisions],
-      profile,
-      otherProfiles: ticket.profiles.filter((other) => other !== profile),
-      skills: await deps.store.skills(deps.config.profiles[profile]?.skills ?? []),
+      profile: ticket.profiles.join(' y '),
+      skills: await deps.store.skills(skills),
       failure: failure === null ? null : failureText(failure),
-      folders,
-      screen: profile === 'frontend' ? job.screen : null,
+      folders: parts.map((allowed) => allowed.join(', ')),
+      screen: job.screen,
     },
     cwd,
-    () => outsideProblem(workspace, cwd, folders),
+    () => outsideProblem(workspace, cwd, ...parts),
   ).catch((error: unknown) => {
-    // Si insiste en salirse de su parte, el ticket está mal repartido: lo recibe el planificador.
+    // Si insiste en salirse de sus carpetas, el ticket está mal planteado: lo recibe el planificador.
     throw error instanceof InvalidDelivery ? new Stop(error.message) : error;
   });
-  requirePossible(delivery, profile);
-  const files = await workspace.changed(cwd);
-  if (files.length > 0) builder.commit = await workspace.commit(cwd, `feat(${ticket.id}): ${ticket.title}`);
-  return { delivery, files };
+  requirePossible(delivery);
+  requireProgress(await workspace.changed(cwd), job, deps);
+  return { delivery, commit: await workspace.commit(cwd, `feat(${ticket.id}): ${ticket.title}`) };
 }
 
 class ContractRequest extends Stop {}
 
 /** El constructor no decide solo: pide otro contrato o dice que el ticket no se puede cumplir. */
-function requirePossible(delivery: Delivery, profile: string): void {
+function requirePossible(delivery: Delivery): void {
   if (delivery.contractChange !== null) {
     const { contract, reason, proposal } = delivery.contractChange;
-    throw new ContractRequest(`El constructor (${profile}) pide cambiar el contrato ${contract}. Motivo: ${reason} Propuesta: ${proposal}`);
+    throw new ContractRequest(`El constructor pide cambiar el contrato ${contract}. Motivo: ${reason} Propuesta: ${proposal}`);
   }
   if (delivery.blocked !== null) throw new Stop(`El constructor dice que ${delivery.blocked.criterion} no se puede cumplir: ${delivery.blocked.reason}`);
 }
 
-function requireProgress(changes: readonly string[][], { risk }: Job, { config }: Dependencies): void {
-  const all = changes.flat();
-  if (all.length === 0) throw new Stop('El constructor no cambió ningún archivo');
-  const repeated = all.filter((path, index) => all.indexOf(path) !== index);
-  if (repeated.length > 0) throw new Stop(`Dos constructores cambiaron el mismo archivo: ${repeated.join(', ')}`);
-  const actual = highestRisk(risk, minimumRisk(all, config.risk));
+function requireProgress(files: readonly string[], { risk }: Job, { config }: Dependencies): void {
+  if (files.length === 0) throw new Stop('El constructor no cambió ningún archivo');
+  const actual = highestRisk(risk, minimumRisk(files, config.risk));
   if (actual !== risk) throw new Stop(`El cambio resultó de riesgo ${actual} y se aprobó como ${risk}`);
 }
 

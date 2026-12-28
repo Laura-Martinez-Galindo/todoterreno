@@ -127,20 +127,20 @@ test('si el proyecto ya falla, no se gasta en agentes', async () => {
   assert.ok(!factory.calls.some(({ step }) => step === 'tests'));
 });
 
-test('backend y frontend trabajan separados y su unión se comprueba', async () => {
+test('un solo constructor hace servidor y pantalla, con las skills de ambos', async () => {
   const seen: string[] = [];
   const factory = await newFactory({
     tickets: () => ({ tickets: [{ ...ticketDraft, profiles: ['backend', 'frontend'], files: ['src/sum.js', 'src/ui/total.js'] }] }),
-    build: async ({ profile, otherProfiles, skills }, cwd) => {
-      seen.push(`${profile} con ${otherProfiles.join()} y ${skills.length} skill`);
-      await write(cwd, profile === 'backend' ? { 'src/sum.js': RIGHT } : { 'src/ui/total.js': "export { sum as total } from '../sum.js';\n" });
-      return { ...delivery, summary: `Parte de ${profile}` };
+    build: async ({ profile, skills }, cwd) => {
+      seen.push(`${profile} con ${skills.length} skills`);
+      await write(cwd, { 'src/sum.js': RIGHT, 'src/ui/total.js': "export { sum as total } from '../sum.js';\n" });
+      return delivery;
     },
   });
   await untilBuilt(factory);
   const { run } = await factory.ticket();
   assert.equal(run.status, 'ready', run.reason);
-  assert.deepEqual(seen.sort(), ['backend con frontend y 1 skill', 'frontend con backend y 1 skill']);
+  assert.deepEqual(seen, ['backend y frontend con 2 skills']);
   assert.match(await git(factory.repo, 'ls-tree', '-r', '--name-only', 'factory/T001'), /src\/sum\.js\nsrc\/ui\/total\.js/);
 });
 

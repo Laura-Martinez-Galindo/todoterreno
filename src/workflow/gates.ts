@@ -35,9 +35,11 @@ export async function runGates(cwd: string, deps: Dependencies, { acceptance: wi
 }
 
 /** Lo que el agente escribió fuera de sus carpetas se deshace y se le devuelve el motivo, para que lo ponga donde va. */
-export async function outsideProblem(workspace: Workspace, cwd: string, allowed: readonly string[]): Promise<string | null> {
-  const outside = filesOutside(await workspace.changed(cwd), allowed);
+export async function outsideProblem(workspace: Workspace, cwd: string, ...parts: readonly (readonly string[])[]): Promise<string | null> {
+  // Lo que una parte excluye puede ser justo lo que otra permite: basta con caber en una.
+  const changed = await workspace.changed(cwd);
+  const outside = changed.filter((path) => parts.every((allowed) => filesOutside([path], allowed).length > 0));
   if (outside.length === 0) return null;
   await workspace.discard(cwd, outside);
-  return `Escribiste en archivos que no te corresponden y se deshizo: ${outside.join(', ')}. Solo puedes escribir en: ${allowed.join(', ')}`;
+  return `Escribiste en archivos que no te corresponden y se deshizo: ${outside.join(', ')}. Solo puedes escribir en: ${parts.map((allowed) => allowed.join(', ')).join('; o en: ')}`;
 }
