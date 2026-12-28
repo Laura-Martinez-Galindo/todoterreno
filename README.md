@@ -13,7 +13,7 @@ npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
-npm run factory -- mejorar qa       # mide a un agente (planificador, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
+npm run factory -- mejorar qa       # mide a un agente (planificador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
 npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
 
@@ -47,7 +47,7 @@ Cuando QA o una persona encuentra algo que los controles no vieron, el autor de 
 
 ## Cómo mejoran los agentes
 
-`mejorar <agente>` hace esto con el planificador, QA, el autor de pruebas, el constructor y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:
+`mejorar <agente>` hace esto con el planificador, el arquitecto, QA, el autor de pruebas, el constructor y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:
 
 1. Si corregiste una especificación, el evaluador inventa un caso con el mismo error y datos falsos. El caso queda solo si el agente vuelve a fallar.
 2. El evaluador responde entregas cuya respuesta ya se conoce. Si se equivoca, no se mide nada.
@@ -64,6 +64,15 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 3. Apruebas el resultado y lo divide en tickets.
 
 `src/core/plan-check.ts` devuelve la entrega si usa palabras que no se pueden medir, si no dice qué pasa cuando algo falla o si cita un archivo que no existe. Las skills de cada paso están en `src/core/skills.ts`; las de los demás agentes siguen en su versión anterior.
+
+## Cómo decide la arquitectura
+
+1. El arquitecto compara dos o tres opciones con archivos del proyecto como fuente. Una debe usar lo que ya existe; si todas agregan piezas nuevas, el programa las devuelve.
+2. Ves cada opción con lo nuevo que habría que mantener, qué falla primero y qué te haría cambiar de idea. Tú eliges.
+3. El arquitecto vuelve esa decisión tipos y reglas. Por cada regla entrega un ejemplo que la rompe y otro que la cumple: el programa prueba ambos, y una regla que no detecta el suyo se devuelve.
+4. Revisas las reglas y lo que ningún programa puede cuidar por ti.
+
+Para que una regla sirva, uno de los `gates` del proyecto debe correrla: el linter, los tipos o una prueba.
 
 ## Cómo se escriben las pruebas
 

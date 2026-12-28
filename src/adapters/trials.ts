@@ -11,6 +11,9 @@ const exists = (path: string): Promise<boolean> => access(path).then(() => true,
 /** Nombres de una carpeta, en orden. Vacío si no existe. */
 export const names = async (folder: string): Promise<string[]> => ((await exists(folder)) ? (await readdir(folder)).sort() : []);
 
+const listed = async (root: string): Promise<string[]> =>
+  (await readdir(root, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/'));
+
 /** Trabaja en una copia de `cwd` con los archivos de `overlay` encima. */
 async function inCopy<T>(cwd: string, overlay: string | null, work: (copy: string) => Promise<T>): Promise<T> {
   const copy = await mkdtemp(join(tmpdir(), 'factory-version-'));
@@ -26,7 +29,7 @@ async function inCopy<T>(cwd: string, overlay: string | null, work: (copy: strin
 }
 
 /** Comprueba lo que hizo un agente corriendo comandos en copias de su carpeta. */
-export function trials(cases: string, config: Config): Pick<Lab, 'tryVersions' | 'changed' | 'tryHidden'> {
+export function trials(cases: string, config: Config): Pick<Lab, 'tryVersions' | 'files' | 'changed' | 'tryHidden'> {
   const commands = shellCommands(config.limits.minutes);
   return {
     tryVersions: async (name, cwd, command) => {
@@ -34,10 +37,9 @@ export function trials(cases: string, config: Config): Pick<Lab, 'tryVersions' |
       const versions = ['antes', ...(await names(folder))];
       return Object.fromEntries(await Promise.all(versions.map(async (version) => [version, await inCopy(cwd, version === 'antes' ? null : join(folder, version), async (copy) => ((await commands.run(command, copy)).ok ? 'pasa' : 'falla'))] as const)));
     },
+    files: (name) => listed(join(cases, name, 'proyecto')),
     async changed(name, cwd) {
       const original = join(cases, name, 'proyecto');
-      const listed = async (root: string): Promise<string[]> =>
-        (await readdir(root, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/'));
       const read = (path: string): Promise<string | null> => readFile(path, 'utf8').catch(() => null);
       const files = [...new Set([...(await listed(original)), ...(await listed(cwd))])].sort();
       const same = await Promise.all(files.map(async (file) => (await read(join(original, file))) === (await read(join(cwd, file)))));

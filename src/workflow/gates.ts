@@ -22,8 +22,8 @@ export async function setup(cwd: string, { commands, config }: Dependencies): Pr
 }
 
 /** Corre los controles en orden y se detiene en el primero que falla. */
-export async function runGates(cwd: string, deps: Dependencies, { acceptance: withAcceptance = true } = {}): Promise<Omit<Failure, 'commit'> | null> {
-  await setup(cwd, deps);
+export async function runGates(cwd: string, deps: Dependencies, { acceptance: withAcceptance = true, prepared = false } = {}): Promise<Omit<Failure, 'commit'> | null> {
+  if (!prepared) await setup(cwd, deps);
   const { gates, lessons, acceptance } = deps.config;
   const all = [...gates, { name: 'reglas aprendidas', run: lessons.run }, ...(withAcceptance ? [{ name: 'aceptación', run: acceptance.run }] : [])];
   for (const gate of all) {

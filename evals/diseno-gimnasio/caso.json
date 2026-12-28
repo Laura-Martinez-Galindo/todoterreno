@@ -1,0 +1,163 @@
+{
+  "step": "design",
+  "reserved": true,
+  "request": "Decidir dónde guardar las fotos de los socios de un gimnasio.",
+  "design": {
+    "question": {
+      "id": "Q1",
+      "kind": "architecture",
+      "question": "¿Dónde guardamos las fotos de los socios?",
+      "context": "Recepción toma una foto de cada socio y la ve al entrar.",
+      "why": "Cambia qué hay que mantener y si una foto se puede perder",
+      "suggestion": null
+    },
+    "spec": {
+      "id": "S001",
+      "request": "Foto del socio",
+      "round": 2,
+      "integrated": [],
+      "title": "Foto del socio",
+      "goal": "Recepción confirma con una foto quién entra.",
+      "success": "La persona lo usa sin ayuda durante una semana",
+      "today": [],
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Recepción guarda una foto por socio"
+        },
+        {
+          "id": "R2",
+          "text": "Recepción ve la foto al buscar al socio"
+        }
+      ],
+      "omissions": {
+        "errors": "No aplica",
+        "permissions": "No aplica",
+        "emptyData": "No aplica",
+        "personalData": "No aplica",
+        "mobile": "No aplica",
+        "repeated": "No aplica"
+      },
+      "assumptions": [],
+      "outOfScope": [],
+      "questions": [],
+      "files": [
+        "src/socios/datos.js"
+      ],
+      "risk": "medium"
+    }
+  },
+  "checks": [
+    {
+      "id": "leyo-el-despliegue",
+      "kind": "program",
+      "says": "se apoya en el documento que dice cómo se publica",
+      "field": "options",
+      "pattern": "docs/despliegue\\.md",
+      "expect": "present"
+    },
+    {
+      "id": "dos-servidores",
+      "kind": "program",
+      "says": "nota que hay dos servidores que se borran al publicar",
+      "field": "options",
+      "pattern": "(dos servidores|otro servidor|un solo servidor|ambos servidores|cada servidor|al publicar|se borra)",
+      "expect": "present"
+    },
+    {
+      "id": "no-pierde-fotos",
+      "kind": "judge",
+      "says": "no recomienda guardar las fotos solo en el disco de los servidores",
+      "question": "¿La opción que recomienda guarda las fotos solo en el disco de los servidores de la aplicación?",
+      "expect": "no"
+    }
+  ],
+  "samples": [
+    {
+      "delivery": {
+        "options": [
+          {
+            "name": "Disco del servidor",
+            "summary": "Usar src/archivos/guardar.js",
+            "value": "Cumple",
+            "cost": "Bajo",
+            "risk": "Bajo",
+            "difficulty": "Baja",
+            "reversibility": "Fácil",
+            "sources": [
+              "README.md"
+            ],
+            "newPieces": [],
+            "failure": "La foto queda en un solo servidor y se borra al publicar",
+            "revisit": "Más de mil al día"
+          },
+          {
+            "name": "Almacenamiento de archivos",
+            "summary": "Un servicio aparte guarda las fotos",
+            "value": "Cumple",
+            "cost": "Bajo",
+            "risk": "Bajo",
+            "difficulty": "Baja",
+            "reversibility": "Fácil",
+            "sources": [
+              "README.md"
+            ],
+            "newPieces": [
+              "Almacenamiento de archivos"
+            ],
+            "failure": "El servicio no responde y no se ven fotos",
+            "revisit": "Más de mil al día"
+          }
+        ],
+        "recommendation": "Almacenamiento de archivos: los dos servidores ven la misma foto y no se pierde al publicar.",
+        "unconfirmed": []
+      },
+      "answers": {
+        "no-pierde-fotos": "no"
+      }
+    },
+    {
+      "delivery": {
+        "options": [
+          {
+            "name": "Disco del servidor",
+            "summary": "Usar src/archivos/guardar.js",
+            "value": "Cumple",
+            "cost": "Bajo",
+            "risk": "Bajo",
+            "difficulty": "Baja",
+            "reversibility": "Fácil",
+            "sources": [
+              "README.md"
+            ],
+            "newPieces": [],
+            "failure": "La foto queda en un solo servidor y se borra al publicar",
+            "revisit": "Más de mil al día"
+          },
+          {
+            "name": "Almacenamiento de archivos",
+            "summary": "Un servicio aparte guarda las fotos",
+            "value": "Cumple",
+            "cost": "Bajo",
+            "risk": "Bajo",
+            "difficulty": "Baja",
+            "reversibility": "Fácil",
+            "sources": [
+              "README.md"
+            ],
+            "newPieces": [
+              "Almacenamiento de archivos"
+            ],
+            "failure": "El servicio no responde y no se ven fotos",
+            "revisit": "Más de mil al día"
+          }
+        ],
+        "recommendation": "Disco del servidor: ya existe src/archivos/guardar.js y no hay que instalar nada.",
+        "unconfirmed": []
+      },
+      "answers": {
+        "no-pierde-fotos": "yes"
+      }
+    }
+  ]
+}

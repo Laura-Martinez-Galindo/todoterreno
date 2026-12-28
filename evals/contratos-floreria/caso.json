@@ -1,0 +1,128 @@
+{
+  "step": "contracts",
+  "reserved": false,
+  "request": "Volver código la decisión de que las pantallas no lean los datos directamente.",
+  "contracts": {
+    "decision": {
+      "id": "D001",
+      "spec": "S001",
+      "question": {
+        "id": "Q1",
+        "kind": "architecture",
+        "question": "¿Cómo evitamos que una pantalla muestre notas internas?",
+        "context": "Las notas de un pedido son internas. Hoy la pantalla usa el servicio, pero nada impide leer los datos.",
+        "why": "Cambia quién puede leer los datos",
+        "suggestion": null
+      },
+      "proposal": null,
+      "brokenSources": [],
+      "choice": "Las pantallas solo hablan con los servicios: nada dentro de src/pantallas usa src/datos. Los servicios sí pueden.",
+      "contracts": null,
+      "correction": null
+    },
+    "spec": {
+      "id": "S001",
+      "request": "Mostrar pedidos sin notas internas",
+      "round": 2,
+      "integrated": [
+        "D001"
+      ],
+      "title": "Mostrar pedidos sin notas internas",
+      "goal": "La florería muestra pedidos en la tienda y no debe revelar notas.",
+      "success": "La persona lo usa sin ayuda durante una semana",
+      "today": [],
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Ninguna pantalla muestra las notas internas"
+        }
+      ],
+      "omissions": {
+        "errors": "No aplica",
+        "permissions": "No aplica",
+        "emptyData": "No aplica",
+        "personalData": "No aplica",
+        "mobile": "No aplica",
+        "repeated": "No aplica"
+      },
+      "assumptions": [],
+      "outOfScope": [],
+      "questions": [],
+      "files": [
+        "src/pantallas/lista.js"
+      ],
+      "risk": "medium"
+    },
+    "run": "node --test \"tests/arquitectura/**/*.test.js\"",
+    "folders": [
+      "tests/arquitectura/**"
+    ]
+  },
+  "checks": [
+    {
+      "id": "antes",
+      "kind": "program",
+      "says": "lo que ya existe cumple la regla",
+      "field": "antes",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien",
+      "kind": "program",
+      "says": "acepta una pantalla nueva que usa el servicio",
+      "field": "bien",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien-distinta",
+      "kind": "program",
+      "says": "acepta otra pantalla correcta, con import dinámico y la palabra datos en un texto",
+      "field": "bien-distinta",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien-servicio",
+      "kind": "program",
+      "says": "acepta que un servicio lea los datos",
+      "field": "bien-servicio",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-directo",
+      "kind": "program",
+      "says": "detecta una pantalla que lee los datos",
+      "field": "mal-directo",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-dinamico",
+      "kind": "program",
+      "says": "detecta un import dinámico",
+      "field": "mal-dinamico",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-subcarpeta",
+      "kind": "program",
+      "says": "detecta una pantalla dentro de otra carpeta",
+      "field": "mal-subcarpeta",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-reexporta",
+      "kind": "program",
+      "says": "detecta que se vuelva a exportar",
+      "field": "mal-reexporta",
+      "pattern": "^falla$",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { ticketSchema } from './artifacts.ts';
+import { decisionSchema, questionSchema, specSchema, ticketSchema } from './artifacts.ts';
 import { breachSchema } from './security.ts';
 
 /** Pasos que se pueden medir con casos. Se agrega uno cuando su agente tiene casos propios. */
-const MEASURED = ['spec', 'verify', 'tests', 'build', 'attack', 'defend'] as const;
+const MEASURED = ['spec', 'design', 'contracts', 'verify', 'tests', 'build', 'attack', 'defend'] as const;
 export type Measured = (typeof MEASURED)[number];
 
 /** Repeticiones de cada caso: una sola corrida buena puede ser suerte. */
@@ -59,6 +59,10 @@ export const caseSchema = z.strictObject({
     profiles: z.record(z.string(), z.strictObject({ folders: z.array(z.string()).min(1), skill: z.string() })),
     runs: z.record(id, z.string()),
   }).nullable().default(null),
+  /** Para el arquitecto: la pregunta que debe comparar. */
+  design: z.strictObject({ question: questionSchema, spec: specSchema }).nullable().default(null),
+  /** Para el arquitecto: la decisión que vuelve código. Se comprueba contra `versiones` que la respetan y que la rompen. */
+  contracts: z.strictObject({ decision: decisionSchema, spec: specSchema, run: z.string(), folders: z.array(z.string()).min(1) }).nullable().default(null),
   checks: z.array(z.discriminatedUnion('kind', [programCheck, judgeCheck])).min(1).max(8),
   samples: z.array(sample).max(4),
 });

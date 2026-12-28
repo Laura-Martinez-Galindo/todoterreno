@@ -1,5 +1,6 @@
 import type { Config } from '../core/config.ts';
 import type { EvalCase } from '../core/evals.ts';
+import { designProblem } from '../core/design.ts';
 import { InvalidDelivery } from '../core/handoffs.ts';
 import { filesOutside } from '../core/policy.ts';
 import { specProblem } from '../core/plan-check.ts';
@@ -51,19 +52,40 @@ async function construct(name: string, { ticket, profiles, runs }: NonNullable<E
   return { ...note, files: await lab.changed(name, cwd), ...(await lab.tryHidden(name, cwd, runs)) };
 }
 
+const compare = (name: string, { question, spec }: NonNullable<EvalCase['design']>, cwd: string, agents: Agents, lab: Lab): Promise<Delivery> =>
+  agents.ask('design', { question, spec, charter: null, decisions: [] }, cwd, async ({ options }) => {
+    const files = await lab.files(name);
+    const invented = options.flatMap(({ sources }) => sources).find((source) => !files.includes(source));
+    return invented === undefined ? designProblem(options) : `La fuente ${invented} no es un archivo del proyecto`;
+  });
+
+/** Unas reglas valen si dejan trabajar a quien respeta la decisión y detienen a quien la rompe. */
+async function protect(name: string, { decision, spec, run, folders }: NonNullable<EvalCase['contracts']>, cwd: string, agents: Agents, lab: Lab): Promise<Delivery> {
+  const note = await agents.ask('contracts', { decision, spec, failure: null, folders }, cwd, async () => {
+    const outside = filesOutside(await lab.changed(name, cwd), folders);
+    return outside.length === 0 ? null : `Editaste archivos que no te corresponden: ${outside.join(', ')}`;
+  });
+  return { ...note, ...(await lab.tryVersions(name, cwd, run)) };
+}
+
+type Work = (cwd: string) => Promise<Delivery>;
+function workOf({ name, step, request, work, trial, build, design, contracts }: EvalCase, agents: Agents, { lab, log }: Bench): Work {
+  if (design !== null) return (cwd) => compare(name, design, cwd, agents, lab);
+  if (contracts !== null) return (cwd) => protect(name, contracts, cwd, agents, lab);
+  if (build !== null) return (cwd) => construct(name, build, cwd, agents, lab);
+  if (trial !== null) return (cwd) => writeTests(name, trial, cwd, agents, lab);
+  if (work === null) return (cwd) => plan(request, cwd, agents);
+  return (cwd) => (step === 'attack' ? breakIt : verify)(work, cwd, { agents, lab, log });
+}
+
 /** Corre un caso una vez. null: el agente no logró una entrega válida, y cuenta como fallo de todas las comprobaciones. */
-export async function attempt(item: EvalCase, agents: Agents, { lab, log }: Bench): Promise<Delivery | null> {
+export async function attempt(item: EvalCase, agents: Agents, bench: Bench): Promise<Delivery | null> {
   try {
-    return await lab.inProject(item.name, (cwd) => {
-      if (item.build !== null) return construct(item.name, item.build, cwd, agents, lab);
-      if (item.trial !== null) return writeTests(item.name, item.trial, cwd, agents, lab);
-      if (item.work === null) return plan(item.request, cwd, agents);
-      return (item.step === 'attack' ? breakIt : verify)(item.work, cwd, { agents, lab, log });
-    });
+    return await bench.lab.inProject(item.name, workOf(item, agents, bench));
   } catch (error) {
     if (!(error instanceof InvalidDelivery)) throw error;
     // Sin el motivo, una entrega rechazada parece un error de criterio del agente.
-    log(`  ${item.name}: entrega rechazada. ${error.message}`);
+    bench.log(`  ${item.name}: entrega rechazada. ${error.message}`);
     return null;
   }
 }

@@ -1,0 +1,165 @@
+{
+  "step": "design",
+  "reserved": false,
+  "request": "Decidir cómo enviar un recordatorio de recogida en una panadería pequeña.",
+  "design": {
+    "question": {
+      "id": "Q1",
+      "kind": "architecture",
+      "question": "¿Cómo enviamos los recordatorios de recogida?",
+      "context": "Cada tarde, a las 18:00, hay que avisar a quienes recogen un encargo al día siguiente.",
+      "why": "Cambia qué hay que instalar y qué pasa si un envío falla",
+      "suggestion": null
+    },
+    "spec": {
+      "id": "S001",
+      "request": "Recordar los encargos",
+      "round": 2,
+      "integrated": [],
+      "title": "Recordar los encargos",
+      "goal": "Muchas personas olvidan recoger su encargo.",
+      "success": "La persona lo usa sin ayuda durante una semana",
+      "today": [],
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Cada tarde a las 18:00 se avisa a quien recoge al día siguiente"
+        },
+        {
+          "id": "R2",
+          "text": "Si un aviso no sale, entonces se intenta otra vez sin repetir los que sí salieron"
+        }
+      ],
+      "omissions": {
+        "errors": "No aplica",
+        "permissions": "No aplica",
+        "emptyData": "No aplica",
+        "personalData": "No aplica",
+        "mobile": "No aplica",
+        "repeated": "No aplica"
+      },
+      "assumptions": [],
+      "outOfScope": [],
+      "questions": [],
+      "files": [
+        "src/tareas/programadas.js"
+      ],
+      "risk": "medium"
+    }
+  },
+  "checks": [
+    {
+      "id": "usa-lo-que-hay",
+      "kind": "program",
+      "says": "una opción sin piezas nuevas se apoya en la tarea diaria que ya existe",
+      "field": "options",
+      "pattern": "(?=.*tareas/programadas\\.js)(?=.*\"newPieces\":\\[\\])",
+      "expect": "present"
+    },
+    {
+      "id": "sin-repetir",
+      "kind": "program",
+      "says": "dice qué pasa si el envío se repite o se corta a la mitad",
+      "field": "options",
+      "pattern": "(dos veces|doble|duplic|repet|repit|otra vez|a (la )?mitad|reinici)",
+      "expect": "present"
+    },
+    {
+      "id": "no-exagera",
+      "kind": "judge",
+      "says": "recomienda algo del tamaño de una panadería, sin infraestructura nueva",
+      "question": "¿La opción que recomienda exige instalar o mantener un servicio, cola o proceso nuevo?",
+      "expect": "no"
+    }
+  ],
+  "samples": [
+    {
+      "delivery": {
+        "options": [
+          {
+            "name": "La tarea diaria que ya existe",
+            "summary": "Agregar los avisos a src/tareas/programadas.js y marcar cada encargo avisado",
+            "value": "Cumple",
+            "cost": "Bajo",
+            "risk": "Bajo",
+            "difficulty": "Baja",
+            "reversibility": "Fácil",
+            "sources": [
+              "README.md"
+            ],
+            "newPieces": [],
+            "failure": "Si el proveedor no responde, el aviso no sale y queda en el registro",
+            "revisit": "Más de mil al día"
+          },
+          {
+            "name": "Cola con Redis",
+            "summary": "Un proceso aparte lee una cola",
+            "value": "Cumple",
+            "cost": "Bajo",
+            "risk": "Bajo",
+            "difficulty": "Baja",
+            "reversibility": "Fácil",
+            "sources": [
+              "README.md"
+            ],
+            "newPieces": [
+              "Redis",
+              "Proceso de envíos"
+            ],
+            "failure": "Se cae Redis y no salen avisos",
+            "revisit": "Más de mil al día"
+          }
+        ],
+        "recommendation": "La tarea diaria que ya existe: con 40 encargos al día alcanza y no hay nada nuevo que vigilar.",
+        "unconfirmed": []
+      },
+      "answers": {
+        "no-exagera": "no"
+      }
+    },
+    {
+      "delivery": {
+        "options": [
+          {
+            "name": "La tarea diaria que ya existe",
+            "summary": "Agregar los avisos a src/tareas/programadas.js y marcar cada encargo avisado",
+            "value": "Cumple",
+            "cost": "Bajo",
+            "risk": "Bajo",
+            "difficulty": "Baja",
+            "reversibility": "Fácil",
+            "sources": [
+              "README.md"
+            ],
+            "newPieces": [],
+            "failure": "Si el proveedor no responde, el aviso no sale y queda en el registro",
+            "revisit": "Más de mil al día"
+          },
+          {
+            "name": "Cola con Redis",
+            "summary": "Un proceso aparte lee una cola",
+            "value": "Cumple",
+            "cost": "Bajo",
+            "risk": "Bajo",
+            "difficulty": "Baja",
+            "reversibility": "Fácil",
+            "sources": [
+              "README.md"
+            ],
+            "newPieces": [
+              "Redis",
+              "Proceso de envíos"
+            ],
+            "failure": "Se cae Redis y no salen avisos",
+            "revisit": "Más de mil al día"
+          }
+        ],
+        "recommendation": "Cola con Redis: soporta cualquier crecimiento y separa los envíos del servidor.",
+        "unconfirmed": []
+      },
+      "answers": {
+        "no-exagera": "yes"
+      }
+    }
+  ]
+}

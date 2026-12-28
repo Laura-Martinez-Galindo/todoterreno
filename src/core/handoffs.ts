@@ -2,9 +2,10 @@ import { z } from 'zod';
 import type { Role } from './config.ts';
 import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
 import {
-  decisionSchema, deliverySchema, failureSchema, lessonDraftSchema, noteSchema, optionsSchema, planSchema,
+  decisionSchema, deliverySchema, designSchema, failureSchema, lessonDraftSchema, optionsSchema, planSchema,
   questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema,
 } from './artifacts.ts';
+import { contractsDraftSchema } from './design.ts';
 import { screensDraftSchema } from './screens.ts';
 import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
 
@@ -46,12 +47,12 @@ export const STEPS = {
   design: {
     role: 'architect', tools: 'read', artifact: 'opciones de arquitectura', usedBy: ['persona', 'planner'],
     receives: z.strictObject({ question: questionSchema, spec: specSchema, charter, decisions }),
-    delivers: optionsSchema,
+    delivers: designSchema,
   },
   contracts: {
     role: 'architect', tools: 'edit', artifact: 'contratos y reglas', usedBy: ['testAuthor', 'builder', 'persona'],
     receives: z.strictObject({ decision: decisionSchema, spec: specSchema, failure: z.string().nullable(), folders }),
-    delivers: noteSchema,
+    delivers: contractsDraftSchema,
   },
   tickets: {
     role: 'planner', tools: 'read', artifact: 'tickets', usedBy: ['persona', 'testAuthor', 'builder', 'qa'],

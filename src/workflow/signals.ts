@@ -19,7 +19,7 @@ export async function reproduce(signal: Signal, bench: Bench): Promise<string> {
     const { check, name } = draft;
     const opposite = check.expect === 'yes' ? 'no' : 'yes';
     const item: EvalCase = {
-      name, step: signal.step, reserved: false, request: draft.request, work: null, trial: null, build: null, checks: [check],
+      name, step: signal.step, reserved: false, request: draft.request, work: null, trial: null, build: null, design: null, contracts: null, checks: [check],
       samples: [{ delivery: { text: draft.wrong }, answers: { [check.id]: opposite } }, { delivery: { text: draft.right }, answers: { [check.id]: check.expect } }],
     };
     await lab.addCase(item, draft.files);

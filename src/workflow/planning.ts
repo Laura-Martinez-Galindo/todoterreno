@@ -1,10 +1,10 @@
 import type { Decision, Question, Risk, Run, Spec, Ticket } from '../core/artifacts.ts';
 import { builderPaths, filesOutside, highestRisk, realRisk } from '../core/policy.ts';
+import { designProblem } from '../core/design.ts';
 import { repeatedFailures, type State } from '../core/detector.ts';
 import type { Output } from '../core/handoffs.ts';
 import { criteriaProblem, specProblem } from '../core/plan-check.ts';
-import { failureText } from '../core/prompt.ts';
-import { outsideProblem, runGates, withWorkspace } from './gates.ts';
+import { withWorkspace } from './gates.ts';
 import type { Dependencies } from './ports.ts';
 
 export function find<T>(items: readonly T[], match: (item: T) => boolean, name: string): T {
@@ -83,7 +83,7 @@ async function propose(state: State, spec: Spec, question: Question, deps: Depen
         for (const file of options.flatMap(({ sources }) => sources)) {
           if (!(await workspace.exists(cwd, file))) return `La fuente ${file} no es un archivo del proyecto`;
         }
-        return null;
+        return designProblem(options);
       });
     });
     return { proposal, brokenSources: [] };
@@ -96,30 +96,6 @@ async function propose(state: State, spec: Spec, question: Question, deps: Depen
     }),
   );
   return { proposal, brokenSources: await deps.brokenLinks([...new Set(proposal.options.flatMap(({ sources }) => sources))]) };
-}
-
-/** Traduce una decisión de arquitectura a código que todos comparten. La persona revisa esa rama antes que nadie la use. */
-export async function writeContracts(state: State, decisionId: string, deps: Dependencies): Promise<void> {
-  const { decision } = find(state.decisions, (entry) => entry.decision.id === decisionId, decisionId);
-  const spec = specOf(state, decision.spec);
-  deps.log(`Arquitecto: convierte ${decisionId} en contratos y reglas`);
-  const contracts = await withWorkspace(deps, async (workspace) => {
-    const cwd = await workspace.open(await deps.repository.head());
-    const folders = deps.config.contracts;
-    let failure = decision.correction;
-    let commit: string | null = null;
-    for (let attempt = 1; attempt <= deps.config.limits.attempts; attempt++) {
-      const { summary } = await deps.agents.ask('contracts', { decision, spec, failure, folders }, cwd, () => outsideProblem(workspace, cwd, folders));
-      const files = await workspace.changed(cwd);
-      if (files.length > 0) commit = await workspace.commit(cwd, `feat(${decisionId}): contratos y reglas`);
-      const found = commit === null ? null : await runGates(cwd, deps, { acceptance: false });
-      if (found === null) return { summary, commit };
-      failure = failureText({ ...found, commit: '' });
-    }
-    throw new Error(`Los contratos de ${decisionId} no pasan los controles. ${failure ?? ''}`);
-  });
-  if (contracts.commit !== null) await deps.repository.publish(decisionId, contracts.commit);
-  await deps.store.saveDecision({ ...decision, contracts });
 }
 
 export async function createTickets(state: State, specId: string, requirements: readonly string[], deps: Dependencies): Promise<void> {

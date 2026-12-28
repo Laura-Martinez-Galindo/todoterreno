@@ -8,7 +8,7 @@ import { shellCommands } from '../src/adapters/commands.ts';
 import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
 import { previewer } from '../src/adapters/previews.ts';
 import { fileStore } from '../src/adapters/store.ts';
-import type { Options, Question, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
+import type { Design, Options, Question, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
 import { type Config, configSchema } from '../src/core/config.ts';
 import { findMissing } from '../src/core/detector.ts';
 import { type Input, InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../src/core/handoffs.ts';
@@ -99,6 +99,10 @@ export const asking = (kind: Question['kind']) => (_: unknown, __: string, call:
 export const options = (source: string): Options => {
   const option = { summary: 'Un camino', value: 'Alto', cost: 'Bajo', risk: 'Bajo', difficulty: 'Baja', reversibility: 'Fácil', sources: [source] };
   return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], recommendation: 'Opción A', unconfirmed: [] };
+};
+export const design = (source: string, ...newPieces: readonly string[]): Design => {
+  const { options: items, ...rest } = options(source);
+  return { ...rest, options: items.map((item) => ({ ...item, newPieces: [...newPieces], failure: 'Se llena el disco y avisa el registro', revisit: 'Más de mil al día' })) };
 };
 export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null, blocked: null };
 export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5', method: 'code', screenshots: [] }], findings: [] };

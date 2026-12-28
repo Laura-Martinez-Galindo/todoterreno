@@ -1,6 +1,6 @@
-import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import type { Repository, Workspace } from '../workflow/ports.ts';
 import { execute } from './process.ts';
 
@@ -64,10 +64,13 @@ export async function gitWorkspace(repo: string): Promise<Workspace> {
       await git(cwd, 'checkout', commit, '--', ...files);
     },
     async replaceLine(cwd, file, line, text) {
-      const path = join(cwd, file);
-      const lines = (await readFile(path, 'utf8')).split('\n');
+      const lines = (await readFile(join(cwd, file), 'utf8')).split('\n');
       lines[line - 1] = text;
-      await writeFile(path, lines.join('\n'));
+      await writeFile(join(cwd, file), lines.join('\n'));
+    },
+    async place(cwd, file, text) {
+      await mkdir(dirname(join(cwd, file)), { recursive: true });
+      await writeFile(join(cwd, file), text);
     },
     async discard(cwd, files) {
       await git(cwd, 'restore', '--source=HEAD', '--staged', '--worktree', '--', ...files);

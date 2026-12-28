@@ -49,6 +49,8 @@ export interface Workspace {
   bring(cwd: string, commit: string, files: readonly string[]): Promise<void>;
   /** Cambia una línea, contada desde 1, sin guardarla en Git. */
   replaceLine(cwd: string, file: string, line: number, text: string): Promise<void>;
+  /** Escribe un archivo sin guardarlo en Git. */
+  place(cwd: string, file: string, text: string): Promise<void>;
   /** Deshace lo que se cambió en esos archivos desde el último commit. */
   discard(cwd: string, files: readonly string[]): Promise<void>;
   diff(from: string, to: string): Promise<string>;
@@ -124,6 +126,8 @@ export interface Lab {
   inProject<T>(name: string | null, work: (cwd: string) => Promise<T>): Promise<T>;
   /** Corre un comando en una copia de `cwd` por cada versión del caso. Dice cuáles pasaron. */
   tryVersions(name: string, cwd: string, command: string): Promise<Record<string, 'pasa' | 'falla'>>;
+  /** Archivos del proyecto de un caso. */
+  files(name: string): Promise<string[]>;
   /** Archivos que cambiaron frente al proyecto original del caso. */
   changed(name: string, cwd: string): Promise<string[]>;
   /** Corre cada comando en una copia de `cwd` que además tiene las pruebas ocultas del caso. */

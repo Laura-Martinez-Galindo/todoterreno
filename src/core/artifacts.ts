@@ -54,36 +54,41 @@ export const specSchema = specDraftSchema.extend({
 });
 export type Spec = z.infer<typeof specSchema>;
 
-export const optionsSchema = z.strictObject({
-  options: z
-    .array(
-      z.strictObject({
-        name: text(80),
-        summary: text(600),
-        value: text(300),
-        cost: text(300),
-        risk: text(300),
-        difficulty: text(300),
-        reversibility: text(300),
-        sources: z.array(z.string().min(1).max(500)).min(1).max(6),
-      }),
-    )
-    .min(2)
-    .max(3),
-  recommendation: text(600),
-  unconfirmed: z.array(z.string().max(300)).max(8),
+const optionSchema = z.strictObject({
+  name: text(80),
+  summary: text(600),
+  value: text(300),
+  cost: text(300),
+  risk: text(300),
+  difficulty: text(300),
+  reversibility: text(300),
+  sources: z.array(z.string().min(1).max(500)).min(1).max(6),
 });
+const optionsOf = <T extends z.ZodObject>(option: T) =>
+  z.strictObject({ options: z.array(option).min(2).max(3), recommendation: text(600), unconfirmed: z.array(z.string().max(300)).max(8) });
+export const optionsSchema = optionsOf(optionSchema);
 export type Options = z.infer<typeof optionsSchema>;
+export const designSchema = optionsOf(
+  optionSchema.extend({
+    /** Servicios, dependencias o procesos que habría que instalar y vigilar. */
+    newPieces: z.array(text(120)).max(6),
+    /** Qué se rompe primero y cómo se nota. */
+    failure: text(300),
+    /** La señal que haría cambiar la decisión. */
+    revisit: text(300),
+  }),
+);
+export type Design = z.infer<typeof designSchema>;
 
 export const decisionSchema = z.strictObject({
   id: z.string().regex(/^D\d{3,}$/),
   spec: z.string(),
   question: questionSchema,
-  proposal: optionsSchema.nullable(),
+  proposal: z.union([designSchema, optionsSchema]).nullable(),
   brokenSources: z.array(z.string()),
   /** Solo la escribe una persona. */
   choice: z.string().nullable(),
-  contracts: z.strictObject({ summary: z.string(), commit: z.string().nullable() }).nullable(),
+  contracts: z.strictObject({ summary: z.string(), commit: z.string().nullable(), rules: z.array(z.string()), unchecked: z.array(z.string()) }).nullable(),
   /** Por qué la persona rechazó los contratos anteriores. */
   correction: z.string().nullable(),
 });
@@ -120,7 +125,6 @@ export const revisionSchema = z.strictObject({
   question: questionSchema.nullable(),
 });
 
-export const noteSchema = z.strictObject({ summary: text(1000) });
 export const testsSchema = z.strictObject({
   summary: text(1000),
   /** Criterios que ya se cumplen antes del cambio y solo hay que proteger. */

@@ -1,6 +1,7 @@
 import { type AgentAction, findMissing, type Missing, type State } from '../core/detector.ts';
+import { writeContracts } from './contracts.ts';
 import { learn } from './learn.ts';
-import { createTickets, decisionsOf, find, findOptions, integrateAnswers, replan, writeContracts } from './planning.ts';
+import { createTickets, decisionsOf, find, findOptions, integrateAnswers, replan } from './planning.ts';
 import type { Dependencies } from './ports.ts';
 import { proposeScreens } from './screens.ts';
 import { runTicket } from './run-ticket.ts';

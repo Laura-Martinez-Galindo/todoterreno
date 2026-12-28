@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { git } from '../../src/adapters/git.ts';
-import { asking, config, delivery, newFactory, options, RIGHT, specDraft, ticketDraft, untilBuilt, write } from '../support.ts';
+import { asking, config, delivery, design, newFactory, options, RIGHT, specDraft, ticketDraft, untilBuilt, write } from '../support.ts';
 
 const kinds = (items: readonly { action: { kind: string } }[]) => items.map(({ action }) => action.kind);
 
@@ -26,7 +26,7 @@ test('el investigador debe dar direcciones y el arquitecto archivos que existan'
   await web.request();
   await assert.rejects(web.advance(), /no es una dirección https/);
   for (const source of ['src/inventado.js', '../fuera.js', '/etc/passwd']) {
-    const code = await newFactory({ spec: asking('architecture'), design: () => options(source) });
+    const code = await newFactory({ spec: asking('architecture'), design: () => design(source) });
     await code.request();
     await assert.rejects(code.advance(), /no es un archivo del proyecto/, source);
   }
@@ -44,10 +44,10 @@ const CONTRACT = 'export const LIMITE = 10;\n';
 test('los contratos se revisan e integran antes de crear tickets, y puedes rechazarlos', async () => {
   const factory = await newFactory({
     spec: asking('architecture'),
-    design: () => options('src/index.js'),
+    design: () => design('src/index.js'),
     contracts: async (_, cwd, call) => {
       await write(cwd, { 'src/contracts/limite.js': call === 0 ? 'export const LIMITE = 1;\n' : CONTRACT });
-      return { summary: 'Define el límite' };
+      return { summary: 'Define el límite', rules: [], unchecked: [] };
     },
   });
   await factory.request();
@@ -70,10 +70,10 @@ test('si el constructor necesita otro contrato, lo pide y decide una persona', a
       await write(cwd, { 'src/sum.js': RIGHT });
       return delivery;
     },
-    design: () => options('src/index.js'),
+    design: () => design('src/index.js'),
     contracts: async (_, cwd) => {
       await write(cwd, { 'src/contracts/a.js': "export const MONEDA = 'EUR';\n" });
-      return { summary: 'Agrega la moneda' };
+      return { summary: 'Agrega la moneda', rules: [], unchecked: [] };
     },
   });
   await untilBuilt(factory);

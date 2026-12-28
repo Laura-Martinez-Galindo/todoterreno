@@ -34,7 +34,7 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
 const previewPage = (id: string): string => `.factory/pantallas/${id}/index.html`;
 
 const contractsText = ({ id, contracts }: Decision, changed: readonly string[]): string =>
-  `Contratos de ${id}: ${contracts?.summary ?? ''}\n\nArchivos:\n${list(changed)}\n\nRama: factory/${id}`;
+  `Contratos de ${id}: ${contracts?.summary ?? ''}\n\nReglas que el programa cuidará. Cada una detectó un ejemplo que la rompe:\n${list(contracts?.rules ?? [])}\n\nLo que ningún programa puede comprobar y te toca cuidar:\n${list(contracts?.unchecked ?? [])}\n\nArchivos:\n${list(changed)}\n\nRama: factory/${id}`;
 
 function required<T>(item: T | undefined): T {
   if (item === undefined) throw new Error('No existe.');
@@ -42,6 +42,12 @@ function required<T>(item: T | undefined): T {
 }
 const decisionOf = (state: State, id: string): Decision => required(state.decisions.find(({ decision }) => decision.id === id)).decision;
 const ticketOf = (state: State, id: string): TicketState => required(state.tickets.find(({ ticket }) => ticket.id === id));
+
+type Option = NonNullable<Decision['proposal']>['options'][number];
+const designLines = (option: Option): string[] =>
+  'newPieces' in option
+    ? [`   Piezas nuevas que mantener: ${option.newPieces.join(', ') || 'ninguna'}`, `   Qué falla primero: ${option.failure}`, `   Cuándo cambiaría de idea: ${option.revisit}`]
+    : [];
 
 function optionsText({ question, proposal, brokenSources }: Decision): string {
   if (proposal === null) {
@@ -57,6 +63,7 @@ function optionsText({ question, proposal, brokenSources }: Decision): string {
       `   Riesgo: ${option.risk}`,
       `   Dificultad: ${option.difficulty}`,
       `   Cambiarla después: ${option.reversibility}`,
+      ...designLines(option),
       ...option.sources.map((source) => `   Fuente: ${source}${brokenSources.includes(source) ? ' (NO ABRE)' : ''}`),
     ].join('\n'),
   );
