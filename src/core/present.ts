@@ -49,7 +49,16 @@ const designLines = (option: Option): string[] =>
     ? [`   Piezas nuevas que mantener: ${option.newPieces.join(', ') || 'ninguna'}`, `   Qué falla primero: ${option.failure}`, `   Cuándo cambiaría de idea: ${option.revisit}`]
     : [];
 
-function optionsText({ question, proposal, brokenSources }: Decision): string {
+const NOT_FOUND = { missing: 'LA PÁGINA NO DICE ESTO', closed: 'el programa no pudo leer la página: ábrela tú', broken: 'LA PÁGINA NO ABRE' } as const;
+const proofLines = (option: Option, unproven: Decision['unproven']): string[] =>
+  'facts' in option
+    ? option.facts.map(({ claim, url, quote, stance, date }) => {
+        const wrong = unproven.find((item) => item.url === url && item.quote === quote);
+        return `   ${stance === 'for' ? 'A favor' : 'En contra'}: ${claim}\n     «${quote}» (${date}) ${url}${wrong === undefined ? '' : ` [${NOT_FOUND[wrong.proof]}]`}`;
+      })
+    : option.sources.map((source) => `   Fuente: ${source}`);
+
+function optionsText({ question, proposal, unproven }: Decision): string {
   if (proposal === null) {
     return [question.question, question.context, `Qué cambia según tu respuesta: ${question.why}`, ...(question.suggestion === null ? [] : [`1. ${question.suggestion} (recomendada)`])]
       .filter((part) => part !== '')
@@ -64,7 +73,7 @@ function optionsText({ question, proposal, brokenSources }: Decision): string {
       `   Dificultad: ${option.difficulty}`,
       `   Cambiarla después: ${option.reversibility}`,
       ...designLines(option),
-      ...option.sources.map((source) => `   Fuente: ${source}${brokenSources.includes(source) ? ' (NO ABRE)' : ''}`),
+      ...proofLines(option, unproven),
     ].join('\n'),
   );
   return [question.question, ...options, `Recomendación: ${proposal.recommendation}`, `Sin confirmar:\n${list(proposal.unconfirmed)}`].join('\n\n');

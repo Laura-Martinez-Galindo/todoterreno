@@ -15,10 +15,10 @@
         "suggestion": null
       },
       "proposal": null,
-      "brokenSources": [],
       "choice": "Las pantallas solo hablan con los servicios: nada dentro de src/pantallas usa src/datos. Los servicios sí pueden.",
       "contracts": null,
-      "correction": null
+      "correction": null,
+      "unproven": []
     },
     "spec": {
       "id": "S001",

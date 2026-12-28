@@ -8,7 +8,7 @@ import { shellCommands } from '../src/adapters/commands.ts';
 import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
 import { previewer } from '../src/adapters/previews.ts';
 import { fileStore } from '../src/adapters/store.ts';
-import type { Design, Options, Question, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
+import type { Design, Question, Research, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
 import { type Config, configSchema } from '../src/core/config.ts';
 import { findMissing } from '../src/core/detector.ts';
 import { type Input, InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../src/core/handoffs.ts';
@@ -96,13 +96,17 @@ export const ticketDraft: TicketDraft = {
 export const question = (kind: Question['kind']): Question => ({ id: 'Q1', kind, question: '¿Qué camino tomamos?', context: '', why: 'Cambia lo que se construye', suggestion: 'El camino corto' });
 /** Pregunta en la primera ronda; en la segunda ya integró la respuesta. */
 export const asking = (kind: Question['kind']) => (_: unknown, __: string, call: number): Output<'spec'> => ({ ...specDraft, questions: call === 0 ? [question(kind)] : [] });
-export const options = (source: string): Options => {
-  const option = { summary: 'Un camino', value: 'Alto', cost: 'Bajo', risk: 'Bajo', difficulty: 'Baja', reversibility: 'Fácil', sources: [source] };
-  return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], recommendation: 'Opción A', unconfirmed: [] };
+const base = { summary: 'Un camino', value: 'Alto', cost: 'Bajo', risk: 'Bajo', difficulty: 'Baja', reversibility: 'Fácil' };
+const rest = { recommendation: 'Opción A', unconfirmed: [] };
+const fact = (url: string, stance: 'for' | 'against') => ({ claim: 'Sirve', url, quote: 'Una frase que sí aparece en la página', stance, date: 'sin fecha' });
+/** Cada opción lleva un dato a favor de `url` y otro en contra de un sitio distinto. */
+export const research = (url: string): Research => {
+  const facts = [fact(url, 'for'), fact('https://otro.test/contra', 'against')];
+  return { options: [{ name: 'Opción A', ...base, facts }, { name: 'Opción B', ...base, facts }], ...rest };
 };
 export const design = (source: string, ...newPieces: readonly string[]): Design => {
-  const { options: items, ...rest } = options(source);
-  return { ...rest, options: items.map((item) => ({ ...item, newPieces: [...newPieces], failure: 'Se llena el disco y avisa el registro', revisit: 'Más de mil al día' })) };
+  const option = { ...base, sources: [source], newPieces: [...newPieces], failure: 'Se llena el disco y avisa el registro', revisit: 'Más de mil al día' };
+  return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], ...rest };
 };
 export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null, blocked: null };
 export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5', method: 'code', screenshots: [] }], findings: [] };
@@ -155,7 +159,7 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
     workspace: () => gitWorkspace(repo),
     openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openApp(settings.app, cwd, join(repo, '.factory', 'evidence'))),
     preview: previewer('chrome', join(repo, '.factory', 'pantallas')),
-    brokenLinks: (urls) => Promise.resolve(urls.filter((url) => url.includes('roto'))),
+    checkFacts: (facts) => Promise.resolve(facts.map(({ url }) => (url.includes('roto') ? 'broken' : url.includes('cerrado') ? 'closed' : 'found'))),
     log: () => undefined,
     agents: {
       spentUsd: () => calls.length,

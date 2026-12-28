@@ -8,7 +8,7 @@ import { openApp } from './adapters/app.ts';
 import { shellCommands } from './adapters/commands.ts';
 import { requireDoctor, runDoctor } from './adapters/doctor.ts';
 import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
-import { brokenLinks } from './adapters/links.ts';
+import { checkFacts } from './adapters/links.ts';
 import { fileLab } from './adapters/lab.ts';
 import { previewer } from './adapters/previews.ts';
 import { fileStore, loadConfig } from './adapters/store.ts';
@@ -30,7 +30,7 @@ const HELP = `Uso: npm run factory -- <comando>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
   estado             Todo lo que falta, y quién debe hacerlo
-  mejorar <agente>   Mide a un agente (planificador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
+  mejorar <agente>   Mide a un agente (planificador, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
   mejoras            Te muestra esos cambios con sus resultados para que los aceptes o no`;
 
 const log = (message: string) => {
@@ -49,7 +49,7 @@ async function context(): Promise<Context> {
     repo,
     config,
     log,
-    brokenLinks,
+    checkFacts,
     preview: previewer(config.app?.browser ?? 'chrome', join(repo, '.factory', 'pantallas')),
     agents: claudeAgents(config, engine, log),
     commands: shellCommands(config.limits.minutes),
@@ -100,11 +100,11 @@ async function decidePending(deps: Context): Promise<void> {
 
 const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
 
-const STEP_OF: ReadonlyMap<string, Measured> = new Map([['planificador', 'spec'], ['arquitecto', 'design'], ['reglas', 'contracts'], ['qa', 'verify'], ['pruebas', 'tests'], ['constructor', 'build'], ['rojo', 'attack'], ['azul', 'defend']]);
+const STEP_OF: ReadonlyMap<string, Measured> = new Map([['planificador', 'spec'], ['investigador', 'research'], ['arquitecto', 'design'], ['reglas', 'contracts'], ['qa', 'verify'], ['pruebas', 'tests'], ['constructor', 'build'], ['rojo', 'attack'], ['azul', 'defend']]);
 
 async function improveAgent(agent: string | undefined, deps: Context): Promise<void> {
   const step = STEP_OF.get(agent ?? '');
-  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul.');
+  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul.');
   await requireDoctor(deps.repo, deps.config);
   const bench = benchOf(deps);
   if ((await bench.lab.improvements()).some(({ accepted }) => accepted === null)) throw new Error('Hay una mejora esperando tu decisión: npm run factory -- mejoras');

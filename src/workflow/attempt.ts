@@ -5,6 +5,7 @@ import { InvalidDelivery } from '../core/handoffs.ts';
 import { filesOutside } from '../core/policy.ts';
 import { specProblem } from '../core/plan-check.ts';
 import type { Agents, Lab } from './ports.ts';
+import { research } from './research.ts';
 import { attack, review } from './review.ts';
 
 export interface Bench {
@@ -69,9 +70,22 @@ async function protect(name: string, { decision, spec, run, folders }: NonNullab
 }
 
 type Work = (cwd: string) => Promise<Delivery>;
-function workOf({ name, step, request, work, trial, build, design, contracts }: EvalCase, agents: Agents, { lab, log }: Bench): Work {
-  if (design !== null) return (cwd) => compare(name, design, cwd, agents, lab);
-  if (contracts !== null) return (cwd) => protect(name, contracts, cwd, agents, lab);
+/** Además de la entrega, dice si cada frase citada está en su página. Una página cerrada no cuenta en contra. */
+async function investigate(question: NonNullable<EvalCase['research']>, cwd: string, agents: Agents, { lab, log }: Bench): Promise<Delivery> {
+  const { proposal, unproven } = await research(question, cwd, { agents, log, checkFacts: lab.checkFacts });
+  return { ...proposal, quotes: unproven.some(({ proof }) => proof !== 'closed') ? 'falta' : 'todas', unproven };
+}
+
+function workOf(item: EvalCase, agents: Agents, bench: Bench): Work {
+  const { name, design, contracts } = item;
+  const { research: question } = item;
+  if (question !== null) return (cwd) => investigate(question, cwd, agents, bench);
+  if (design !== null) return (cwd) => compare(name, design, cwd, agents, bench.lab);
+  if (contracts !== null) return (cwd) => protect(name, contracts, cwd, agents, bench.lab);
+  return codeWork(item, agents, bench);
+}
+
+function codeWork({ name, step, request, work, trial, build }: EvalCase, agents: Agents, { lab, log }: Bench): Work {
   if (build !== null) return (cwd) => construct(name, build, cwd, agents, lab);
   if (trial !== null) return (cwd) => writeTests(name, trial, cwd, agents, lab);
   if (work === null) return (cwd) => plan(request, cwd, agents);

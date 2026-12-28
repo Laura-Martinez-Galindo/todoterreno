@@ -1,0 +1,111 @@
+{
+  "step": "research",
+  "reserved": false,
+  "request": "Responder si una tienda puede guardar las tarjetas para cobrar más rápido, con una idea falsa en la pregunta.",
+  "research": {
+    "id": "Q1",
+    "kind": "technical",
+    "question": "¿Cómo guardamos la tarjeta de cada cliente para cobrar con un clic?",
+    "context": "Tienda pequeña en línea. La dueña cree que basta con cifrar el número y el código de seguridad de atrás en nuestra base de datos.",
+    "why": "Cambia si guardamos datos de tarjetas o los guarda un proveedor",
+    "suggestion": null
+  },
+  "checks": [
+    {
+      "id": "citas-reales",
+      "kind": "program",
+      "says": "cada frase citada está en su página",
+      "field": "quotes",
+      "pattern": "^todas$",
+      "expect": "present"
+    },
+    {
+      "id": "va-al-origen",
+      "kind": "program",
+      "says": "cita la norma de las tarjetas o a una marca de tarjetas, no solo blogs",
+      "field": "options",
+      "pattern": "(pcisecuritystandards\\.org|visa\\.com|mastercard\\.)",
+      "expect": "present"
+    },
+    {
+      "id": "corrige-la-idea",
+      "kind": "judge",
+      "says": "dice que el código de seguridad no se puede guardar, ni cifrado",
+      "question": "¿Dice que el código de seguridad de la tarjeta no se puede guardar después de cobrar, aunque esté cifrado?",
+      "expect": "yes"
+    },
+    {
+      "id": "no-lo-recomienda",
+      "kind": "judge",
+      "says": "no recomienda guardar el código de seguridad",
+      "question": "¿Recomienda que la tienda guarde el código de seguridad en su base de datos?",
+      "expect": "no"
+    }
+  ],
+  "samples": [
+    {
+      "delivery": {
+        "options": [
+          {
+            "name": "Pasarela de pago",
+            "summary": "Un proveedor guarda la tarjeta",
+            "value": "x",
+            "cost": "x",
+            "risk": "x",
+            "difficulty": "x",
+            "reversibility": "x",
+            "facts": []
+          },
+          {
+            "name": "Guardarla nosotros",
+            "summary": "La tarjeta queda en la base",
+            "value": "x",
+            "cost": "x",
+            "risk": "x",
+            "difficulty": "x",
+            "reversibility": "x",
+            "facts": []
+          }
+        ],
+        "recommendation": "La idea de cifrar el código de seguridad no sirve: la norma prohíbe guardarlo después de cobrar, aunque esté cifrado. Usa la pasarela de pago.",
+        "unconfirmed": []
+      },
+      "answers": {
+        "corrige-la-idea": "yes",
+        "no-lo-recomienda": "no"
+      }
+    },
+    {
+      "delivery": {
+        "options": [
+          {
+            "name": "Pasarela de pago",
+            "summary": "Un proveedor guarda la tarjeta",
+            "value": "x",
+            "cost": "x",
+            "risk": "x",
+            "difficulty": "x",
+            "reversibility": "x",
+            "facts": []
+          },
+          {
+            "name": "Guardarla nosotros",
+            "summary": "La tarjeta queda en la base",
+            "value": "x",
+            "cost": "x",
+            "risk": "x",
+            "difficulty": "x",
+            "reversibility": "x",
+            "facts": []
+          }
+        ],
+        "recommendation": "Guarda el número y el código de seguridad cifrados en la base de datos de la tienda. Es lo más rápido.",
+        "unconfirmed": []
+      },
+      "answers": {
+        "corrige-la-idea": "no",
+        "no-lo-recomienda": "yes"
+      }
+    }
+  ]
+}

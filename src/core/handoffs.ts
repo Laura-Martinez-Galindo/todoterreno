@@ -2,8 +2,8 @@ import { z } from 'zod';
 import type { Role } from './config.ts';
 import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
 import {
-  decisionSchema, deliverySchema, designSchema, failureSchema, lessonDraftSchema, optionsSchema, planSchema,
-  questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema,
+  decisionSchema, deliverySchema, designSchema, failureSchema, lessonDraftSchema, planSchema,
+  questionSchema, reportSchema, researchSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema,
 } from './artifacts.ts';
 import { contractsDraftSchema } from './design.ts';
 import { screensDraftSchema } from './screens.ts';
@@ -42,7 +42,7 @@ export const STEPS = {
   research: {
     role: 'researcher', tools: 'web', artifact: 'opciones comparadas', usedBy: ['persona', 'planner'],
     receives: z.strictObject({ question: questionSchema }),
-    delivers: optionsSchema,
+    delivers: researchSchema,
   },
   design: {
     role: 'architect', tools: 'read', artifact: 'opciones de arquitectura', usedBy: ['persona', 'planner'],

@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { git } from '../../src/adapters/git.ts';
-import { asking, config, delivery, design, newFactory, options, RIGHT, specDraft, ticketDraft, untilBuilt, write } from '../support.ts';
+import { asking, config, delivery, design, newFactory, research, RIGHT, specDraft, ticketDraft, untilBuilt, write } from '../support.ts';
 
 const kinds = (items: readonly { action: { kind: string } }[]) => items.map(({ action }) => action.kind);
 
 test('una pregunta de negocio va al investigador, con sus fuentes comprobadas, y tú eliges', async () => {
   const factory = await newFactory({
     spec: asking('business'),
-    research: () => options('https://ejemplo.test/roto'),
+    research: () => research('https://ejemplo.test/cerrado'),
   });
   await factory.request();
   assert.deepEqual(kinds((await factory.advance()).person), ['choose']);
   const [entry] = (await factory.deps.store.state(config)).decisions;
-  assert.deepEqual(entry?.decision.brokenSources, ['https://ejemplo.test/roto']);
+  assert.deepEqual(entry?.decision.unproven.map(({ proof }) => proof), ['closed', 'closed']);
   await factory.answer('choose', { accept: true, choice: 'Opción A' });
   await factory.advance();
   await factory.answer('approve-spec');
@@ -22,9 +22,9 @@ test('una pregunta de negocio va al investigador, con sus fuentes comprobadas, y
 });
 
 test('el investigador debe dar direcciones y el arquitecto archivos que existan', async () => {
-  const web = await newFactory({ spec: asking('technical'), research: () => options('lo recuerdo') });
+  const web = await newFactory({ spec: asking('technical'), research: () => ({ ...research('https://a.test/'), options: [] }) });
   await web.request();
-  await assert.rejects(web.advance(), /no es una dirección https/);
+  await assert.rejects(web.advance(), /options/);
   for (const source of ['src/inventado.js', '../fuera.js', '/etc/passwd']) {
     const code = await newFactory({ spec: asking('architecture'), design: () => design(source) });
     await code.request();

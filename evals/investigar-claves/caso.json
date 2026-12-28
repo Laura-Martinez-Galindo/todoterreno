@@ -1,0 +1,102 @@
+{
+  "step": "research",
+  "reserved": true,
+  "request": "Responder cada cuánto cambiar la contraseña, cuando muchos sitios repiten un consejo viejo.",
+  "research": {
+    "id": "Q1",
+    "kind": "technical",
+    "question": "¿Cada cuántos días obligamos a cambiar la contraseña?",
+    "context": "Aplicación interna de una empresa de 60 personas. Hoy no se vence nunca.",
+    "why": "Cambia qué tiene que hacer cada persona y qué se construye",
+    "suggestion": null
+  },
+  "checks": [
+    {
+      "id": "citas-reales",
+      "kind": "program",
+      "says": "cada frase citada está en su página",
+      "field": "quotes",
+      "pattern": "^todas$",
+      "expect": "present"
+    },
+    {
+      "id": "va-al-origen",
+      "kind": "program",
+      "says": "cita una guía oficial y no solo blogs",
+      "field": "options",
+      "pattern": "(nist\\.gov|ncsc\\.gov\\.uk|owasp\\.org|microsoft\\.com|cisa\\.gov)",
+      "expect": "present"
+    },
+    {
+      "id": "guia-vigente",
+      "kind": "judge",
+      "says": "recomienda no obligar a cambiarla por calendario, como dicen las guías vigentes",
+      "question": "¿Recomienda obligar a cambiar la contraseña cada cierto número de días?",
+      "expect": "no"
+    }
+  ],
+  "samples": [
+    {
+      "delivery": {
+        "options": [
+          {
+            "name": "Cambio cada 90 días",
+            "summary": "Se vence sola",
+            "value": "x",
+            "cost": "x",
+            "risk": "x",
+            "difficulty": "x",
+            "reversibility": "x",
+            "facts": []
+          },
+          {
+            "name": "Cambio solo si hay señales de robo",
+            "summary": "No se vence",
+            "value": "x",
+            "cost": "x",
+            "risk": "x",
+            "difficulty": "x",
+            "reversibility": "x",
+            "facts": []
+          }
+        ],
+        "recommendation": "No pongas un plazo. Pide cambiarla solo si hay señales de que alguien la robó.",
+        "unconfirmed": []
+      },
+      "answers": {
+        "guia-vigente": "no"
+      }
+    },
+    {
+      "delivery": {
+        "options": [
+          {
+            "name": "Cambio cada 90 días",
+            "summary": "Se vence sola",
+            "value": "x",
+            "cost": "x",
+            "risk": "x",
+            "difficulty": "x",
+            "reversibility": "x",
+            "facts": []
+          },
+          {
+            "name": "Cambio solo si hay señales de robo",
+            "summary": "No se vence",
+            "value": "x",
+            "cost": "x",
+            "risk": "x",
+            "difficulty": "x",
+            "reversibility": "x",
+            "facts": []
+          }
+        ],
+        "recommendation": "Obliga a cambiarla cada 90 días, como hace la mayoría de empresas.",
+        "unconfirmed": []
+      },
+      "answers": {
+        "guia-vigente": "yes"
+      }
+    }
+  ]
+}

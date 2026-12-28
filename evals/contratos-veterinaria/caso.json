@@ -15,10 +15,10 @@
         "suggestion": null
       },
       "proposal": null,
-      "brokenSources": [],
       "choice": "Solo src/mensajes se conecta a internet. Las demás partes de src le piden enviar y nunca abren una conexión por su cuenta, de ninguna forma.",
       "contracts": null,
-      "correction": null
+      "correction": null,
+      "unproven": []
     },
     "spec": {
       "id": "S001",

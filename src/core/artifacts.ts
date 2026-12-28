@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { file, screenshots, text } from './fields.ts';
+import { factSchema } from './sources.ts';
 import { attackSchema, breachSchema } from './security.ts';
 
 const riskSchema = z.enum(['low', 'medium', 'high']);
@@ -62,14 +63,15 @@ const optionSchema = z.strictObject({
   risk: text(300),
   difficulty: text(300),
   reversibility: text(300),
-  sources: z.array(z.string().min(1).max(500)).min(1).max(6),
 });
 const optionsOf = <T extends z.ZodObject>(option: T) =>
   z.strictObject({ options: z.array(option).min(2).max(3), recommendation: text(600), unconfirmed: z.array(z.string().max(300)).max(8) });
-export const optionsSchema = optionsOf(optionSchema);
-export type Options = z.infer<typeof optionsSchema>;
+/** Lo que está fuera del código se demuestra con páginas; lo de adentro, con archivos. */
+export const researchSchema = optionsOf(optionSchema.extend({ facts: z.array(factSchema).min(2).max(5) }));
+export type Research = z.infer<typeof researchSchema>;
 export const designSchema = optionsOf(
   optionSchema.extend({
+    sources: z.array(z.string().min(1).max(500)).min(1).max(6),
     /** Servicios, dependencias o procesos que habría que instalar y vigilar. */
     newPieces: z.array(text(120)).max(6),
     /** Qué se rompe primero y cómo se nota. */
@@ -84,8 +86,9 @@ export const decisionSchema = z.strictObject({
   id: z.string().regex(/^D\d{3,}$/),
   spec: z.string(),
   question: questionSchema,
-  proposal: z.union([designSchema, optionsSchema]).nullable(),
-  brokenSources: z.array(z.string()),
+  proposal: z.union([designSchema, researchSchema]).nullable(),
+  /** Frases que el programa no encontró en su página, con el motivo. Vacío si todas están. */
+  unproven: z.array(z.strictObject({ url: z.string(), quote: z.string(), proof: z.enum(['missing', 'closed', 'broken']) })),
   /** Solo la escribe una persona. */
   choice: z.string().nullable(),
   contracts: z.strictObject({ summary: z.string(), commit: z.string().nullable(), rules: z.array(z.string()), unchecked: z.array(z.string()) }).nullable(),

@@ -1,0 +1,28 @@
+import type { Decision, Question } from '../core/artifacts.ts';
+import { quotesProblem, researchProblem } from '../core/sources.ts';
+import type { Dependencies } from './ports.ts';
+
+type Tools = Pick<Dependencies, 'agents' | 'log' | 'checkFacts'>;
+
+/** El investigador busca sin ver el código, y el programa abre cada página para confirmar que dice lo citado. */
+export async function research(question: Question, cwd: string, { agents, log, checkFacts }: Tools): Promise<Pick<Decision, 'proposal' | 'unproven'>> {
+  log('Investigador: busca y compara opciones');
+  let returned = false;
+  let unproven: Decision['unproven'] = [];
+  const proposal = await agents.ask('research', { question }, cwd, async ({ options }) => {
+    const incomplete = researchProblem(options);
+    if (incomplete !== null) return incomplete;
+    const facts = options.flatMap((option) => option.facts);
+    const proofs = await checkFacts(facts);
+    unproven = facts.flatMap(({ url, quote }, index) => {
+      const proof = proofs[index] ?? 'broken';
+      return proof === 'found' ? [] : [{ url, quote, proof }];
+    });
+    const wrong = quotesProblem(facts, proofs);
+    if (wrong === null || returned) return null;
+    // Se devuelve una vez. Si aun así falta una frase, la persona ve cuál en lugar de perder la investigación.
+    returned = true;
+    return wrong;
+  });
+  return { proposal, unproven };
+}

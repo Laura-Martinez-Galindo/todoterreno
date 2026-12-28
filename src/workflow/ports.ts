@@ -3,6 +3,7 @@ import type { Config } from '../core/config.ts';
 import type { State } from '../core/detector.ts';
 import type { EvalCase, Improvement, Measured, Signal } from '../core/evals.ts';
 import type { Input, Output, StepName } from '../core/handoffs.ts';
+import type { Fact, Proof } from '../core/sources.ts';
 import type { Screens } from '../core/screens.ts';
 
 interface CommandResult {
@@ -92,6 +93,9 @@ export interface Store {
   skills(names: readonly string[]): Promise<string[]>;
 }
 
+/** Busca cada frase en la página que se cita. */
+type CheckFacts = (facts: readonly Fact[]) => Promise<Proof[]>;
+
 /** Abre las propuestas en un navegador vacío y las deja juntas en una página, o dice qué está mal. */
 export type Preview = (id: string, folder: string, files: readonly string[]) => Promise<{ readonly pages: readonly ScreenPage[] } | { readonly problem: string }>;
 export interface ScreenPage {
@@ -109,8 +113,7 @@ export interface Dependencies {
   /** Abre la aplicación de esa carpeta, o dice por qué no abrió. null si el proyecto no tiene. */
   readonly openApp: (cwd: string) => Promise<OpenApp | { readonly problem: string } | null>;
   readonly preview: Preview;
-  /** Devuelve las direcciones que no abren. */
-  readonly brokenLinks: (urls: readonly string[]) => Promise<string[]>;
+  readonly checkFacts: CheckFacts;
   readonly log: (message: string) => void;
 }
 
@@ -126,6 +129,7 @@ export interface Lab {
   inProject<T>(name: string | null, work: (cwd: string) => Promise<T>): Promise<T>;
   /** Corre un comando en una copia de `cwd` por cada versión del caso. Dice cuáles pasaron. */
   tryVersions(name: string, cwd: string, command: string): Promise<Record<string, 'pasa' | 'falla'>>;
+  readonly checkFacts: CheckFacts;
   /** Archivos del proyecto de un caso. */
   files(name: string): Promise<string[]>;
   /** Archivos que cambiaron frente al proyecto original del caso. */

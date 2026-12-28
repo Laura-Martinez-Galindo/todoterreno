@@ -6,6 +6,7 @@ import type { Output } from '../core/handoffs.ts';
 import { criteriaProblem, specProblem } from '../core/plan-check.ts';
 import { withWorkspace } from './gates.ts';
 import type { Dependencies } from './ports.ts';
+import { research } from './research.ts';
 
 export function find<T>(items: readonly T[], match: (item: T) => boolean, name: string): T {
   const item = items.find(match);
@@ -67,13 +68,13 @@ export async function integrateAnswers(state: State, specId: string, deps: Depen
 export async function findOptions(state: State, specId: string, questionId: string, deps: Dependencies): Promise<void> {
   const spec = specOf(state, specId);
   const question = find(spec.questions, ({ id }) => id === questionId, questionId);
-  const { proposal, brokenSources } = await propose(state, spec, question, deps);
+  const { proposal, unproven } = await propose(state, spec, question, deps);
   const id = await deps.store.nextId('D');
-  await deps.store.saveDecision({ id, spec: specId, question, proposal, brokenSources, choice: null, contracts: null, correction: null });
+  await deps.store.saveDecision({ id, spec: specId, question, proposal, unproven, choice: null, contracts: null, correction: null });
 }
 
-async function propose(state: State, spec: Spec, question: Question, deps: Dependencies): Promise<Pick<Decision, 'proposal' | 'brokenSources'>> {
-  if (question.kind === 'person') return { proposal: null, brokenSources: [] };
+async function propose(state: State, spec: Spec, question: Question, deps: Dependencies): Promise<Pick<Decision, 'proposal' | 'unproven'>> {
+  if (question.kind === 'person') return { proposal: null, unproven: [] };
   if (question.kind === 'architecture') {
     deps.log('Arquitecto: compara opciones');
     const input = { question, spec, charter: await deps.store.charter(), decisions: decisionsOf(state, spec.id) };
@@ -86,16 +87,9 @@ async function propose(state: State, spec: Spec, question: Question, deps: Depen
         return designProblem(options);
       });
     });
-    return { proposal, brokenSources: [] };
+    return { proposal, unproven: [] };
   }
-  deps.log('Investigador: busca y compara opciones');
-  const proposal = await withWorkspace(deps, async (workspace) =>
-    deps.agents.ask('research', { question }, await workspace.empty(), ({ options }) => {
-      const invalid = options.flatMap(({ sources }) => sources).find((source) => !source.startsWith('https://'));
-      return invalid === undefined ? null : `La fuente ${invalid} no es una dirección https`;
-    }),
-  );
-  return { proposal, brokenSources: await deps.brokenLinks([...new Set(proposal.options.flatMap(({ sources }) => sources))]) };
+  return withWorkspace(deps, async (workspace) => research(question, await workspace.empty(), deps));
 }
 
 export async function createTickets(state: State, specId: string, requirements: readonly string[], deps: Dependencies): Promise<void> {

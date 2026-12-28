@@ -8,6 +8,7 @@ import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Lab } from '../workflow/ports.ts';
 import { freePort, openApp } from './app.ts';
 import { claudeAgents } from './claude.ts';
+import { checkFacts } from './links.ts';
 import { readJson, writeJson } from './store.ts';
 import { names, trials } from './trials.ts';
 
@@ -46,6 +47,7 @@ export function fileLab(engine: string, config: Config, log: (message: string) =
       }
     },
     ...trials(cases, config),
+    checkFacts,
     skills: (names) => Promise.all(names.map(async (name) => withoutSources(await readFile(join(engine, 'skills', `${name}.md`), 'utf8')))),
     async addCase({ name, ...item }, files) {
       const root = join(cases, name);

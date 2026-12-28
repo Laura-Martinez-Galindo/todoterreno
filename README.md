@@ -13,7 +13,7 @@ npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
-npm run factory -- mejorar qa       # mide a un agente (planificador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
+npm run factory -- mejorar qa       # mide a un agente (planificador, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
 npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
 
@@ -47,7 +47,7 @@ Cuando QA o una persona encuentra algo que los controles no vieron, el autor de 
 
 ## Cómo mejoran los agentes
 
-`mejorar <agente>` hace esto con el planificador, el arquitecto, QA, el autor de pruebas, el constructor y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:
+`mejorar <agente>` hace esto con el planificador, el investigador, el arquitecto, QA, el autor de pruebas, el constructor y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:
 
 1. Si corregiste una especificación, el evaluador inventa un caso con el mismo error y datos falsos. El caso queda solo si el agente vuelve a fallar.
 2. El evaluador responde entregas cuya respuesta ya se conoce. Si se equivoca, no se mide nada.
@@ -64,6 +64,13 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 3. Apruebas el resultado y lo divide en tickets.
 
 `src/core/plan-check.ts` devuelve la entrega si usa palabras que no se pueden medir, si no dice qué pasa cuando algo falla o si cita un archivo que no existe. Las skills de cada paso están en `src/core/skills.ts`; las de los demás agentes siguen en su versión anterior.
+
+## Cómo investiga
+
+1. El investigador tiene internet y no ve el código. Cada dato lleva la dirección, la fecha y la frase exacta de la página.
+2. El programa abre cada página y busca esa frase. Si no está, se la devuelve una vez.
+3. Cada opción debe traer algo en contra, y no todo puede salir del mismo sitio.
+4. Tú ves los datos y cuáles no se pudieron comprobar, por ejemplo porque el sitio pide sesión.
 
 ## Cómo decide la arquitectura
 
