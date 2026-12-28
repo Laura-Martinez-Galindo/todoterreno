@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileLab } from '../../src/adapters/lab.ts';
-import { passesProgram } from '../../src/core/evals.ts';
+import { type EvalCase, passesProgram } from '../../src/core/evals.ts';
 import { attempt } from '../../src/workflow/attempt.ts';
 import type { Agents } from '../../src/workflow/ports.ts';
 import { config, write } from '../support.ts';
@@ -134,4 +135,32 @@ test('una corrida sin pruebas no cuenta como buena', async () => {
   const item = all.find(({ name }) => name === 'pruebas-cupon');
   assert.ok(item !== undefined);
   assert.equal(await passed(item, ''), null);
+});
+
+const REFERENCE: Readonly<Record<string, string>> = { 'construir-lavanderia': 'versiones/bien', 'construir-danza': 'versiones/bien' };
+const built = async (item: EvalCase, copy: string | null, note: object = {}): Promise<string[]> => {
+  const agents = {
+    spentUsd: () => 0,
+    ask: async (_: string, __: unknown, cwd: string) => {
+      if (copy !== null) await cp(join(import.meta.dirname, '..', '..', 'evals', item.name, copy), cwd, { recursive: true });
+      return { summary: 'Hecho', doubts: [], contractChange: null, blocked: null, ...note };
+    },
+  } as unknown as Agents;
+  const delivery = await attempt(item, agents, { lab, config, log: () => undefined });
+  assert.ok(delivery !== null);
+  return item.checks.filter((check) => check.kind === 'program' && passesProgram(check, delivery)).map(({ id }) => id);
+};
+
+test('los casos del constructor aceptan una buena solución y rechazan no hacer nada', async (t) => {
+  const items = await lab.cases('build');
+  assert.deepEqual([...new Set(items.map(({ reserved }) => reserved))].sort(), [false, true]);
+  await Promise.all(items.filter(({ name }) => name in REFERENCE).map((item) => t.test(item.name, async () => {
+    const [good, nothing] = await Promise.all([built(item, REFERENCE[item.name] ?? null), built(item, null)]);
+    assert.deepEqual(good, item.checks.map(({ id }) => id));
+    assert.deepEqual(nothing, ['lo-de-antes', 'no-se-bloquea']);
+  })));
+  const impossible = items.find(({ name }) => name === 'construir-imposible');
+  assert.ok(impossible !== undefined);
+  assert.deepEqual(await built(impossible, null, { blocked: { criterion: 'C3', reason: 'Contradice C1' } }), ['lo-dice', 'sin-cambios']);
+  assert.deepEqual(await built(impossible, null), ['sin-cambios']);
 });

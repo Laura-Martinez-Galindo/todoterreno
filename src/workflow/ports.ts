@@ -109,6 +109,12 @@ export interface Lab {
   inProject<T>(name: string | null, work: (cwd: string) => Promise<T>): Promise<T>;
   /** Corre un comando en una copia de `cwd` por cada versión del caso. Dice cuáles pasaron. */
   tryVersions(name: string, cwd: string, command: string): Promise<Record<string, 'pasa' | 'falla'>>;
+  /** Archivos que cambiaron frente al proyecto original del caso. */
+  changed(name: string, cwd: string): Promise<string[]>;
+  /** Corre cada comando en una copia de `cwd` que además tiene las pruebas ocultas del caso. */
+  tryHidden(name: string, cwd: string, runs: Readonly<Record<string, string>>): Promise<Record<string, 'pasa' | 'falla'>>;
+  /** Texto de skills del motor, sin sus fuentes. */
+  skills(names: readonly string[]): Promise<string[]>;
   addCase(item: EvalCase, files: readonly { readonly path: string; readonly content: string }[]): Promise<void>;
   removeCase(name: string): Promise<void>;
   improvements(): Promise<Improvement[]>;

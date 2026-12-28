@@ -45,7 +45,7 @@ test('avisa dependencias nuevas y pruebas quitadas', () => {
   assert.match(notices(deleted)[0] ?? '', /quita 2 prueba/);
 });
 
-const summary = { summary: 'Hecho', doubts: [], contractChange: null };
+const summary = { summary: 'Hecho', doubts: [], contractChange: null, blocked: null };
 
 test('una clave no llega a QA: vuelve al constructor', async () => {
   const factory = await newFactory({

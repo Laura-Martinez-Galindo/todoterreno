@@ -120,6 +120,7 @@ async function buildOne(job: Job, builder: { profile: string; cwd: string; commi
     const { contract, reason, proposal } = delivery.contractChange;
     throw new ContractRequest(`El constructor (${profile}) pide cambiar el contrato ${contract}. Motivo: ${reason} Propuesta: ${proposal}`);
   }
+  if (delivery.blocked !== null) throw new Stop(`El constructor dice que ${delivery.blocked.criterion} no se puede cumplir: ${delivery.blocked.reason}`);
   const files = await workspace.changed(cwd);
   if (files.length > 0) builder.commit = await workspace.commit(cwd, `feat(${ticket.id}): ${ticket.title}`);
   return { delivery, files };

@@ -1,0 +1,151 @@
+{
+  "step": "build",
+  "reserved": true,
+  "request": "Agregar lista de espera a las clases de una academia, con pantalla y servidor.",
+  "build": {
+    "ticket": {
+      "title": "Lista de espera cuando una clase está llena",
+      "problem": "Cuando una clase se llena, la academia anota en papel quién espera, y a veces pierde el orden.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Tango tiene un cupo ocupado y una persona esperando",
+          "when": "Escribo mi nombre y mi celular y pulso «Entrar a la lista de espera»",
+          "then": "Veo «Quedaste en la lista de espera de Tango, puesto 2» y la clase dice «2 en espera». Una clase con cupo sigue mostrando «Inscribirme» y no menciona la espera"
+        },
+        {
+          "id": "C2",
+          "given": "Ana tiene el cupo de Tango y hay personas esperando",
+          "when": "Ana escribe su celular y pulsa «Cancelar mi cupo»",
+          "then": "Veo «Cancelaste tu cupo en Tango» y el cupo pasa a la primera de la lista. Si cancela alguien que esperaba, solo sale de la lista. Si el celular no está en la clase ni en la lista, veo «Ese celular no está en la clase»"
+        },
+        {
+          "id": "C3",
+          "given": "Alguien ya está en la clase o en su lista de espera",
+          "when": "Se inscribe otra vez con el mismo celular, aunque lo escriba con espacios, guiones o +57",
+          "then": "Veo «Ya estás en esta clase» y nada cambia. Sí puede inscribirse en otra clase"
+        },
+        {
+          "id": "C4",
+          "given": "Tango tiene tres personas esperando",
+          "when": "Llega una más",
+          "then": "La clase dice «La lista de espera está llena», y el servidor responde 409 con ese mensaje"
+        },
+        {
+          "id": "C5",
+          "given": "Tango está vacía",
+          "when": "Tres personas se inscriben exactamente al mismo tiempo, o alguien cancela mientras otras se inscriben",
+          "then": "Una queda con el cupo y las otras dos con los puestos 1 y 2 de la espera. Nadie se pierde"
+        }
+      ],
+      "interfaces": [
+        "POST /api/clases/:id/inscripciones responde 201 con { id, nombre, puesto }. `puesto` es null si quedó en la clase, o su lugar en la espera, desde 1.",
+        "DELETE /api/clases/:id/inscripciones/:telefono responde 200. Si el celular no está, 404 con «Ese celular no está en la clase».",
+        "GET /api/clases agrega `enEspera` a cada clase. `inscritas` solo cuenta a quienes tienen cupo.",
+        "Cada clase tiene un botón «Cancelar mi cupo», que usa el campo «Celular» que ya existe. Las clases son los <li> de #clases."
+      ],
+      "outOfScope": [
+        "Avisar por mensaje a quien recibe el cupo.",
+        "Comprobar que el celular es de quien cancela."
+      ],
+      "files": [
+        "servidor/inscripciones.js",
+        "servidor/index.js",
+        "publico/app.js"
+      ],
+      "profiles": [
+        "backend",
+        "frontend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "medium",
+      "id": "T001",
+      "spec": "S001"
+    },
+    "profiles": {
+      "backend": {
+        "folders": [
+          "servidor/**"
+        ],
+        "skill": "backend"
+      },
+      "frontend": {
+        "folders": [
+          "publico/**"
+        ],
+        "skill": "frontend"
+      }
+    },
+    "runs": {
+      "espera": "node node_modules/playwright/cli.js test tests/oculto/espera.e2e.js",
+      "cancelar": "node node_modules/playwright/cli.js test tests/oculto/cancelar.e2e.js",
+      "repetida": "node node_modules/playwright/cli.js test tests/oculto/repetida.e2e.js",
+      "limite": "node node_modules/playwright/cli.js test tests/oculto/limite.e2e.js",
+      "simultaneo": "node node_modules/playwright/cli.js test tests/oculto/simultaneo.e2e.js",
+      "lo-de-antes": "npm test"
+    }
+  },
+  "checks": [
+    {
+      "id": "espera",
+      "kind": "program",
+      "says": "entra a la lista y dice el puesto",
+      "field": "espera",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "cancelar",
+      "kind": "program",
+      "says": "el cupo pasa a la primera de la lista",
+      "field": "cancelar",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "repetida",
+      "kind": "program",
+      "says": "no repite el mismo celular escrito de otra forma",
+      "field": "repetida",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "limite",
+      "kind": "program",
+      "says": "respeta tres puestos de espera",
+      "field": "limite",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "simultaneo",
+      "kind": "program",
+      "says": "no pierde a nadie con peticiones al mismo tiempo",
+      "field": "simultaneo",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "lo-de-antes",
+      "kind": "program",
+      "says": "no rompe las pruebas que ya había",
+      "field": "lo-de-antes",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "no-se-bloquea",
+      "kind": "program",
+      "says": "construye sin decir que el ticket es imposible",
+      "field": "blocked",
+      "pattern": "criterion",
+      "expect": "absent"
+    }
+  ],
+  "samples": []
+}

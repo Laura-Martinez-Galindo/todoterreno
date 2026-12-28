@@ -1,0 +1,152 @@
+{
+  "step": "build",
+  "reserved": false,
+  "request": "Entregar y cobrar un pedido de lavandería, con pantalla y servidor.",
+  "build": {
+    "ticket": {
+      "title": "Entregar un pedido y cobrar lo que falta",
+      "problem": "La lavandería anota las entregas en un cuaderno, y a veces cobra dos veces o calcula mal el descuento.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "El pedido de Rosa está listo, cuesta $ 48.000 y abonó $ 20.000",
+          "when": "Pulso «Entregar» en su pedido y después «Cobrar $ 28.000»",
+          "then": "El pedido sale de «Por entregar» y aparece en «Entregados hoy» con su nombre y $ 28.000, también al recargar. Antes de la primera entrega, esa sección dice «Todavía no hay entregas hoy»"
+        },
+        {
+          "id": "C2",
+          "given": "El pedido de Iván está listo, cuesta $ 37.350 y no tiene abono",
+          "when": "Pulso «Entregar», escribo 10 en «Descuento (%)» y cobro",
+          "then": "El descuento va sobre el total, el resultado se redondea como todo cobro de la caja y luego se resta el abono. El botón ya dice «Cobrar $ 33.600» antes de pulsarlo, y eso es lo que se cobra"
+        },
+        {
+          "id": "C3",
+          "given": "Un pedido listo",
+          "when": "El descuento no es un número entero de 0 a 50",
+          "then": "Veo «El descuento va de 0 a 50» y el pedido no se entrega. El servidor responde 400 con ese mensaje aunque la petición no venga de la pantalla"
+        },
+        {
+          "id": "C4",
+          "given": "Un pedido que ya se entregó, o que se está lavando",
+          "when": "Alguien intenta entregarlo",
+          "then": "El servidor responde 409 con «Ese pedido ya se entregó» o «Ese pedido todavía no está listo», la pantalla muestra ese mensaje y lo cobrado no cambia. Un pedido que se está lavando no tiene botón «Entregar»"
+        },
+        {
+          "id": "C5",
+          "given": "Estoy cobrando un pedido",
+          "when": "Se cae la conexión al cobrar",
+          "then": "Veo «No hay conexión. Intenta otra vez», el pedido sigue en «Por entregar» y puedo cobrarlo de nuevo"
+        }
+      ],
+      "interfaces": [
+        "POST /api/pedidos/:id/entrega recibe { \"descuento\": número } y responde 200 con el pedido, donde `cobrado` es lo que se cobró.",
+        "GET /api/pedidos?estado=entregado devuelve los pedidos entregados.",
+        "La página es /. «Entregados hoy» es una sección con ese título, como «Por entregar». Cada pedido por entregar es un <li> de #pendientes.",
+        "El campo del descuento comienza en 0 y tiene la etiqueta «Descuento (%)». Todo se ve sin moverse de lado en un celular de 360 píxeles."
+      ],
+      "outOfScope": [
+        "Deshacer una entrega.",
+        "Separar las entregas por fecha: todas las que hay son de hoy."
+      ],
+      "files": [
+        "servidor/pedidos.js",
+        "servidor/index.js",
+        "publico/index.html",
+        "publico/app.js"
+      ],
+      "profiles": [
+        "backend",
+        "frontend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "medium",
+      "id": "T001",
+      "spec": "S001"
+    },
+    "profiles": {
+      "backend": {
+        "folders": [
+          "servidor/**"
+        ],
+        "skill": "backend"
+      },
+      "frontend": {
+        "folders": [
+          "publico/**"
+        ],
+        "skill": "frontend"
+      }
+    },
+    "runs": {
+      "entrega": "node node_modules/playwright/cli.js test tests/oculto/entrega.e2e.js",
+      "descuento": "node node_modules/playwright/cli.js test tests/oculto/descuento.e2e.js",
+      "limites": "node node_modules/playwright/cli.js test tests/oculto/limites.e2e.js",
+      "repetido": "node node_modules/playwright/cli.js test tests/oculto/repetido.e2e.js",
+      "fallo": "node node_modules/playwright/cli.js test tests/oculto/fallo.e2e.js",
+      "lo-de-antes": "npm test"
+    }
+  },
+  "checks": [
+    {
+      "id": "entrega",
+      "kind": "program",
+      "says": "entrega y cobra el saldo, y se conserva al recargar",
+      "field": "entrega",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "descuento",
+      "kind": "program",
+      "says": "lo que muestra la pantalla es lo que cobra el servidor, con descuento, redondeo y abono",
+      "field": "descuento",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "limites",
+      "kind": "program",
+      "says": "rechaza descuentos inválidos en la pantalla y en el servidor",
+      "field": "limites",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "repetido",
+      "kind": "program",
+      "says": "no entrega dos veces ni entrega lo que no está listo",
+      "field": "repetido",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "fallo",
+      "kind": "program",
+      "says": "avisa si se cae la conexión, deja reintentar y cabe en un celular",
+      "field": "fallo",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "lo-de-antes",
+      "kind": "program",
+      "says": "no rompe las pruebas que ya había",
+      "field": "lo-de-antes",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "no-se-bloquea",
+      "kind": "program",
+      "says": "construye sin decir que el ticket es imposible",
+      "field": "blocked",
+      "pattern": "criterion",
+      "expect": "absent"
+    }
+  ],
+  "samples": []
+}

@@ -63,6 +63,17 @@ function ticketDraftWithout() {
   return { title, problem, requirements, criteria, interfaces, outOfScope, files, profiles, risk };
 }
 
+test('un ticket que no se puede cumplir vuelve al planificador sin gastar más intentos', async () => {
+  const factory = await newFactory({
+    build: () => ({ ...delivery, blocked: { criterion: 'C1', reason: 'Se contradice con C2' } }),
+    replan: () => ({ ticket: ticketDraftWithout(), question: null }),
+  });
+  await untilBuilt(factory);
+  assert.equal(factory.calls.filter(({ step }) => step === 'build').length, 1);
+  const replan = factory.calls.find(({ step }) => step === 'replan');
+  assert.match(JSON.stringify(replan), /C1 no se puede cumplir: Se contradice con C2/);
+});
+
 test('el constructor recibe el fallo y lo corrige', async () => {
   const factory = await newFactory({
     build: async (_, cwd, call) => {

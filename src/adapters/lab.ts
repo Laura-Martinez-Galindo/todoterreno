@@ -1,38 +1,21 @@
-import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { appSchema, type Config } from '../core/config.ts';
 import { caseSchema, improvementSchema } from '../core/evals.ts';
 import { STEPS } from '../core/handoffs.ts';
-import { instructionFiles } from '../core/skills.ts';
+import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Lab } from '../workflow/ports.ts';
 import { freePort, openApp } from './app.ts';
 import { claudeAgents } from './claude.ts';
-import { shellCommands } from './commands.ts';
 import { readJson, writeJson } from './store.ts';
-
-const ENGINE_MODULES = join(import.meta.dirname, '..', '..', 'node_modules');
-
-/** Trabaja en una copia de `cwd` con los archivos de `overlay` encima. */
-async function inCopy<T>(cwd: string, overlay: string | null, work: (copy: string) => Promise<T>): Promise<T> {
-  const copy = await mkdtemp(join(tmpdir(), 'factory-version-'));
-  try {
-    await cp(cwd, copy, { recursive: true });
-    if (overlay !== null) await cp(overlay, copy, { recursive: true });
-    // Las pruebas de pantalla usan el Playwright de la fábrica: así un caso no instala nada.
-    await symlink(ENGINE_MODULES, join(copy, 'node_modules'), 'junction');
-    return await work(copy);
-  } finally {
-    await rm(copy, { recursive: true, force: true, maxRetries: 5 });
-  }
-}
+import { names, trials } from './trials.ts';
 
 /** Los casos y las instrucciones viven en la carpeta de la fábrica, así una mejora sirve en todos los proyectos. */
 export function fileLab(engine: string, config: Config, log: (message: string) => void): Lab {
   const meter = { usd: 0 };
   const cases = join(engine, 'evals');
   const improvements = join(engine, 'improvements');
-  const names = async (folder: string): Promise<string[]> => ((await access(folder).then(() => true, () => false)) ? (await readdir(folder)).sort() : []);
   const required = async <T>(value: Promise<T | null>, path: string): Promise<T> => {
     const found = await value;
     if (found === null) throw new Error(`Falta ${path}`);
@@ -62,12 +45,8 @@ export function fileLab(engine: string, config: Config, log: (message: string) =
         await rm(cwd, { recursive: true, force: true, maxRetries: 5 });
       }
     },
-    tryVersions: async (name, cwd, command) => {
-      const folder = join(cases, name, 'versiones');
-      const versions = ['antes', ...(await names(folder))];
-      const commands = shellCommands(config.limits.minutes);
-      return Object.fromEntries(await Promise.all(versions.map(async (version) => [version, await inCopy(cwd, version === 'antes' ? null : join(folder, version), async (copy) => ((await commands.run(command, copy)).ok ? 'pasa' : 'falla'))] as const)));
-    },
+    ...trials(cases, config),
+    skills: (names) => Promise.all(names.map(async (name) => withoutSources(await readFile(join(engine, 'skills', `${name}.md`), 'utf8')))),
     async addCase({ name, ...item }, files) {
       const root = join(cases, name);
       if (await access(root).then(() => true, () => false)) throw new Error(`Ya existe un caso llamado ${name}`);

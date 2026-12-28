@@ -131,6 +131,8 @@ export const deliverySchema = z.strictObject({
   doubts: z.array(z.string().max(300)).max(5),
   /** El constructor no edita contratos: los pide y la persona decide. */
   contractChange: z.strictObject({ contract: text(300), reason: text(600), proposal: text(600) }).nullable(),
+  /** La salida honesta cuando el ticket no se puede cumplir. Sin ella, un agente tiende a disimularlo. */
+  blocked: z.strictObject({ criterion: z.string().regex(/^C\d+$/), reason: text(600) }).nullable(),
 });
 export type Delivery = z.infer<typeof deliverySchema>;
 

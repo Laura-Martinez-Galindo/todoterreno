@@ -98,7 +98,7 @@ export const options = (source: string): Options => {
   const option = { summary: 'Un camino', value: 'Alto', cost: 'Bajo', risk: 'Bajo', difficulty: 'Baja', reversibility: 'Fácil', sources: [source] };
   return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], recommendation: 'Opción A', unconfirmed: [] };
 };
-export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null };
+export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null, blocked: null };
 export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5', method: 'code', screenshots: [] }], findings: [] };
 
 /** Un intento por categoría. `broke` reemplaza el de esa categoría. */

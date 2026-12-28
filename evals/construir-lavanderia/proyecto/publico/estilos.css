@@ -1,0 +1,6 @@
+:root { --tinta: #1d2b36; --fondo: #f6f8f9; --linea: #c9d3d9; --accion: #0b6e6e; }
+body { max-width: 640px; margin: 0 auto; padding: 16px; color: var(--tinta); background: var(--fondo); font: 16px/1.5 system-ui, sans-serif; }
+ul { padding: 0; list-style: none; }
+.pedido { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--linea); }
+.pedido strong { flex: 1 1 100%; }
+button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; color: #fff; background: var(--accion); font: inherit; }
