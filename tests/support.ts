@@ -1,6 +1,7 @@
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { after } from 'node:test';
 import { shellCommands } from '../src/adapters/commands.ts';
 import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
 import { fileStore } from '../src/adapters/store.ts';
@@ -39,8 +40,12 @@ export async function write(root: string, files: Files): Promise<void> {
   }
 }
 
+const repos: string[] = [];
+after(() => Promise.all(repos.map((repo) => rm(repo, { recursive: true, force: true, maxRetries: 5 }))));
+
 export async function newRepo(files: Files = {}): Promise<string> {
   const repo = await mkdtemp(join(tmpdir(), 'factory-test-'));
+  repos.push(repo);
   await git(repo, 'init', '-q', '-b', 'main');
   await git(repo, 'config', 'user.email', 'test@example.test');
   await git(repo, 'config', 'user.name', 'Test');

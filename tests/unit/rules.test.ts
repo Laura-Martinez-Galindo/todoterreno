@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { claudeArguments, loadInstructions } from '../../src/adapters/claude.ts';
+import { versionProblem } from '../../src/adapters/doctor.ts';
 import { isPublic } from '../../src/adapters/links.ts';
 import { fileStore } from '../../src/adapters/store.ts';
 import type { Run } from '../../src/core/artifacts.ts';
@@ -108,4 +109,12 @@ test('la configuración de este repositorio es válida y sus skills existen', as
   assert.ok(own !== null);
   const names = [...Object.values(own.profiles), ...Object.values(config.profiles)].flatMap(({ skills }) => skills);
   for (const name of names) await access(join(root, 'skills', `${name.replace('factory:', '')}.md`));
+});
+
+test('una versión de Claude Code sin aislamiento completo no sirve', () => {
+  assert.match(versionProblem('2.1.240 (Claude Code)') ?? '', /2\.1\.240/);
+  assert.match(versionProblem('2.1.99 (Claude Code)') ?? '', /2\.1\.99/);
+  assert.notEqual(versionProblem('otra cosa'), null);
+  assert.equal(versionProblem('2.1.316 (Claude Code)'), null);
+  assert.equal(versionProblem('2.2.0 (Claude Code)'), null);
 });

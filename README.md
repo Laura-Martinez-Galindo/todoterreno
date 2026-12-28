@@ -4,7 +4,7 @@ El código controla el flujo. Los agentes proponen y construyen dentro de sus l�
 
 ## Uso
 
-Necesitas Node 22.18 o superior, Git y [Claude Code](https://code.claude.com/docs) con la sesión iniciada. En la carpeta del proyecto debe existir un `factory.config.json` guardado en Git.
+Necesitas Node 22.18 o superior, Git y [Claude Code](https://code.claude.com/docs) 2.1.316 o superior con la sesión iniciada. En la carpeta del proyecto debe existir un `factory.config.json` guardado en Git.
 
 ```bash
 npm ci

@@ -11,10 +11,23 @@ import { readJson, writeJson } from './store.ts';
 const passSchema = z.strictObject({ claude: z.string() });
 const passPath = (repo: string) => join(repo, '.factory', 'doctor.json');
 
+/** `--restricted` llegó en la 2.1.248; hasta la 2.1.316 se corrigieron formas de salir de la carpeta. */
+const MIN_CLAUDE = '2.1.316';
+
+export function versionProblem(output: string): string | null {
+  const version = /\d+\.\d+\.\d+/.exec(output)?.[0];
+  if (version === undefined) return `No se reconoce la versión de Claude Code: ${output}`;
+  if (version.localeCompare(MIN_CLAUDE, 'en', { numeric: true }) >= 0) return null;
+  return `Tienes Claude Code ${version} y la fábrica necesita ${MIN_CLAUDE} o superior. Actualízalo y vuelve a intentarlo.`;
+}
+
 async function claudeVersion(config: Config): Promise<string> {
   const result = await execute(config.claude, ['--version'], { cwd: tmpdir() }).catch(() => null);
   if (result?.code !== 0) throw new Error('No se encontró Claude Code en este computador.');
-  return result.stdout.trim();
+  const version = result.stdout.trim();
+  const problem = versionProblem(version);
+  if (problem !== null) throw new Error(problem);
+  return version;
 }
 
 /** Los agentes no arrancan hasta comprobar, con esta versión de Claude Code, que no salen de su carpeta. */
