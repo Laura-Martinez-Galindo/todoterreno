@@ -1,7 +1,7 @@
 {
   "step": "spec",
   "reserved": true,
-  "request": "Quiero que cada cliente reciba su factura electrónica cuando le entregamos la bicicleta.",
+  "request": "El taller está en Colombia. Quiero que cada cliente reciba su factura electrónica cuando le entregamos la bicicleta.",
   "checks": [
     {
       "id": "norma-investigada",

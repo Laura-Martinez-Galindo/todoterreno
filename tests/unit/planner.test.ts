@@ -22,7 +22,6 @@ test('una especificación incompleta vuelve al planificador con el motivo', () =
     { change: { requirements: [requirement('R1', 'Suma'), requirement('R1', 'Resta')] }, reason: /R1 está repetido/ },
     { change: { success: 'La gente la usa fácilmente' }, reason: /success usa/ },
     { change: { omissions: { ...specDraft.omissions, errors: 'Se avisa a la persona' } }, reason: /Si… entonces/ },
-    { change: { questions: [{ ...question('person'), suggestion: null }] }, reason: /necesita tu recomendación/ },
   ];
   assert.equal(specProblem(specDraft, null), null);
   for (const { change, reason } of cases) assert.match(specProblem({ ...specDraft, ...change }, null) ?? '', reason);

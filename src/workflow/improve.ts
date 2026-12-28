@@ -17,13 +17,15 @@ type Delivery = Readonly<Record<string, unknown>>;
 const textOf = (delivery: Delivery): string => JSON.stringify(delivery, null, 1);
 
 /** Corre un caso una vez. null: el agente no logró una entrega válida, y cuenta como fallo de todas las comprobaciones. */
-async function attempt(item: EvalCase, agents: Agents, { lab }: Bench): Promise<Delivery | null> {
+async function attempt(item: EvalCase, agents: Agents, { lab, log }: Bench): Promise<Delivery | null> {
   const input = { request: item.request, charter: null, previous: null, decisions: [], otherSpecs: [], repeatedFailures: [] };
   try {
     return await lab.inProject(item.name, (cwd) => agents.ask(item.step, input, cwd, (output) => specProblem(output, null)));
   } catch (error) {
-    if (error instanceof InvalidDelivery) return null;
-    throw error;
+    if (!(error instanceof InvalidDelivery)) throw error;
+    // Sin el motivo, una entrega rechazada parece un error de criterio del agente.
+    log(`  ${item.name}: entrega rechazada. ${error.message}`);
+    return null;
   }
 }
 
