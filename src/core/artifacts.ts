@@ -119,6 +119,11 @@ export const revisionSchema = z.strictObject({
 });
 
 export const noteSchema = z.strictObject({ summary: text(1000) });
+export const testsSchema = z.strictObject({
+  summary: text(1000),
+  /** Criterios que ya se cumplen antes del cambio y solo hay que proteger. */
+  already: z.array(z.string().regex(/^C\d+$/)),
+});
 export const deliverySchema = z.strictObject({
   summary: text(1000),
   doubts: z.array(z.string().max(300)).max(5),
@@ -164,6 +169,8 @@ export const runSchema = z.strictObject({
   failures: z.array(failureSchema),
   deliveries: z.array(deliverySchema),
   reports: z.array(reportSchema),
+  /** Líneas del cambio que se rompieron a propósito sin que ninguna prueba lo notara. */
+  unnoticed: z.array(z.string()).default([]),
 });
 export type Run = z.infer<typeof runSchema>;
 

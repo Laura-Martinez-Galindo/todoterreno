@@ -1,6 +1,7 @@
 import { type EvalCase, REPEATS, type Signal } from '../core/evals.ts';
 import type { Input } from '../core/handoffs.ts';
-import { type Bench, calibrationProblem, measure } from './improve.ts';
+import type { Bench } from './attempt.ts';
+import { calibrationProblem, measure } from './improve.ts';
 
 const ATTEMPTS = 2;
 
@@ -18,7 +19,7 @@ export async function reproduce(signal: Signal, bench: Bench): Promise<string> {
     const { check, name } = draft;
     const opposite = check.expect === 'yes' ? 'no' : 'yes';
     const item: EvalCase = {
-      name, step: signal.step, reserved: false, request: draft.request, work: null, checks: [check],
+      name, step: signal.step, reserved: false, request: draft.request, work: null, trial: null, checks: [check],
       samples: [{ delivery: { text: draft.wrong }, answers: { [check.id]: opposite } }, { delivery: { text: draft.right }, answers: { [check.id]: check.expect } }],
     };
     await lab.addCase(item, draft.files);

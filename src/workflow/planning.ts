@@ -111,7 +111,7 @@ export async function writeContracts(state: State, decisionId: string, deps: Dep
       const { summary } = await deps.agents.ask('contracts', { decision, spec, failure }, cwd);
       const files = await requireAllowed(workspace, cwd, deps.config.contracts, 'El arquitecto');
       if (files.length > 0) commit = await workspace.commit(cwd, `feat(${decisionId}): contratos y reglas`);
-      const found = commit === null ? null : await runGates(cwd, 'low', deps);
+      const found = commit === null ? null : await runGates(cwd, deps, { acceptance: false });
       if (found === null) return { summary, commit };
       failure = failureText({ ...found, commit: '' });
     }

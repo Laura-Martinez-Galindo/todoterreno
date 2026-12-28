@@ -1,6 +1,5 @@
 import type { Lesson } from '../core/artifacts.ts';
 import type { PersonAction, State } from '../core/detector.ts';
-import { realRisk } from '../core/policy.ts';
 import { runGates, withWorkspace } from './gates.ts';
 import { createSpec, find, specOf } from './planning.ts';
 import type { Dependencies } from './ports.ts';
@@ -61,7 +60,7 @@ async function approveTicket(state: State, id: string, answer: Answer, { store, 
   const failures = run?.failures ?? [];
   await store.saveRun({
     ticket: id, base, status: 'stopped', reason: `La persona pidió corregir el ticket: ${answer.correction}`,
-    commit: null, contractRequest: null, failures, deliveries: [], reports: [],
+    commit: null, contractRequest: null, failures, deliveries: [], reports: [], unnoticed: [],
   });
 }
 
@@ -88,15 +87,14 @@ async function reviewLesson(state: State, id: string, answer: Answer, deps: Depe
 
 /** Si la rama principal avanzó desde que se probó el cambio, se prueba la unión antes de aceptarla. */
 async function integrate(commit: string, deps: Dependencies): Promise<string | null> {
-  const { repository, config } = deps;
+  const { repository } = deps;
   const head = await repository.head();
   return withWorkspace(deps, async (workspace) => {
     const cwd = await workspace.open(head);
     const merged = await workspace.combine(cwd, head, commit).catch(() => null);
     if (merged === null) return 'Choca con otro cambio que ya se integró';
     if (merged !== commit) {
-      const files = await repository.changedBetween(head, merged);
-      const failure = await runGates(cwd, realRisk({ files, risk: 'medium' }, config.risk), deps);
+      const failure = await runGates(cwd, deps);
       if (failure !== null) return `Al unirlo con lo ya integrado falla «${failure.source}»:\n${failure.detail}`;
     }
     await repository.advance(merged);

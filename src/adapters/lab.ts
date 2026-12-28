@@ -8,7 +8,20 @@ import { instructionFiles } from '../core/skills.ts';
 import type { Lab } from '../workflow/ports.ts';
 import { freePort, openApp } from './app.ts';
 import { claudeAgents } from './claude.ts';
+import { shellCommands } from './commands.ts';
 import { readJson, writeJson } from './store.ts';
+
+/** Trabaja en una copia de `cwd` con los archivos de `overlay` encima. */
+async function inCopy<T>(cwd: string, overlay: string | null, work: (copy: string) => Promise<T>): Promise<T> {
+  const copy = await mkdtemp(join(tmpdir(), 'factory-version-'));
+  try {
+    await cp(cwd, copy, { recursive: true });
+    if (overlay !== null) await cp(overlay, copy, { recursive: true });
+    return await work(copy);
+  } finally {
+    await rm(copy, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
 
 /** Los casos y las instrucciones viven en la carpeta de la fábrica, así una mejora sirve en todos los proyectos. */
 export function fileLab(engine: string, config: Config, log: (message: string) => void): Lab {
@@ -27,7 +40,7 @@ export function fileLab(engine: string, config: Config, log: (message: string) =
       return all.filter((item) => item.step === step);
     },
     async instructions(step) {
-      const files = instructionFiles(STEPS[step].role, step, { app: '', mode: 'attack' });
+      const files = instructionFiles(STEPS[step].role, step, { app: '', mode: 'attack', ticket: { profiles: ['frontend'] } });
       return new Map(await Promise.all(files.map(async (file) => [file, await readFile(join(engine, file), 'utf8')] as const)));
     },
     async openApp({ start, url }, cwd) {
@@ -44,6 +57,12 @@ export function fileLab(engine: string, config: Config, log: (message: string) =
       } finally {
         await rm(cwd, { recursive: true, force: true, maxRetries: 5 });
       }
+    },
+    tryVersions: async (name, cwd, command) => {
+      const folder = join(cases, name, 'versiones');
+      const versions = ['antes', ...(await names(folder))];
+      const commands = shellCommands(config.limits.minutes);
+      return Object.fromEntries(await Promise.all(versions.map(async (version) => [version, await inCopy(cwd, version === 'antes' ? null : join(folder, version), async (copy) => ((await commands.run(command, copy)).ok ? 'pasa' : 'falla'))] as const)));
     },
     async addCase({ name, ...item }, files) {
       const root = join(cases, name);

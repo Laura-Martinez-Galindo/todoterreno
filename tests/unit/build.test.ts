@@ -94,14 +94,14 @@ test('ningún agente sale de sus archivos', async () => {
 test('las pruebas deben cubrir cada criterio y fallar antes de construir', async () => {
   const cases = [
     { name: 'otra cosa', body: 'assert.equal(sum(2, 3), 5)', reason: /Falta la prueba del criterio T001-C1/ },
-    { name: 'T001-C1: nada', body: '', reason: /no demuestran el cambio/ },
+    { name: 'T001-C1: nada', body: '', reason: /no demuestra el cambio/ },
   ];
   for (const { name, body, reason } of cases) {
     const factory = await newFactory({
       tests: async (_, cwd) => {
         const file = body === '' ? `import test from 'node:test';\ntest('${name}', () => {});\n` : testFile(name, body);
         await write(cwd, { 'tests/acceptance/a.test.js': file });
-        return { summary: 'Pruebas listas' };
+        return { summary: 'Pruebas listas', already: [] };
       },
       replan: (input) => { throw new Error(input.reason); },
     });

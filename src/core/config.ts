@@ -21,7 +21,12 @@ export const configSchema = z.strictObject({
   charter: z.string().nullable(),
   setup: z.string().nullable(),
   gates: z.array(command).min(1),
-  acceptance: z.strictObject({ run: z.string().min(1), paths }),
+  acceptance: z.strictObject({
+    run: z.string().min(1),
+    /** Corre solo las pruebas cuyo nombre contiene `{name}`. Con null se comprueban todas juntas, que es más débil. */
+    one: z.string().includes('{name}').nullable().default(null),
+    paths,
+  }),
   /** Pruebas y reglas que nacieron de fallos anteriores. */
   lessons: z.strictObject({ run: z.string().min(1), paths }),
   /** Tipos, interfaces y reglas de dependencias. Solo el arquitecto los edita. */

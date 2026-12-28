@@ -1,43 +1,13 @@
-import type { Config } from '../core/config.ts';
 import {
   answersProblem, applyEdits, type EvalCase, failing, failsClearly, type Improvement, judged, type Measured, passesProgram, REPEATS, type Score, verdict,
 } from '../core/evals.ts';
 import { InvalidDelivery } from '../core/handoffs.ts';
-import { specProblem } from '../core/plan-check.ts';
-import type { Agents, Lab } from './ports.ts';
-import { review } from './review.ts';
+import { attempt, type Bench, type Delivery } from './attempt.ts';
+import type { Agents } from './ports.ts';
 
 const ATTEMPTS = 3;
 
-export interface Bench {
-  readonly lab: Lab;
-  readonly config: Config;
-  readonly log: (message: string) => void;
-}
-type Delivery = Readonly<Record<string, unknown>>;
 const textOf = (delivery: Delivery): string => JSON.stringify(delivery, null, 1);
-
-const plan = (request: string, cwd: string, agents: Agents): Promise<Delivery> =>
-  agents.ask('spec', { request, charter: null, previous: null, decisions: [], otherSpecs: [], repeatedFailures: [] }, cwd, (output) => specProblem(output, null));
-
-async function verify({ mode, ticket, app }: NonNullable<EvalCase['work']>, cwd: string, { agents, lab, log }: Omit<Bench, 'config'> & { agents: Agents }): Promise<Delivery> {
-  const request = { ticket, decisions: [], changes: 'Todo lo que hay en esta carpeta es nuevo.', results: [], mode };
-  const { report, failure } = await review(request, cwd, { agents, log, openApp: (folder) => lab.openApp(app, folder) });
-  if (report === null) throw new Error(failure?.detail);
-  return report;
-}
-
-/** Corre un caso una vez. null: el agente no logró una entrega válida, y cuenta como fallo de todas las comprobaciones. */
-async function attempt(item: EvalCase, agents: Agents, { lab, log }: Bench): Promise<Delivery | null> {
-  try {
-    return await lab.inProject(item.name, (cwd) => (item.work === null ? plan(item.request, cwd, agents) : verify(item.work, cwd, { agents, lab, log })));
-  } catch (error) {
-    if (!(error instanceof InvalidDelivery)) throw error;
-    // Sin el motivo, una entrega rechazada parece un error de criterio del agente.
-    log(`  ${item.name}: entrega rechazada. ${error.message}`);
-    return null;
-  }
-}
 
 /** El evaluador no sabe qué versión de las instrucciones produjo la entrega ni qué respuesta se espera. */
 async function ask(item: EvalCase, delivery: string, { lab }: Bench): Promise<ReadonlyMap<string, string>> {

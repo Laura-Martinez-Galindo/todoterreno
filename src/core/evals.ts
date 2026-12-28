@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ticketSchema } from './artifacts.ts';
 
 /** Pasos que se pueden medir con casos. Se agrega uno cuando su agente tiene casos propios. */
-const MEASURED = ['spec', 'verify'] as const;
+const MEASURED = ['spec', 'verify', 'tests'] as const;
 export type Measured = (typeof MEASURED)[number];
 
 /** Repeticiones de cada caso: una sola corrida buena puede ser suerte. */
@@ -47,6 +47,11 @@ export const caseSchema = z.strictObject({
   request: z.string().min(1),
   /** Solo para QA: el ticket que revisa y cómo abrir la aplicación del caso. El programa cambia `{port}` por un puerto libre. */
   work: z.strictObject({ mode: z.enum(['review', 'attack']).default('review'), ticket: ticketSchema, app: z.strictObject({ start: z.string(), url: z.string() }) }).nullable().default(null),
+  /**
+   * Solo para el autor de pruebas: el ticket y cómo correr lo que escriba. El programa corre sus pruebas contra cada carpeta de
+   * `versiones`, con soluciones correctas y equivocadas, y contra el proyecto sin cambios, que se llama `antes`.
+   */
+  trial: z.strictObject({ ticket: ticketSchema, run: z.string() }).nullable().default(null),
   checks: z.array(z.discriminatedUnion('kind', [programCheck, judgeCheck])).min(1).max(8),
   samples: z.array(sample).max(4),
 });

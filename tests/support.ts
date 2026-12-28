@@ -9,7 +9,7 @@ import { fileStore } from '../src/adapters/store.ts';
 import type { Options, Question, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
 import { type Config, configSchema } from '../src/core/config.ts';
 import { findMissing } from '../src/core/detector.ts';
-import { type Input, inputText, type Output, type StepName, STEPS } from '../src/core/handoffs.ts';
+import { type Input, InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../src/core/handoffs.ts';
 import { advance } from '../src/workflow/advance.ts';
 import { type Answer, decide } from '../src/workflow/decide.ts';
 import { createSpec } from '../src/workflow/planning.ts';
@@ -21,7 +21,7 @@ export const config: Config = configSchema.parse({
   charter: null,
   setup: null,
   gates: [{ name: 'sintaxis', run: 'node --check src/index.js' }],
-  acceptance: { run: 'node --test "tests/acceptance/**/*.test.js"', paths: ['tests/acceptance/**'] },
+  acceptance: { run: 'node --test "tests/acceptance/**/*.test.js"', one: 'node --test --test-name-pattern "{name}" "tests/acceptance/**/*.test.js"', paths: ['tests/acceptance/**'] },
   lessons: { run: 'node --test "tests/lessons/**/*.test.js"', paths: ['tests/lessons/**'] },
   contracts: ['src/contracts/**'],
   profiles: {
@@ -107,7 +107,7 @@ const DEFAULT: Script = {
   tickets: () => ({ tickets: [ticketDraft] }),
   tests: async ({ ticket }, cwd) => {
     await write(cwd, { [`tests/acceptance/${ticket.id}.test.js`]: testFile(`${ticket.id}-C1: suma`, 'assert.equal(sum(2, 3), 5)') });
-    return { summary: 'Pruebas listas' };
+    return { summary: 'Pruebas listas', already: [] };
   },
   build: async (_, cwd) => {
     await write(cwd, { 'src/sum.js': RIGHT });
@@ -153,7 +153,7 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
         if (handler === undefined) throw new Error(`El guion no espera el paso ${step}`);
         const output = STEPS[step].delivers.parse(await handler(input, cwd, call)) as Output<typeof step>;
         const reason = (await reject?.(output)) ?? null;
-        if (reason !== null) throw new Error(reason);
+        if (reason !== null) throw new InvalidDelivery(reason);
         return output;
       },
     },

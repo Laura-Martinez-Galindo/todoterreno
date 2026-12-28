@@ -1,4 +1,4 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { type AddressInfo, createServer } from 'node:net';
@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import type { AppConfig } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
 import type { Browser, OpenApp } from '../workflow/ports.ts';
-import { ENV, execute } from './process.ts';
+import { ENV, killTree } from './process.ts';
 import { allowOnly } from './proxy.ts';
 import { writeJson } from './store.ts';
 
@@ -51,21 +51,6 @@ export async function browserSession(browser: AppConfig['browser'], hosts: reado
 const answers = (url: string): Promise<boolean> => fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(2000) }).then(() => true, () => false);
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** `start` suele abrir otros procesos: se cierra el árbol completo. */
-async function stop(child: ChildProcess): Promise<void> {
-  if (child.pid === undefined) return;
-  const closed = child.exitCode === null && child.signalCode === null ? new Promise<void>((resolve) => child.once('close', () => { resolve(); })) : Promise.resolve();
-  if (process.platform === 'win32') await execute('taskkill', ['/pid', String(child.pid), '/T', '/F'], { cwd: tmpdir() });
-  else {
-    try {
-      process.kill(-child.pid, 'SIGKILL');
-    } catch {
-      // El grupo ya terminó.
-    }
-  }
-  await Promise.race([closed, pause(5000)]);
-}
-
 export const freePort = (): Promise<number> =>
   new Promise((resolve, reject) => {
     const server = createServer().on('error', reject);
@@ -87,7 +72,7 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string): Pr
   const deadline = Date.now() + app.waitSeconds * 1000;
   while (!(await answers(app.url))) {
     if (Date.now() > deadline || child.exitCode !== null) {
-      await stop(child);
+      await killTree(child);
       return { problem: `«${app.start}» no abrió ${app.url} en ${app.waitSeconds} segundos o se cerró antes.\n${trimOutput(log)}` };
     }
     await pause(300);
@@ -103,7 +88,7 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string): Pr
       for (const file of new Set(files)) await copyFile(join(session.output, file), join(target, file));
     },
     async close() {
-      await stop(child);
+      await killTree(child);
       await session.close();
     },
   };

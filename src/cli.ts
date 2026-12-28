@@ -16,7 +16,8 @@ import { improvementText, type Measured } from './core/evals.ts';
 import { chosenText, decisionText, missingText } from './core/present.ts';
 import { advance } from './workflow/advance.ts';
 import { type Answer, decide } from './workflow/decide.ts';
-import { type Bench, improve, settle } from './workflow/improve.ts';
+import type { Bench } from './workflow/attempt.ts';
+import { improve, settle } from './workflow/improve.ts';
 import { createSpec } from './workflow/planning.ts';
 import type { Dependencies } from './workflow/ports.ts';
 import { reproduce } from './workflow/signals.ts';
@@ -28,7 +29,7 @@ const HELP = `Uso: npm run factory -- <comando>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
   estado             Todo lo que falta, y quién debe hacerlo
-  mejorar <agente>   Mide a un agente (planificador o qa) y propone cambios a sus instrucciones
+  mejorar <agente>   Mide a un agente (planificador, qa o pruebas) y propone cambios a sus instrucciones
   mejoras            Te muestra esos cambios con sus resultados para que los aceptes o no`;
 
 const log = (message: string) => {
@@ -97,11 +98,11 @@ async function decidePending(deps: Context): Promise<void> {
 
 const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
 
-const STEP_OF: Readonly<Record<string, Measured>> = { planificador: 'spec', qa: 'verify' };
+const STEP_OF: Readonly<Record<string, Measured>> = { planificador: 'spec', qa: 'verify', pruebas: 'tests' };
 
 async function improveAgent(agent: string | undefined, deps: Context): Promise<void> {
   const step = STEP_OF[agent ?? ''];
-  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, o mejorar qa.');
+  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, mejorar qa o mejorar pruebas.');
   await requireDoctor(deps.repo, deps.config);
   const bench = benchOf(deps);
   if ((await bench.lab.improvements()).some(({ accepted }) => accepted === null)) throw new Error('Hay una mejora esperando tu decisión: npm run factory -- mejoras');

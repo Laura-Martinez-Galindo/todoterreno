@@ -94,7 +94,7 @@ function ticketText(ticket: Ticket, config: Config): string {
 }
 
 function changeText({ ticket, run }: TicketState, changed: readonly string[], config: Config): string {
-  const { deliveries, reports, failures } = required<Run>(run ?? undefined);
+  const { deliveries, reports, failures, unnoticed } = required<Run>(run ?? undefined);
   const critical = changed.filter((path) => matches(path, config.risk.high));
   const shots = reports.flatMap(({ criteria }) => criteria.flatMap(({ screenshots }) => screenshots)).length;
   const evidence = reports.flatMap(({ criteria }) => criteria.map((c) => `${c.criterion} (${c.method === 'app' ? 'usando la app' : 'leyendo el código'}): ${c.evidence}`));
@@ -104,6 +104,7 @@ function changeText({ ticket, run }: TicketState, changed: readonly string[], co
     `Dudas del constructor:\n${list(deliveries.flatMap(({ doubts }) => doubts))}`,
     `Evidencia de QA:\n${list(evidence)}`,
     ...(shots > 0 ? [`Capturas: .factory/evidence/${ticket.id}`] : []),
+    ...(unnoticed.length > 0 ? [`Líneas que ninguna prueba vigila. QA las revisó con cuidado:\n${list(unnoticed)}`] : []),
     `Fallos corregidos en el camino: ${failures.length}`,
     `Archivos:\n${list(changed)}`,
     ...(critical.length > 0 ? [`Lee con calma estos archivos, son de riesgo alto:\n${list(critical)}`] : []),

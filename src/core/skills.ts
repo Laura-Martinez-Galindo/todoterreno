@@ -1,3 +1,4 @@
+import type { Ticket } from './artifacts.ts';
 import type { StepName } from './handoffs.ts';
 
 /**
@@ -8,18 +9,23 @@ export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
   spec: ['descubrimiento', 'requisitos'],
   tickets: ['dividir-trabajo', 'requisitos'],
   replan: ['dividir-trabajo', 'requisitos'],
+  lesson: ['reglas-aprendidas', 'diseno-de-pruebas'],
 };
 
 /** Lo que decide qué skills hacen falta. Sale de la entrada del paso, no del agente. */
 interface Situation {
   readonly app?: unknown;
   readonly mode?: unknown;
+  readonly ticket?: unknown;
 }
 
-export const skillsOf = (step: StepName, { app, mode }: Situation = {}): readonly string[] =>
-  step === 'verify'
-    ? ['revision-con-evidencia', ...(typeof app === 'string' ? ['explorar-app'] : []), ...(mode === 'attack' ? ['ataque'] : [])]
-    : (STEP_SKILLS[step] ?? []);
+export function skillsOf(step: StepName, { app, mode, ticket }: Situation = {}): readonly string[] {
+  if (step === 'verify') return ['revision-con-evidencia', ...(typeof app === 'string' ? ['explorar-app'] : []), ...(mode === 'attack' ? ['ataque'] : [])];
+  if (step === 'tests') return ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : [])];
+  return STEP_SKILLS[step] ?? [];
+}
+
+const hasScreen = (ticket: unknown): boolean => (ticket as Partial<Ticket> | undefined)?.profiles?.includes('frontend') ?? false;
 
 /** Las fuentes son para quien mantiene la skill; el agente no las necesita. */
 export const withoutSources = (skill: string): string => skill.split(/^## Fuentes$/m)[0]?.trim() ?? '';

@@ -3,7 +3,7 @@ import type { Role } from './config.ts';
 import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
 import {
   decisionSchema, deliverySchema, failureSchema, lessonDraftSchema, noteSchema, optionsSchema, planSchema,
-  questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, ticketSchema,
+  questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema,
 } from './artifacts.ts';
 
 const charter = z.string().nullable();
@@ -62,7 +62,7 @@ export const STEPS = {
   tests: {
     role: 'testAuthor', tools: 'edit', artifact: 'pruebas de aceptación', usedBy: ['programa', 'qa'],
     receives: z.strictObject({ ticket: ticketSchema, decisions }),
-    delivers: noteSchema,
+    delivers: testsSchema,
   },
   build: {
     role: 'builder', tools: 'edit', artifact: 'código y nota de entrega', usedBy: ['programa', 'persona'],

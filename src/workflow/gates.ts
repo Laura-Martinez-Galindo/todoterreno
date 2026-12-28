@@ -1,4 +1,4 @@
-import type { Failure, Risk } from '../core/artifacts.ts';
+import type { Failure } from '../core/artifacts.ts';
 import { filesOutside } from '../core/policy.ts';
 import { trimOutput } from '../core/prompt.ts';
 import type { Dependencies, Workspace } from './ports.ts';
@@ -22,10 +22,10 @@ export async function setup(cwd: string, { commands, config }: Dependencies): Pr
 }
 
 /** Corre los controles en orden y se detiene en el primero que falla. */
-export async function runGates(cwd: string, risk: Risk, deps: Dependencies): Promise<Omit<Failure, 'commit'> | null> {
+export async function runGates(cwd: string, deps: Dependencies, { acceptance: withAcceptance = true } = {}): Promise<Omit<Failure, 'commit'> | null> {
   await setup(cwd, deps);
   const { gates, lessons, acceptance } = deps.config;
-  const all = [...gates, { name: 'reglas aprendidas', run: lessons.run }, ...(risk === 'low' ? [] : [{ name: 'aceptación', run: acceptance.run }])];
+  const all = [...gates, { name: 'reglas aprendidas', run: lessons.run }, ...(withAcceptance ? [{ name: 'aceptación', run: acceptance.run }] : [])];
   for (const gate of all) {
     deps.log(`  control: ${gate.name}`);
     const result = await deps.commands.run(gate.run, cwd);

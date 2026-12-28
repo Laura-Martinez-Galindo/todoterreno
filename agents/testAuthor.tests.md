@@ -1,5 +1,5 @@
-Escribe las pruebas de aceptación del ticket.
-
-- Cubre cada criterio con al menos una prueba y empieza su nombre con ticket y criterio, por ejemplo `T001-C1: ...`.
-- Usa solo las interfaces públicas del ticket y los contratos.
-- Deben fallar mientras el cambio no exista.
+## En este paso: pruebas de aceptación
+- Cada criterio tiene al menos una prueba cuyo nombre empieza con ticket y criterio: `T001-C1: ...`.
+- Usa solo `interfaces` y los contratos. Todo valor o texto que compruebes debe estar en el ticket, en `decisions` o en un contrato: si no está, quien construye no puede adivinarlo.
+- Si dos soluciones correctas podrían dar resultados distintos, no elijas una: comprueba lo que ambas cumplen y dilo en `summary`.
+- Cada criterio debe fallar hoy, porque el cambio no existe. Si alguno ya se cumple y solo hay que protegerlo, ponlo en `already`. El programa comprueba ambas cosas.

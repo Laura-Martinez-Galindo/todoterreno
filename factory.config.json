@@ -9,7 +9,7 @@
     { "name": "pruebas", "run": "npm test" },
     { "name": "dependencias", "run": "npm audit --audit-level=high" }
   ],
-  "acceptance": { "run": "node --test \"tests/acceptance/**/*.test.ts\"", "paths": ["tests/acceptance/**"] },
+  "acceptance": { "run": "node --test \"tests/acceptance/**/*.test.ts\"", "one": "node --test --test-name-pattern \"{name}\" \"tests/acceptance/**/*.test.ts\"", "paths": ["tests/acceptance/**"] },
   "lessons": { "run": "node --test \"tests/lessons/**/*.test.ts\"", "paths": ["tests/lessons/**"] },
   "contracts": ["src/core/artifacts.ts", "src/core/handoffs.ts", "src/workflow/ports.ts", "eslint.config.js"],
   "profiles": {

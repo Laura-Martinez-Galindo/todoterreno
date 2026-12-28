@@ -1,7 +1,8 @@
 import type { Decision, Delivery, Failure, Report, Risk, Run, Ticket } from '../core/artifacts.ts';
 import { builderPaths, highestRisk, minimumRisk, realRisk, reviewModes } from '../core/policy.ts';
 import { failureText, trimOutput } from '../core/prompt.ts';
-import { requireAllowed, runGates, setup, Stop, withWorkspace } from './gates.ts';
+import { unnoticed, writeTests } from './acceptance.ts';
+import { requireAllowed, runGates, Stop, withWorkspace } from './gates.ts';
 import { review } from './review.ts';
 import type { Dependencies, Workspace } from './ports.ts';
 
@@ -16,13 +17,14 @@ interface Record {
   readonly failures: Failure[];
   deliveries: Delivery[];
   reports: Report[];
+  unnoticed: string[];
 }
 
 /** Lleva un ticket aprobado hasta una rama comprobada. Nunca integra: eso lo decide una persona. */
 export async function runTicket(ticket: Ticket, decisions: readonly Decision[], previous: Run | null, deps: Dependencies): Promise<Run> {
   const base = await deps.repository.head();
   const risk = realRisk(ticket, deps.config.risk);
-  const record: Record = { failures: [...(previous?.failures ?? [])], deliveries: [], reports: [] };
+  const record: Record = { failures: [...(previous?.failures ?? [])], deliveries: [], reports: [], unnoticed: [] };
   const finish = (status: Run['status'], reason: string, commit: string | null): Run => ({
     ticket: ticket.id, base, status, reason, commit, contractRequest: null, ...record,
   });
@@ -30,7 +32,7 @@ export async function runTicket(ticket: Ticket, decisions: readonly Decision[], 
     const job = { ticket, decisions, base, risk, workspace };
     try {
       await requireGreenBase(job, deps);
-      const tests = risk === 'low' ? base : await writeTests(job, deps);
+      const tests = await writeTests(ticket, decisions, base, workspace, deps);
       const commit = await buildUntilGreen(job, tests, record, deps);
       await deps.repository.keep(`${ticket.id}/good`, commit);
       await deps.repository.publish(ticket.id, commit);
@@ -43,30 +45,11 @@ export async function runTicket(ticket: Ticket, decisions: readonly Decision[], 
 }
 
 /** Si algo ya falla sin el cambio, el constructor gastaría sus intentos en un error ajeno. */
-async function requireGreenBase({ base, risk, workspace }: Job, deps: Dependencies): Promise<void> {
+async function requireGreenBase({ base, workspace }: Job, deps: Dependencies): Promise<void> {
   deps.log('Control: el proyecto debe pasar sus controles antes de empezar');
-  const failure = await runGates(await workspace.open(base), risk, deps);
+  const failure = await runGates(await workspace.open(base), deps);
   // No es culpa del ticket, así que no vuelve al planificador: lo arregla una persona.
   if (failure !== null) throw new Error(`El proyecto ya falla sin el cambio. Control «${failure.source}»:\n${failure.detail}`);
-}
-
-async function writeTests({ ticket, decisions, base, workspace }: Job, deps: Dependencies): Promise<string> {
-  const { agents, commands, config, log } = deps;
-  const cwd = await workspace.open(base);
-  log('Autor de pruebas: escribe las pruebas sin ver la implementación');
-  await agents.ask('tests', { ticket, decisions: [...decisions] }, cwd);
-  const files = await requireAllowed(workspace, cwd, config.acceptance.paths, 'El autor de pruebas');
-  for (const { id } of ticket.criteria) {
-    const name = `${ticket.id}-${id}`;
-    if (!(await workspace.contains(cwd, files, name))) throw new Stop(`Falta la prueba del criterio ${name}`);
-  }
-  const commit = await workspace.commit(cwd, `test(${ticket.id}): criterios de aceptación`);
-  log('Control: las pruebas nuevas deben fallar antes de construir');
-  await setup(cwd, deps);
-  if ((await commands.run(config.acceptance.run, cwd)).ok) {
-    throw new Stop('Las pruebas nuevas pasan sin haber construido nada, así que no demuestran el cambio');
-  }
-  return commit;
 }
 
 async function buildUntilGreen(job: Job, tests: string, record: Record, deps: Dependencies): Promise<string> {
@@ -86,7 +69,7 @@ async function buildUntilGreen(job: Job, tests: string, record: Record, deps: De
     record.deliveries = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value.delivery] : []));
     requireProgress(results.flatMap((result) => (result.status === 'fulfilled' ? [result.value.files] : [])), job, deps);
     const candidate = await workspace.combine(checkDir, tests, ...new Set(builders.map(({ commit }) => commit)));
-    const found = await check(job, candidate, checkDir, record, deps);
+    const found = await check({ ...job, tests }, candidate, checkDir, record, deps);
     if (found === null) return candidate;
     failure = { ...found, commit: candidate };
     await deps.repository.keep(`${ticket.id}/bad-${record.failures.length}`, candidate);
@@ -131,12 +114,14 @@ function requireProgress(changes: readonly string[][], { risk }: Job, { config }
 }
 
 /** Primero los controles automáticos; QA solo mira lo que ya los pasó y nunca recibe la nota del constructor. */
-async function check(job: Job, candidate: string, cwd: string, record: Record, deps: Dependencies): Promise<Omit<Failure, 'commit'> | null> {
-  const { ticket, decisions, workspace, risk } = job;
-  const failure = await runGates(cwd, risk, deps);
+async function check(job: Job & { tests: string }, candidate: string, cwd: string, record: Record, deps: Dependencies): Promise<Omit<Failure, 'commit'> | null> {
+  const { ticket, decisions, workspace, risk, tests } = job;
+  const failure = await runGates(cwd, deps);
   if (failure !== null) return failure;
   const changes = trimOutput(await workspace.diff(job.base, candidate), 60_000);
-  const results = [...deps.config.gates.map(({ name }) => name), 'reglas aprendidas', ...(risk === 'low' ? [] : ['aceptación'])].map((name) => `${name}: pasó`);
+  const results = [...deps.config.gates.map(({ name }) => name), 'reglas aprendidas', 'aceptación'].map((name) => `${name}: pasó`);
+  record.unnoticed = risk === 'low' ? [] : await unnoticed(await workspace.diff(tests, candidate), cwd, candidate, workspace, deps);
+  if (record.unnoticed.length > 0) results.push(`Ninguna prueba notó estos cambios a propósito, así que míralos con cuidado: ${record.unnoticed.join('; ')}`);
   record.reports = [];
   for (const mode of reviewModes(risk)) {
     const { report, failure: found } = await review({ ticket, decisions: [...decisions], changes, results, mode }, cwd, deps);

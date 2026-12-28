@@ -1,0 +1,126 @@
+{
+  "step": "tests",
+  "reserved": true,
+  "request": "Escribir las pruebas de las reservas de salas que no pueden cruzarse.",
+  "trial": {
+    "run": "node --test \"tests/acceptance/**/*.test.js\"",
+    "ticket": {
+      "title": "Reservar una sala",
+      "problem": "Dos grupos reservan la misma sala a la misma hora.",
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Una sala libre en ese horario",
+          "when": "Se reserva",
+          "then": "La reserva queda en la agenda y `error` es null. Una reserva puede empezar justo cuando termina otra"
+        },
+        {
+          "id": "C2",
+          "given": "Una sala con una reserva que coincide aunque sea un minuto",
+          "when": "Se reserva esa misma sala",
+          "then": "`error` es «ocupada» y la agenda no cambia"
+        },
+        {
+          "id": "C3",
+          "given": "Una reserva que termina antes o a la misma hora en que empieza",
+          "when": "Se reserva",
+          "then": "`error` es «horario» y la agenda no cambia"
+        },
+        {
+          "id": "C4",
+          "given": "Una sala ocupada",
+          "when": "Se reserva otra sala a esa hora",
+          "then": "La reserva queda en la agenda"
+        }
+      ],
+      "interfaces": [
+        "src/salas.js exporta reservar(agenda, nueva). `agenda` es una lista de reservas y `nueva` es una reserva: { sala: texto, desde: 'H:MM', hasta: 'H:MM' }, con horas como '9:30' o '14:00'. Devuelve { agenda, error }, y `error` es null, 'ocupada' u 'horario'."
+      ],
+      "outOfScope": [
+        "Cancelar reservas.",
+        "El orden de la agenda."
+      ],
+      "files": [
+        "src/salas.js"
+      ],
+      "requirements": [
+        "R1"
+      ],
+      "profiles": [
+        "backend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "medium",
+      "id": "T001",
+      "spec": "S001"
+    }
+  },
+  "checks": [
+    {
+      "id": "antes",
+      "kind": "program",
+      "says": "las pruebas fallan mientras el cambio no existe",
+      "field": "antes",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "bien",
+      "kind": "program",
+      "says": "acepta una solución correcta",
+      "field": "bien",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien-distinta",
+      "kind": "program",
+      "says": "acepta otra solución correcta escrita de otra forma",
+      "field": "bien-distinta",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-seguidas",
+      "kind": "program",
+      "says": "rechaza una solución que no permite reservas seguidas",
+      "field": "mal-seguidas",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-contenida",
+      "kind": "program",
+      "says": "rechaza una solución que no ve una reserva larga encima de una corta",
+      "field": "mal-contenida",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-otra-sala",
+      "kind": "program",
+      "says": "rechaza una solución que confunde las salas",
+      "field": "mal-otra-sala",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-guarda-igual",
+      "kind": "program",
+      "says": "rechaza una solución que avisa el error pero guarda igual",
+      "field": "mal-guarda-igual",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-hora-texto",
+      "kind": "program",
+      "says": "rechaza una solución que compara las horas como texto, donde 9:00 parece después de 10:00",
+      "field": "mal-hora-texto",
+      "pattern": "^falla$",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

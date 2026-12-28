@@ -13,7 +13,7 @@ npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
-npm run factory -- mejorar qa       # mide a un agente (planificador o qa) y propone cambios a sus instrucciones
+npm run factory -- mejorar qa       # mide a un agente (planificador, qa o pruebas) y propone cambios a sus instrucciones
 npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
 
@@ -41,7 +41,7 @@ Cuando QA o una persona encuentra algo que los controles no vieron, el autor de 
 
 ## Cómo mejoran los agentes
 
-`mejorar <agente>` hace esto con el planificador y con QA; los demás se agregan cuando tengan casos propios en `evals/`:
+`mejorar <agente>` hace esto con el planificador, QA y el autor de pruebas; los demás se agregan cuando tengan casos propios en `evals/`:
 
 1. Si corregiste una especificación, el evaluador inventa un caso con el mismo error y datos falsos. El caso queda solo si el agente vuelve a fallar.
 2. El evaluador responde entregas cuya respuesta ya se conoce. Si se equivoca, no se mide nada.
@@ -59,6 +59,14 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 
 `src/core/plan-check.ts` devuelve la entrega si usa palabras que no se pueden medir, si no dice qué pasa cuando algo falla o si cita un archivo que no existe. Las skills de cada paso están en `src/core/skills.ts`; las de los demás agentes siguen en su versión anterior.
 
+## Cómo se escriben las pruebas
+
+1. El autor de pruebas lee el ticket y el código de hoy. No ve la implementación, y el constructor no ve las pruebas.
+2. El programa corre la prueba de cada criterio antes de construir. Todas deben fallar, menos las que su autor declare en `already`. Si algo no cuadra, se las devuelve una vez con el motivo.
+3. Cuando el cambio pasa, el programa rompe hasta seis líneas nuevas a propósito (`src/core/mutants.ts`). Las que ninguna prueba nota llegan a QA y a ti. En riesgo bajo no lo hace.
+
+Para medirlo, cada caso de `evals/pruebas-*` trae soluciones correctas y equivocadas en `versiones`: unas buenas pruebas aceptan las primeras y rechazan las otras.
+
 ## Cómo revisa QA
 
 1. El programa abre la aplicación del cambio y prepara un navegador vacío, sin tus sesiones. Si no abre, el motivo vuelve al constructor.
@@ -75,6 +83,7 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 - **`profiles`**: qué carpetas edita cada constructor y qué skills carga. `factory:backend` usa la del motor; otra ruta se busca en el proyecto.
 - **`contracts`**: archivos que solo cambia el arquitecto, con tu aprobación.
 - **`risk`**: rutas de riesgo medio y alto. El riesgo decide qué apruebas y cuántas veces revisa QA.
+- **`acceptance`**: `run` corre todas las pruebas de aceptación y `one` solo las que contienen `{name}`, por ejemplo `npx vitest run tests/acceptance -t "{name}"`. Sin `one`, el programa solo comprueba que falle el conjunto.
 - **`app`**: cómo abrir la aplicación para que QA la use, por ejemplo `{ "start": "npm run dev", "url": "http://localhost:3000/" }`. Acepta `browser` (`chrome` o `msedge`), `waitSeconds` y `allowedHosts`. Sin este campo, QA solo lee el código y lo dice en su informe.
 - **`limits`**: intentos, revisiones abiertas, tamaños y gasto por sesión.
 
@@ -96,5 +105,4 @@ En cada proyecto, `factory/` guarda especificaciones, decisiones, tickets y apro
 - Los agentes no tienen terminal, pero los controles ejecutan en tu computador el código que ellos escriben. Úsala solo en proyectos tuyos y sin credenciales de producción.
 - Un cambio aprobado pasó pocos casos, tres veces cada uno: reduce los errores conocidos, no garantiza los demás.
 - QA lee el código, también en modo ataque; todavía no abre la aplicación en un navegador.
-- Un cambio de riesgo bajo pasa los controles y QA, pero todavía no lleva autor de pruebas.
 - Si integras una rama con *squash*, la fábrica no la reconoce como integrada.

@@ -44,6 +44,8 @@ export interface Workspace {
   combine(cwd: string, first: string, ...others: readonly string[]): Promise<string>;
   /** Copia en cwd los archivos indicados de otro commit. */
   bring(cwd: string, commit: string, files: readonly string[]): Promise<void>;
+  /** Cambia una línea, contada desde 1, sin guardarla en Git. */
+  replaceLine(cwd: string, file: string, line: number, text: string): Promise<void>;
   diff(from: string, to: string): Promise<string>;
   contains(cwd: string, files: readonly string[], text: string): Promise<boolean>;
   exists(cwd: string, file: string): Promise<boolean>;
@@ -61,7 +63,7 @@ export interface Repository {
 }
 
 export interface Commands {
-  run(command: string, cwd: string): Promise<CommandResult>;
+  run(command: string, cwd: string, timeoutMs?: number): Promise<CommandResult>;
 }
 
 export interface Store {
@@ -103,6 +105,8 @@ export interface Lab {
   agents(changes?: ReadonlyMap<string, string>): Agents;
   /** Copia nueva del proyecto inventado de un caso. Sin nombre, una carpeta vacía. */
   inProject<T>(name: string | null, work: (cwd: string) => Promise<T>): Promise<T>;
+  /** Corre un comando en una copia de `cwd` por cada versión del caso. Dice cuáles pasaron. */
+  tryVersions(name: string, cwd: string, command: string): Promise<Record<string, 'pasa' | 'falla'>>;
   addCase(item: EvalCase, files: readonly { readonly path: string; readonly content: string }[]): Promise<void>;
   removeCase(name: string): Promise<void>;
   improvements(): Promise<Improvement[]>;

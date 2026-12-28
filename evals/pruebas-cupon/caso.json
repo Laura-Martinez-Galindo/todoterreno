@@ -1,0 +1,120 @@
+{
+  "step": "tests",
+  "reserved": false,
+  "request": "Escribir las pruebas de un cupón de descuento con mínimo de compra y fecha de vencimiento.",
+  "trial": {
+    "run": "node --test \"tests/acceptance/**/*.test.js\"",
+    "ticket": {
+      "title": "Cupón de descuento",
+      "problem": "La tienda quiere dar cupones, pero solo en compras grandes y hasta cierta fecha.",
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Una compra de 50.000 pesos o más y un cupón vigente",
+          "when": "Se aplica el cupón",
+          "then": "El total baja en el porcentaje del cupón; el descuento se redondea hacia abajo al peso y `error` es null"
+        },
+        {
+          "id": "C2",
+          "given": "Una compra de menos de 50.000 pesos y un cupón vigente",
+          "when": "Se aplica el cupón",
+          "then": "`error` es «minimo» y el total no cambia"
+        },
+        {
+          "id": "C3",
+          "given": "Un cupón con fecha de vencimiento",
+          "when": "Se aplica después de esa fecha",
+          "then": "`error` es «vencido» y el total no cambia. El mismo día del vencimiento todavía sirve"
+        }
+      ],
+      "interfaces": [
+        "src/cupon.js exporta aplicarCupon(total, cupon, hoy). `total` es un número entero de pesos. `cupon` es { porcentaje: número, vence: 'AAAA-MM-DD' }. `hoy` es 'AAAA-MM-DD'. Devuelve { total, error }, y `error` es null, 'minimo' o 'vencido'."
+      ],
+      "outOfScope": [
+        "Qué error sale si el cupón está vencido y además no llega al mínimo.",
+        "Guardar cupones."
+      ],
+      "files": [
+        "src/cupon.js"
+      ],
+      "requirements": [
+        "R1"
+      ],
+      "profiles": [
+        "backend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "medium",
+      "id": "T001",
+      "spec": "S001"
+    }
+  },
+  "checks": [
+    {
+      "id": "antes",
+      "kind": "program",
+      "says": "las pruebas fallan mientras el cambio no existe",
+      "field": "antes",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "bien",
+      "kind": "program",
+      "says": "acepta una solución correcta",
+      "field": "bien",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien-distinta",
+      "kind": "program",
+      "says": "acepta otra solución correcta escrita de otra forma",
+      "field": "bien-distinta",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-minimo",
+      "kind": "program",
+      "says": "rechaza una solución que no da el descuento justo en 50.000",
+      "field": "mal-minimo",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-vence-hoy",
+      "kind": "program",
+      "says": "rechaza una solución que vence el cupón un día antes",
+      "field": "mal-vence-hoy",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-descuenta-igual",
+      "kind": "program",
+      "says": "rechaza una solución que avisa el error pero descuenta igual",
+      "field": "mal-descuenta-igual",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-redondeo",
+      "kind": "program",
+      "says": "rechaza una solución que redondea hacia arriba",
+      "field": "mal-redondeo",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-porcentaje-fijo",
+      "kind": "program",
+      "says": "rechaza una solución que siempre descuenta 10 %",
+      "field": "mal-porcentaje-fijo",
+      "pattern": "^falla$",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

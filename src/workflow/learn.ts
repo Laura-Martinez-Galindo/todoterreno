@@ -64,7 +64,7 @@ async function problem(trial: Trial, failure: Failure, run: Run & { commit: stri
   for (const commit of [run.commit, ...otherRuns(state, run).map((other) => other.commit)]) {
     if ((await fires(trial, commit, workspace, deps)) !== false) return 'La regla también falla con código correcto';
   }
-  const found = await runGates(await workspace.open(trial.commit), 'low', deps);
+  const found = await runGates(await workspace.open(trial.commit), deps, { acceptance: false });
   return found === null ? null : `No pasa «${found.source}»:\n${found.detail}`;
 }
 
