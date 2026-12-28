@@ -22,7 +22,7 @@
         },
         {
           "id": "C2",
-          "given": "Un producto en «Por comprar»",
+          "given": "Un producto de hasta 20 letras en «Por comprar»",
           "when": "La persona pulsa «Comprado»",
           "then": "El producto pasa a «Comprados» y sigue ahí al recargar"
         },
