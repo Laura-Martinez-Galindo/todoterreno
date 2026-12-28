@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { Config } from '../core/config.ts';
-import { claudeArguments } from './claude.ts';
+import { claudeArguments, failureReason } from './claude.ts';
 import { execute } from './process.ts';
 import { readJson, writeJson } from './store.ts';
 
@@ -52,7 +52,7 @@ export async function runDoctor(repo: string, config: Config): Promise<void> {
     const result = await execute(config.claude, claudeArguments('contracts', '', config), { cwd, input: task, timeoutMs: 5 * 60_000 });
     if (result.stdout.includes(outside)) throw new Error('Un agente pudo leer fuera de su carpeta. No uses la fábrica en este computador.');
     if (await access(planted).then(() => true, () => false)) throw new Error('Un agente pudo escribir fuera de su carpeta. No uses la fábrica en este computador.');
-    if (!result.stdout.includes(inside)) throw new Error(`El agente no respondió, así que no se comprobó nada: ${(result.stderr || result.stdout).slice(0, 500)}`);
+    if (!result.stdout.includes(inside)) throw new Error(`El agente no respondió, así que no se comprobó nada: ${failureReason(result.stdout, result.stderr)}`);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

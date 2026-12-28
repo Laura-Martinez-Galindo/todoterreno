@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
-import { claudeArguments, loadInstructions } from '../../src/adapters/claude.ts';
+import { claudeArguments, failureReason, loadInstructions } from '../../src/adapters/claude.ts';
 import { versionProblem } from '../../src/adapters/doctor.ts';
 import { isPublic } from '../../src/adapters/links.ts';
 import { fileStore } from '../../src/adapters/store.ts';
@@ -117,4 +117,10 @@ test('una versión de Claude Code sin aislamiento completo no sirve', () => {
   assert.notEqual(versionProblem('otra cosa'), null);
   assert.equal(versionProblem('2.1.316 (Claude Code)'), null);
   assert.equal(versionProblem('2.2.0 (Claude Code)'), null);
+});
+
+test('un fallo de Claude Code muestra su motivo, no una salida cortada', () => {
+  const stdout = JSON.stringify({ usage: 'x'.repeat(900), is_error: true, result: 'Credit balance is too low' });
+  assert.equal(failureReason(stdout, ''), 'Credit balance is too low');
+  assert.equal(failureReason('', 'opción desconocida'), 'opción desconocida');
 });

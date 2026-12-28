@@ -83,10 +83,19 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
   };
 }
 
+/** El motivo que da Claude Code, como falta de saldo o de sesión; si no lo hay, el comienzo de la salida. */
+export function failureReason(stdout: string, stderr: string): string {
+  try {
+    return envelope.parse(JSON.parse(stdout)).result ?? 'sin detalle';
+  } catch {
+    return (stderr || stdout).slice(0, 500);
+  }
+}
+
 function parseEnvelope(step: StepName, stdout: string, stderr: string): z.infer<typeof envelope> {
   try {
     return envelope.parse(JSON.parse(stdout));
   } catch {
-    throw new Error(`El paso ${step} no devolvió una respuesta válida: ${(stderr || stdout).slice(0, 500)}`);
+    throw new Error(`El paso ${step} no devolvió una respuesta válida: ${failureReason(stdout, stderr)}`);
   }
 }
