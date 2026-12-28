@@ -10,7 +10,7 @@ const orders = [
 
 const page = (title, body) => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>
 <style>body{font:18px system-ui;max-width:40rem;margin:0 auto;padding:1rem}form{display:grid;gap:.8rem}button,input,select{font:inherit;padding:.4rem .8rem}</style></head><body><h1>${title}</h1>${body}</body></html>`;
-const html = (response, status, text) => response.writeHead(status, { 'content-type': 'text/html; charset=utf-8' }).end(text);
+const html = (response, status, text) => response.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(text);
 const go = (response, location, headers = {}) => response.writeHead(303, { location, ...headers }).end();
 const form = async (request) => {
   let text = '';

@@ -26,6 +26,8 @@ test('QA no puede decir que usó la aplicación sin una captura que exista', () 
   assert.equal(reportProblem(report({}), { ticket }, ['a.png']), null);
   assert.equal(reportProblem(report({ screenshots: ['..\\capturas\\a.png'] }), { ticket }, ['a.png']), null);
   assert.match(reportProblem(report({}), { ticket }, ['b.png']) ?? '', /a\.png no existe/);
+  const invented = { criterion: 'C1', problem: 'Se cae', reproduction: 'Abrir //', screenshots: ['c.png'] };
+  assert.match(reportProblem({ ...report({}), findings: [invented] }, { ticket }, ['a.png']) ?? '', /c\.png no existe/);
   assert.match(reportProblem(report({ screenshots: [] }), { ticket }, []) ?? '', /no trae capturas/);
   assert.match(reportProblem(report({ method: 'code' }), { ticket }, []) ?? '', /no la usaste/);
   assert.match(reportProblem(report({}), { ticket }, null) ?? '', /debe ser `code`/);

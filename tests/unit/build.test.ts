@@ -145,7 +145,7 @@ test('riesgo alto suma un QA que ataca, y un hueco detiene el cambio', async () 
     },
     verify: ({ mode }) => {
       modes.push(mode);
-      const finding = { criterion: 'C1', problem: 'Cualquiera puede cobrar', reproduction: 'Llamar sin sesión' };
+      const finding = { criterion: 'C1', problem: 'Cualquiera puede cobrar', reproduction: 'Llamar sin sesión', screenshots: [] };
       return modes.length === 2 ? { ...approved, findings: [finding] } : approved;
     },
   });

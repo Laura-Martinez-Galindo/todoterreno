@@ -27,7 +27,7 @@ async function judge(request: Request, cwd: string, app: OpenApp | null, deps: T
   const input = { ...request, app: app === null ? null : app.url };
   const reject = async (report: Report): Promise<string | null> => reportProblem(report, request, app === null ? null : await app.screenshots());
   const report = await deps.agents.ask('verify', input, cwd, reject, app?.browser);
-  await app?.keep(request.ticket.id, report.criteria.flatMap(({ screenshots }) => screenshots.map(fileName)));
+  await app?.keep(request.ticket.id, cited(report));
   const detail = reportFailure(report);
   return { report, failure: detail === null ? null : { source: 'QA', detail } };
 }
@@ -45,9 +45,11 @@ export function reportProblem(report: Report, { ticket }: Pick<Request, 'ticket'
   return screenshotProblem(report, taken);
 }
 
-function screenshotProblem({ criteria }: Report, taken: readonly string[]): string | null {
-  const unproven = criteria.find(({ method, screenshots }) => method === 'app' && screenshots.length === 0);
+const cited = ({ criteria, findings }: Report): string[] => [...criteria, ...findings].flatMap(({ screenshots }) => screenshots.map(fileName));
+
+function screenshotProblem(report: Report, taken: readonly string[]): string | null {
+  const unproven = report.criteria.find(({ method, screenshots }) => method === 'app' && screenshots.length === 0);
   if (unproven !== undefined) return `${unproven.criterion} dice que se comprobó en la aplicación, pero no trae capturas`;
-  const invented = criteria.flatMap(({ screenshots }) => screenshots).find((name) => !taken.includes(fileName(name)));
+  const invented = cited(report).find((name) => !taken.includes(name));
   return invented === undefined ? null : `La captura ${invented} no existe. Las que hay son: ${taken.join(', ') || 'ninguna'}`;
 }

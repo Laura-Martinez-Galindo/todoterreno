@@ -127,6 +127,7 @@ export const deliverySchema = z.strictObject({
 });
 export type Delivery = z.infer<typeof deliverySchema>;
 
+const screenshots = z.array(z.string().max(200)).max(6);
 export const reportSchema = z.strictObject({
   criteria: z
     .array(
@@ -136,11 +137,11 @@ export const reportSchema = z.strictObject({
         evidence: text(600),
         /** `app`: lo comprobó usándola. `code`: solo pudo leerlo. */
         method: z.enum(['app', 'code']),
-        screenshots: z.array(z.string().max(200)).max(6),
+        screenshots,
       }),
     )
     .min(1),
-  findings: z.array(z.strictObject({ criterion: z.string(), problem: text(600), reproduction: text(600) })).max(10),
+  findings: z.array(z.strictObject({ criterion: z.string(), problem: text(600), reproduction: text(600), screenshots })).max(10),
 });
 export type Report = z.infer<typeof reportSchema>;
 
