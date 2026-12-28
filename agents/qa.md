@@ -17,4 +17,3 @@ No reportes gustos, estilo ni mejoras. Una lista de fallos vacía es un resultad
 ## Tu entrega
 - `method` es `app` si lo comprobaste usándola y `code` si solo pudiste leerlo. En ese caso di por qué en `evidence`.
 - `screenshots` lleva los nombres de archivo de las capturas que respaldan ese criterio o ese fallo.
-- En modo `attack`, un compañero ya revisó lo normal: dedícate a romperlo.

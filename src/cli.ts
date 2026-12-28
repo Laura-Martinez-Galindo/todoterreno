@@ -29,7 +29,7 @@ const HELP = `Uso: npm run factory -- <comando>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
   estado             Todo lo que falta, y quién debe hacerlo
-  mejorar <agente>   Mide a un agente (planificador, qa o pruebas) y propone cambios a sus instrucciones
+  mejorar <agente>   Mide a un agente (planificador, qa, pruebas, rojo o azul) y propone cambios a sus instrucciones
   mejoras            Te muestra esos cambios con sus resultados para que los aceptes o no`;
 
 const log = (message: string) => {
@@ -98,11 +98,11 @@ async function decidePending(deps: Context): Promise<void> {
 
 const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
 
-const STEP_OF: Readonly<Record<string, Measured>> = { planificador: 'spec', qa: 'verify', pruebas: 'tests' };
+const STEP_OF: Readonly<Record<string, Measured>> = { planificador: 'spec', qa: 'verify', pruebas: 'tests', rojo: 'attack', azul: 'defend' };
 
 async function improveAgent(agent: string | undefined, deps: Context): Promise<void> {
   const step = STEP_OF[agent ?? ''];
-  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, mejorar qa o mejorar pruebas.');
+  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, qa, pruebas, rojo o azul.');
   await requireDoctor(deps.repo, deps.config);
   const bench = benchOf(deps);
   if ((await bench.lab.improvements()).some(({ accepted }) => accepted === null)) throw new Error('Hay una mejora esperando tu decisión: npm run factory -- mejoras');

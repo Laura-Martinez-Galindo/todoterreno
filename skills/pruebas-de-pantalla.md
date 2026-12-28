@@ -4,7 +4,9 @@
 - Espera un resultado visible, no un tiempo fijo.
 - Cada prueba empieza limpia, con su propia sesión y sus propios datos.
 - Los servicios de otros se simulan en el borde; lo propio se ejecuta de verdad.
-- Cubre el camino principal, un error que la persona puede corregir y el estado sin datos.
+- Cada criterio que se ve en pantalla lleva su prueba E2E: abre la aplicación completa, hace el recorrido y comprueba el efecto. Si algo se guarda, recarga y mira que siga ahí.
+- Entre todas, cubre también un error que la persona puede corregir, el estado sin datos y el recorrido principal a 375 píxeles de ancho.
+- Los demás bordes van en pruebas de función: son más rápidas y dicen mejor qué falló.
 - Si para encontrar un control hace falta un truco, probablemente le falta una etiqueta: es un fallo de accesibilidad.
 
 ## Fuentes

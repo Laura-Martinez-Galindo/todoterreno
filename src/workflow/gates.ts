@@ -34,9 +34,10 @@ export async function runGates(cwd: string, deps: Dependencies, { acceptance: wi
   return null;
 }
 
-export async function requireAllowed(workspace: Workspace, cwd: string, allowed: readonly string[], who: string): Promise<string[]> {
-  const changed = await workspace.changed(cwd);
-  const outside = filesOutside(changed, allowed);
-  if (outside.length > 0) throw new Stop(`${who} tocó archivos que no le corresponden: ${outside.join(', ')}`);
-  return changed;
+/** Lo que el agente escribió fuera de sus carpetas se deshace y se le devuelve el motivo, para que lo ponga donde va. */
+export async function outsideProblem(workspace: Workspace, cwd: string, allowed: readonly string[]): Promise<string | null> {
+  const outside = filesOutside(await workspace.changed(cwd), allowed);
+  if (outside.length === 0) return null;
+  await workspace.discard(cwd, outside);
+  return `Escribiste en archivos que no te corresponden y se deshizo: ${outside.join(', ')}. Solo puedes escribir en: ${allowed.join(', ')}`;
 }

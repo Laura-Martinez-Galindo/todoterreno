@@ -1,3 +1,4 @@
+import { ATTACKS, type Attack } from '../src/core/security.ts';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -100,6 +101,11 @@ export const options = (source: string): Options => {
 export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null };
 export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5', method: 'code', screenshots: [] }], findings: [] };
 
+/** Un intento por categoría. `broke` reemplaza el de esa categoría. */
+export const assault = (...broke: readonly Attack[]): Output<'attack'> => ({
+  attacks: [...broke, ...ATTACKS.filter((category) => !broke.some((item) => item.category === category)).map((category): Attack => ({ category, goal: 'Romperlo', steps: 'Probar', result: 'resisted', evidence: 'Lo impidió', screenshots: [] }))],
+});
+
 export type Script = { [S in StepName]?: (input: Input<S>, cwd: string, call: number) => Promise<Output<S>> | Output<S> };
 
 const DEFAULT: Script = {
@@ -107,13 +113,14 @@ const DEFAULT: Script = {
   tickets: () => ({ tickets: [ticketDraft] }),
   tests: async ({ ticket }, cwd) => {
     await write(cwd, { [`tests/acceptance/${ticket.id}.test.js`]: testFile(`${ticket.id}-C1: suma`, 'assert.equal(sum(2, 3), 5)') });
-    return { summary: 'Pruebas listas', already: [] };
+    return { summary: 'Pruebas listas', already: [], offScreen: [] };
   },
   build: async (_, cwd) => {
     await write(cwd, { 'src/sum.js': RIGHT });
     return delivery;
   },
   verify: () => approved,
+  attack: () => assault(),
 };
 
 export interface Factory {

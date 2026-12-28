@@ -1,4 +1,4 @@
-import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { appSchema, type Config } from '../core/config.ts';
@@ -11,12 +11,16 @@ import { claudeAgents } from './claude.ts';
 import { shellCommands } from './commands.ts';
 import { readJson, writeJson } from './store.ts';
 
+const ENGINE_MODULES = join(import.meta.dirname, '..', '..', 'node_modules');
+
 /** Trabaja en una copia de `cwd` con los archivos de `overlay` encima. */
 async function inCopy<T>(cwd: string, overlay: string | null, work: (copy: string) => Promise<T>): Promise<T> {
   const copy = await mkdtemp(join(tmpdir(), 'factory-version-'));
   try {
     await cp(cwd, copy, { recursive: true });
     if (overlay !== null) await cp(overlay, copy, { recursive: true });
+    // Las pruebas de pantalla usan el Playwright de la fábrica: así un caso no instala nada.
+    await symlink(ENGINE_MODULES, join(copy, 'node_modules'), 'junction');
     return await work(copy);
   } finally {
     await rm(copy, { recursive: true, force: true, maxRetries: 5 });
@@ -40,7 +44,7 @@ export function fileLab(engine: string, config: Config, log: (message: string) =
       return all.filter((item) => item.step === step);
     },
     async instructions(step) {
-      const files = instructionFiles(STEPS[step].role, step, { app: '', mode: 'attack', ticket: { profiles: ['frontend'] } });
+      const files = instructionFiles(STEPS[step].role, step, { app: '', ticket: { profiles: ['frontend'] } });
       return new Map(await Promise.all(files.map(async (file) => [file, await readFile(join(engine, file), 'utf8')] as const)));
     },
     async openApp({ start, url }, cwd) {

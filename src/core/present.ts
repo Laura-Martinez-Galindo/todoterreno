@@ -93,8 +93,17 @@ function ticketText(ticket: Ticket, config: Config): string {
   ].join('\n\n');
 }
 
+function securityText(run: Run | null): string[] {
+  const { sensitive, breaches, attacks } = required<Run>(run ?? undefined);
+  return [
+    ...(sensitive.length > 0 ? [`Partes delicadas para la seguridad:\n${list(sensitive)}`] : []),
+    ...(breaches.length > 0 ? [`Ataques que funcionaron y ya se cerraron:\n${list(breaches.map(({ category, goal }) => `${category}: ${goal}`))}`] : []),
+    ...(attacks.length > 0 ? [`Último intento del equipo rojo:\n${list(attacks.map(({ category, goal, result, evidence: seen }) => `${category} (${result === 'untested' ? 'no se probó' : 'resistió'}): ${goal}. ${seen}`))}`] : []),
+  ];
+}
+
 function changeText({ ticket, run }: TicketState, changed: readonly string[], config: Config): string {
-  const { deliveries, reports, failures, unnoticed, sensitive, notices } = required<Run>(run ?? undefined);
+  const { deliveries, reports, failures, unnoticed, notices } = required<Run>(run ?? undefined);
   const critical = changed.filter((path) => matches(path, config.risk.high));
   const shots = reports.flatMap(({ criteria }) => criteria.flatMap(({ screenshots }) => screenshots)).length;
   const evidence = reports.flatMap(({ criteria }) => criteria.map((c) => `${c.criterion} (${c.method === 'app' ? 'usando la app' : 'leyendo el código'}): ${c.evidence}`));
@@ -105,7 +114,7 @@ function changeText({ ticket, run }: TicketState, changed: readonly string[], co
     `Evidencia de QA:\n${list(evidence)}`,
     ...(shots > 0 ? [`Capturas: .factory/evidence/${ticket.id}`] : []),
     ...(notices.length > 0 ? [`Ojo con esto:\n${list(notices)}`] : []),
-    ...(sensitive.length > 0 ? [`Partes delicadas. Una sesión de QA intentó atacarlas:\n${list(sensitive)}`] : []),
+    ...securityText(run),
     ...(unnoticed.length > 0 ? [`Líneas que ninguna prueba vigila. QA las revisó con cuidado:\n${list(unnoticed)}`] : []),
     `Fallos corregidos en el camino: ${failures.length}`,
     `Archivos:\n${list(changed)}`,

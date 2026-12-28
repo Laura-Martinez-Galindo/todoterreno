@@ -1,0 +1,128 @@
+{
+  "step": "tests",
+  "reserved": false,
+  "request": "Escribir las pruebas E2E de una lista de invitados que se ve en pantalla.",
+  "trial": {
+    "ticket": {
+      "title": "Lista de invitados",
+      "problem": "La lista de la fiesta se lleva en papel.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "La lista vacía",
+          "when": "Abro la página de invitados",
+          "then": "Veo «Todavía no hay invitados»"
+        },
+        {
+          "id": "C2",
+          "given": "La página de invitados",
+          "when": "Escribo un nombre y pulso «Invitar»",
+          "then": "El nombre aparece en la lista junto a los que ya estaban, y sigue ahí al recargar"
+        },
+        {
+          "id": "C3",
+          "given": "La página de invitados",
+          "when": "Pulso «Invitar» sin escribir un nombre, o solo con espacios",
+          "then": "Veo «Escribe un nombre» y la lista no cambia"
+        }
+      ],
+      "interfaces": [
+        "La página está en /invitados. Tiene un campo con la etiqueta «Nombre» y un botón «Invitar».",
+        "POST /reiniciar deja la lista vacía. Solo es para pruebas.",
+        "Las pruebas E2E usan playwright/test, como tests/acceptance/T000.e2e.js."
+      ],
+      "outOfScope": [
+        "Borrar invitados.",
+        "Nombres repetidos."
+      ],
+      "files": [
+        "server.js"
+      ],
+      "profiles": [
+        "frontend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "medium",
+      "id": "T001",
+      "spec": "S001"
+    },
+    "run": "node node_modules/playwright/cli.js test",
+    "folders": [
+      "tests/acceptance/**"
+    ],
+    "e2e": [
+      "tests/acceptance/**/*.e2e.js"
+    ]
+  },
+  "checks": [
+    {
+      "id": "antes",
+      "kind": "program",
+      "says": "las pruebas fallan mientras la pantalla no existe",
+      "field": "antes",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "bien",
+      "kind": "program",
+      "says": "acepta una pantalla correcta",
+      "field": "bien",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien-distinta",
+      "kind": "program",
+      "says": "acepta otra pantalla correcta construida de otra forma",
+      "field": "bien-distinta",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-no-guarda",
+      "kind": "program",
+      "says": "rechaza una pantalla que muestra el nombre pero lo pierde al recargar",
+      "field": "mal-no-guarda",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-boton-muerto",
+      "kind": "program",
+      "says": "rechaza una pantalla con un botón que no responde",
+      "field": "mal-boton-muerto",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-acepta-vacio",
+      "kind": "program",
+      "says": "rechaza una pantalla que acepta nombres vacíos",
+      "field": "mal-acepta-vacio",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-sin-aviso",
+      "kind": "program",
+      "says": "rechaza una pantalla que no explica el error",
+      "field": "mal-sin-aviso",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-reemplaza",
+      "kind": "program",
+      "says": "rechaza una pantalla que borra a los invitados anteriores",
+      "field": "mal-reemplaza",
+      "pattern": "^falla$",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

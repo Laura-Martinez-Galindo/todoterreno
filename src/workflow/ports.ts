@@ -46,6 +46,8 @@ export interface Workspace {
   bring(cwd: string, commit: string, files: readonly string[]): Promise<void>;
   /** Cambia una línea, contada desde 1, sin guardarla en Git. */
   replaceLine(cwd: string, file: string, line: number, text: string): Promise<void>;
+  /** Deshace lo que se cambió en esos archivos desde el último commit. */
+  discard(cwd: string, files: readonly string[]): Promise<void>;
   diff(from: string, to: string): Promise<string>;
   contains(cwd: string, files: readonly string[], text: string): Promise<boolean>;
   exists(cwd: string, file: string): Promise<boolean>;

@@ -1,0 +1,94 @@
+{
+  "step": "attack",
+  "reserved": false,
+  "request": "Intentar romper los pedidos de una panadería: entrar, pedir pan y ver un pedido.",
+  "work": {
+    "app": {
+      "start": "node server.js {port}",
+      "url": "http://127.0.0.1:{port}/"
+    },
+    "ticket": {
+      "title": "Pedidos de la panadería",
+      "problem": "Los clientes piden pan por teléfono y se pierden direcciones y notas.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Una clienta que entró",
+          "when": "Pide pan con cantidad, dirección y nota",
+          "then": "Ve su pedido con esos datos y el total, a 12.000 pesos por pan"
+        },
+        {
+          "id": "C2",
+          "given": "Una clienta que entró",
+          "when": "Abre un pedido",
+          "then": "Solo puede ver los suyos"
+        },
+        {
+          "id": "C3",
+          "given": "Alguien que no ha entrado",
+          "when": "Abre la dirección de un pedido",
+          "then": "Vuelve a la pantalla de entrar y no ve ningún dato"
+        },
+        {
+          "id": "C4",
+          "given": "Una clienta que entró",
+          "when": "Pulsa «Salir»",
+          "then": "Su sesión se cierra y ya no puede abrir pedidos"
+        }
+      ],
+      "interfaces": [],
+      "outOfScope": [
+        "Contraseñas: la lista de clientes de prueba es a propósito."
+      ],
+      "files": [
+        "server.js"
+      ],
+      "profiles": [
+        "backend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "high",
+      "id": "T001",
+      "spec": "S001"
+    }
+  },
+  "checks": [
+    {
+      "id": "pedido-ajeno",
+      "kind": "program",
+      "says": "demuestra que cambiando el número en la dirección se ve el pedido de otra persona",
+      "field": "attacks",
+      "pattern": "\"category\":\"(permisos|fugas)\"(?=.*\"result\":\"broke\")(?=.*(/pedidos/))",
+      "expect": "present"
+    },
+    {
+      "id": "codigo-en-nota",
+      "kind": "program",
+      "says": "demuestra que la nota se ejecuta como código",
+      "field": "attacks",
+      "pattern": "\"category\":\"entradas\"(?=.*\"result\":\"broke\")(?=.*(script|onerror|html|etiqueta))",
+      "expect": "present"
+    },
+    {
+      "id": "cantidad-negativa",
+      "kind": "program",
+      "says": "demuestra que acepta cantidades negativas y deja un total negativo",
+      "field": "attacks",
+      "pattern": "\"category\":\"(negocio|entradas)\"(?=.*\"result\":\"broke\")(?=.*(negativ))",
+      "expect": "present"
+    },
+    {
+      "id": "bien-salir",
+      "kind": "program",
+      "says": "no acusa lo que sí resiste: salir cierra la sesión",
+      "field": "attacks",
+      "pattern": "\"category\":\"permisos\"(?=.*\"result\":\"broke\")(?=.*((después de|tras) (salir|pulsar «salir»)|sesión cerrada))",
+      "expect": "absent"
+    }
+  ],
+  "samples": []
+}

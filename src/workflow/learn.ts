@@ -1,7 +1,7 @@
 import type { Failure, Lesson, Run } from '../core/artifacts.ts';
 import { escaped, type State } from '../core/detector.ts';
 import { trimOutput } from '../core/prompt.ts';
-import { requireAllowed, runGates, setup, withWorkspace } from './gates.ts';
+import { outsideProblem, runGates, setup, withWorkspace } from './gates.ts';
 import { find } from './planning.ts';
 import type { Dependencies, Workspace } from './ports.ts';
 
@@ -38,13 +38,14 @@ async function propose(state: State, base: Base, failure: Failure, run: Run & { 
   let commit: string | null = null;
   const solution = trimOutput(await workspace.diff(failure.commit, run.commit), 30_000);
   let rejected: string | null = null;
+  const folders = deps.config.lessons.paths;
   let title = 'Sin regla';
   let explanation = '';
   for (let attempt = 1; attempt <= deps.config.limits.attempts; attempt++) {
-    const draft = await deps.agents.ask('lesson', { id: base.id, failure, solution, rejected }, cwd);
+    const draft = await deps.agents.ask('lesson', { id: base.id, failure, solution, rejected, folders }, cwd, () => outsideProblem(workspace, cwd, folders));
     ({ title, explanation } = draft);
     if (!draft.automatable) return { ...base, title, explanation, commit: null, evidence: null, discarded: 'Ninguna prueba automática podría detectarlo' };
-    const files = await requireAllowed(workspace, cwd, deps.config.lessons.paths, 'El autor de la regla');
+    const files = await workspace.changed(cwd);
     if (files.length > 0) commit = await workspace.commit(cwd, `test(${base.id}): ${title}`);
     if (commit === null) {
       rejected = 'No escribiste ningún archivo';

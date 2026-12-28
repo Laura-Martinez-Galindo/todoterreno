@@ -69,6 +69,9 @@ export async function gitWorkspace(repo: string): Promise<Workspace> {
       lines[line - 1] = text;
       await writeFile(path, lines.join('\n'));
     },
+    async discard(cwd, files) {
+      await git(cwd, 'restore', '--source=HEAD', '--staged', '--worktree', '--', ...files);
+    },
     diff: (from, to) => git(repo, 'diff', from, to),
     async contains(cwd, files, text) {
       const contents = await Promise.all(files.map((file) => readFile(join(cwd, file), 'utf8').catch(() => '')));

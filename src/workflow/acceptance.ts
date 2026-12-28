@@ -1,9 +1,10 @@
 import type { Decision, Failure, Ticket } from '../core/artifacts.ts';
+import { matches } from '../core/policy.ts';
 import { InvalidDelivery, type Output } from '../core/handoffs.ts';
 import { secretsIn, weakTests } from '../core/inspect.ts';
 import { type Mutant, mutants, mutantText } from '../core/mutants.ts';
 import { trimOutput } from '../core/prompt.ts';
-import { requireAllowed, setup, Stop } from './gates.ts';
+import { outsideProblem, setup, Stop } from './gates.ts';
 import type { Dependencies, Workspace } from './ports.ts';
 
 const MUTANTS = 6;
@@ -12,19 +13,19 @@ const REPEATS = 2;
 /** El autor escribe las pruebas y el programa las corre antes de que exista el cambio. Devuelve el commit con las pruebas. */
 export async function writeTests(ticket: Ticket, decisions: readonly Decision[], base: string, workspace: Workspace, deps: Dependencies): Promise<string> {
   const cwd = await workspace.open(base);
+  const { paths: folders, e2e } = deps.config.acceptance;
   const files = new Set<string>();
   let commit = base;
   let checkDir: string | null = null;
   deps.log('Autor de pruebas: escribe las pruebas sin ver la implementación');
   const reject = async (output: Output<'tests'>): Promise<string | null> => {
-    const changed = await requireAllowed(workspace, cwd, deps.config.acceptance.paths, 'El autor de pruebas');
+    const outside = await outsideProblem(workspace, cwd, folders);
+    if (outside !== null) return outside;
+    const changed = await workspace.changed(cwd);
     for (const file of changed) files.add(file);
     if (changed.length > 0) commit = await workspace.commit(cwd, `test(${ticket.id}): criterios de aceptación`);
-    for (const { id } of ticket.criteria) {
-      if (!(await workspace.contains(cwd, [...files], `${ticket.id}-${id}`))) return `Falta la prueba del criterio ${ticket.id}-${id}`;
-    }
-    const weak = qualityProblem(await workspace.diff(base, commit));
-    if (weak !== null) return weak;
+    const unfit = (await missingTest(ticket, [...files], cwd, workspace)) ?? qualityProblem(await workspace.diff(base, commit)) ?? (await screenProblem(ticket, output.offScreen, [...files], cwd, workspace, deps));
+    if (unfit !== null) return unfit;
     // Se corren en una copia limpia: solo cuenta lo que quedó guardado.
     if (checkDir === null) {
       checkDir = await workspace.open(commit);
@@ -34,13 +35,29 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
     return redProblem(ticket, output.already, checkDir, deps);
   };
   try {
-    await deps.agents.ask('tests', { ticket, decisions: [...decisions] }, cwd, reject);
+    await deps.agents.ask('tests', { ticket, decisions: [...decisions], folders, e2e: ticket.profiles.includes('frontend') ? (e2e ?? []) : [] }, cwd, reject);
   } catch (error) {
     // Unas pruebas que no sirven son un problema del ticket: lo recibe el planificador.
     if (error instanceof InvalidDelivery) throw new Stop(error.message);
     throw error;
   }
   return commit;
+}
+
+async function missingTest({ id: ticket, criteria }: Ticket, files: readonly string[], cwd: string, workspace: Workspace): Promise<string | null> {
+  for (const { id } of criteria) if (!(await workspace.contains(cwd, files, `${ticket}-${id}`))) return `Falta la prueba del criterio ${ticket}-${id}`;
+  return null;
+}
+
+/** En un ticket con pantalla, lo que ve la persona se prueba usando la aplicación completa. */
+async function screenProblem({ id: ticket, criteria, profiles }: Ticket, offScreen: readonly string[], files: readonly string[], cwd: string, workspace: Workspace, { config }: Dependencies): Promise<string | null> {
+  const { e2e } = config.acceptance;
+  if (e2e === null || !profiles.includes('frontend')) return null;
+  const visible = criteria.filter(({ id }) => !offScreen.includes(id));
+  if (visible.length === 0) return 'El ticket tiene pantalla: al menos un criterio debe probarse en la aplicación completa';
+  const inApp = files.filter((file) => matches(file, e2e));
+  for (const { id } of visible) if (!(await workspace.contains(cwd, inApp, `${ticket}-${id}`))) return `Falta la prueba E2E de ${ticket}-${id} en ${e2e.join(', ')}. Si no se ve en pantalla, ponlo en \`offScreen\``;
+  return null;
 }
 
 /** Lo que un programa puede ver en el texto, sin correr nada. */

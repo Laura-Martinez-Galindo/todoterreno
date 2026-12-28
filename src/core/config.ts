@@ -26,6 +26,8 @@ export const configSchema = z.strictObject({
     /** Corre solo las pruebas cuyo nombre contiene `{name}`. Con null se comprueban todas juntas, que es más débil. */
     one: z.string().includes('{name}').nullable().default(null),
     paths,
+    /** Dónde van las pruebas E2E. Si existe, cada criterio que se ve en pantalla debe tener una. */
+    e2e: paths.nullable().default(null),
   }),
   /** Pruebas y reglas que nacieron de fallos anteriores. */
   lessons: z.strictObject({ run: z.string().min(1), paths }),
@@ -52,6 +54,10 @@ export const configSchema = z.strictObject({
     testAuthor: agent,
     builder: agent,
     qa: agent,
+    /** Ataca el cambio en la copia local. */
+    red: agent.default({ model: 'opus', maxUsd: 3 }),
+    /** Convierte cada ataque logrado en una prueba y propone la defensa. */
+    blue: agent.default({ model: 'opus', maxUsd: 3 }),
     /** Mide a los demás agentes y propone cambios a sus instrucciones. */
     evaluator: agent.default({ model: 'opus', maxUsd: 2 }),
   }),

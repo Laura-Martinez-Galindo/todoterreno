@@ -61,7 +61,7 @@ test('una clave no llega a QA: vuelve al constructor', async () => {
   assert.equal(factory.calls.filter(({ step }) => step === 'verify').length, 1);
 });
 
-test('una línea delicada suma la sesión de ataque, y la persona la ve', async () => {
+test('una línea delicada llama al equipo rojo, y la persona la ve', async () => {
   const factory = await newFactory({
     build: async (_, cwd) => {
       await write(cwd, { 'src/sum.js': `${RIGHT}export const show = (node, text) => { node.innerHTML = text; };\n` });
@@ -70,9 +70,8 @@ test('una línea delicada suma la sesión de ataque, y la persona la ve', async 
   });
   await untilBuilt(factory);
   assert.deepEqual((await factory.ticket()).run.sensitive, ['src/sum.js:2 muestra HTML sin limpiar']);
-  const reviews = factory.calls.filter(({ step }) => step === 'verify');
-  assert.equal(reviews.length, 2);
-  assert.match(reviews[1]?.text ?? '', /Partes delicadas para la seguridad/);
+  assert.match(factory.calls.find(({ step }) => step === 'attack')?.text ?? '', /src\/sum\.js:2 muestra HTML/);
+  assert.match(factory.calls.find(({ step }) => step === 'verify')?.text ?? '', /Partes delicadas para la seguridad/);
 });
 
 test('un resultado que cambia solo se devuelve como inestable', async () => {

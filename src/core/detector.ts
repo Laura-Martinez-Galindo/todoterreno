@@ -135,7 +135,7 @@ function hasOpenDecisions(specId: string, state: State): boolean {
 const openReviews = (state: State): number => state.tickets.filter(({ run, merged }) => run?.status === 'ready' && !merged).length;
 
 /** Lo que atrapó un control ya tiene quién lo vigile. Se aprende de lo que solo vieron QA o una persona. */
-export const escaped = ({ source }: Failure): boolean => source === 'QA' || source === 'persona';
+export const escaped = ({ source }: Failure): boolean => ['QA', 'equipo rojo', 'persona'].includes(source);
 
 function missingLessons({ tickets, lessons }: State): Pending[] {
   const unlearned = tickets

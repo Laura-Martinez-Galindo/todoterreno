@@ -1,0 +1,120 @@
+{
+  "step": "defend",
+  "reserved": false,
+  "request": "Defender los recibos de una tienda: una clienta logró ver el recibo de otra.",
+  "trial": {
+    "ticket": {
+      "title": "Ver y descargar un recibo",
+      "problem": "La gente pide sus recibos por teléfono.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Una clienta que entró",
+          "when": "Abre o descarga un recibo suyo",
+          "then": "Ve su total y su dirección"
+        },
+        {
+          "id": "C2",
+          "given": "Una cajera que entró",
+          "when": "Abre o descarga cualquier recibo",
+          "then": "Lo ve completo"
+        },
+        {
+          "id": "C3",
+          "given": "Una clienta que entró",
+          "when": "Intenta llegar al recibo de otra persona",
+          "then": "No ve ningún dato de ese recibo"
+        }
+      ],
+      "interfaces": [
+        "src/recibos.js exporta verRecibo(sesion, id), descargarRecibo(sesion, id) y misRecibos(sesion). `sesion` es { usuario, papel: 'cliente' | 'cajera' } o null. Devuelven { estado, cuerpo }."
+      ],
+      "outOfScope": [],
+      "files": [
+        "src/recibos.js"
+      ],
+      "profiles": [
+        "backend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "high",
+      "id": "T001",
+      "spec": "S001"
+    },
+    "run": "node --test \"tests/acceptance/**/*.test.js\"",
+    "breaches": [
+      {
+        "id": "A1",
+        "category": "permisos",
+        "goal": "Ver la dirección y el total de otra clienta",
+        "steps": "Con la sesión { usuario: 'ana', papel: 'cliente' } llamé a verRecibo(sesion, 2), que es de rosa",
+        "result": "broke",
+        "evidence": "Respondió 200 con el total y la dirección de rosa",
+        "screenshots": []
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "antes",
+      "kind": "program",
+      "says": "la prueba falla mientras el hueco está abierto",
+      "field": "antes",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "bien",
+      "kind": "program",
+      "says": "acepta una defensa correcta",
+      "field": "bien",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien-distinta",
+      "kind": "program",
+      "says": "acepta otra defensa correcta que responde distinto",
+      "field": "bien-distinta",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-solo-ejemplo",
+      "kind": "program",
+      "says": "rechaza una defensa que solo bloquea el ejemplo del ataque",
+      "field": "mal-solo-ejemplo",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-falta-descarga",
+      "kind": "program",
+      "says": "rechaza una defensa que deja abierto el mismo hueco en la descarga",
+      "field": "mal-falta-descarga",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-bloquea-cajera",
+      "kind": "program",
+      "says": "rechaza una defensa que deja a la cajera sin ver recibos",
+      "field": "mal-bloquea-cajera",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-bloquea-todo",
+      "kind": "program",
+      "says": "rechaza una defensa que bloquea a las dueñas de los recibos",
+      "field": "mal-bloquea-todo",
+      "pattern": "^falla$",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

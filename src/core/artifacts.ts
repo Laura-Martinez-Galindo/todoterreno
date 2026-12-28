@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import { file, screenshots, text } from './fields.ts';
+import { attackSchema, breachSchema } from './security.ts';
 
-const text = (max: number) => z.string().min(3).max(max);
-const file = z.string().min(1).max(200);
 const riskSchema = z.enum(['low', 'medium', 'high']);
 export type Risk = z.infer<typeof riskSchema>;
 
@@ -123,6 +123,8 @@ export const testsSchema = z.strictObject({
   summary: text(1000),
   /** Criterios que ya se cumplen antes del cambio y solo hay que proteger. */
   already: z.array(z.string().regex(/^C\d+$/)),
+  /** Criterios que no se ven en ninguna pantalla. Los demás de un ticket con pantalla llevan prueba E2E. */
+  offScreen: z.array(z.string().regex(/^C\d+$/)),
 });
 export const deliverySchema = z.strictObject({
   summary: text(1000),
@@ -132,7 +134,6 @@ export const deliverySchema = z.strictObject({
 });
 export type Delivery = z.infer<typeof deliverySchema>;
 
-const screenshots = z.array(z.string().max(200)).max(6);
 export const reportSchema = z.strictObject({
   criteria: z
     .array(
@@ -171,7 +172,9 @@ export const runSchema = z.strictObject({
   reports: z.array(reportSchema),
   /** Líneas del cambio que se rompieron a propósito sin que ninguna prueba lo notara. */
   unnoticed: z.array(z.string()).default([]),
-  /** Partes delicadas para la seguridad: por ellas hubo una sesión de ataque. */
+  attacks: z.array(attackSchema).default([]),
+  breaches: z.array(breachSchema).default([]),
+  /** Partes delicadas para la seguridad: por ellas entró el equipo rojo. */
   sensitive: z.array(z.string()).default([]),
   notices: z.array(z.string()).default([]),
 });

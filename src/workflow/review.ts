@@ -1,29 +1,58 @@
 import type { Failure, Report } from '../core/artifacts.ts';
 import type { Input } from '../core/handoffs.ts';
 import { reportFailure } from '../core/prompt.ts';
+import { ATTACKS, type Attack } from '../core/security.ts';
 import type { Dependencies, OpenApp } from './ports.ts';
 
 type Request = Omit<Input<'verify'>, 'app'>;
 type Tools = Pick<Dependencies, 'agents' | 'openApp' | 'log'>;
+type Assault = Omit<Input<'attack'>, 'app'>;
 interface Result {
   readonly report: Report | null;
   readonly failure: Omit<Failure, 'commit'> | null;
 }
 
-/** Una sesión de QA. Si el proyecto tiene aplicación, la abre limpia para esta sesión y la cierra al terminar. */
+/** Una sesión de QA. */
 export async function review(request: Request, cwd: string, deps: Tools): Promise<Result> {
+  const result = await withApp(cwd, deps, (app) => judge(request, cwd, app, deps));
+  return 'problem' in result ? { report: null, failure: { source: 'abrir la aplicación', detail: result.problem } } : result;
+}
+
+/** Una sesión del equipo rojo, contra la copia local y nada más. */
+export const attack = (request: Assault, cwd: string, deps: Tools): Promise<{ attacks: Attack[] } | { problem: string }> =>
+  withApp(cwd, deps, async (app) => {
+    deps.log(`Equipo rojo: intenta romper el cambio${app === null ? ' leyendo el código' : ' en la aplicación'}`);
+    const reject = async ({ attacks }: { attacks: Attack[] }): Promise<string | null> => attackProblem(attacks, app === null ? null : await app.screenshots());
+    const report = await deps.agents.ask('attack', { ...request, app: app?.url ?? null }, cwd, reject, app?.browser);
+    await app?.keep(`${request.ticket.id}-ataques`, names(report.attacks));
+    return report;
+  });
+
+/** Si el proyecto tiene aplicación, la abre limpia para esta sesión y la cierra al terminar. */
+async function withApp<T>(cwd: string, deps: Tools, work: (app: OpenApp | null) => Promise<T>): Promise<T | { problem: string }> {
   const app = await deps.openApp(cwd);
-  if (app === null) return judge(request, cwd, null, deps);
-  if ('problem' in app) return { report: null, failure: { source: 'abrir la aplicación', detail: app.problem } };
+  if (app === null) return work(null);
+  if ('problem' in app) return { problem: app.problem };
   try {
-    return await judge(request, cwd, app, deps);
+    return await work(app);
   } finally {
     await app.close();
   }
 }
 
+/** Sin ataque demostrado no hay hueco, y sin intentarlo no se puede decir que resistió. */
+export function attackProblem(attacks: readonly Attack[], taken: readonly string[] | null): string | null {
+  const missing = ATTACKS.filter((category) => !attacks.some((item) => item.category === category));
+  if (missing.length > 0) return `Falta decir qué pasó con: ${missing.join(', ')}. Si no aplica, usa \`untested\` y explica por qué`;
+  if (attacks.every(({ result }) => result === 'untested')) return 'No intentaste ningún ataque';
+  if (taken === null) return null;
+  const unproven = attacks.find(({ result, screenshots }) => result === 'broke' && screenshots.length === 0);
+  if (unproven !== undefined) return `«${unproven.goal}» no trae una captura que lo demuestre`;
+  return inventedProblem(names(attacks), taken);
+}
+
 async function judge(request: Request, cwd: string, app: OpenApp | null, deps: Tools): Promise<Result> {
-  deps.log(`QA ${request.mode === 'attack' ? 'intenta romper el cambio' : 'comprueba cada criterio'}${app === null ? '' : ' usando la aplicación'}`);
+  deps.log(`QA comprueba cada criterio${app === null ? '' : ' usando la aplicación'}`);
   const input = { ...request, app: app === null ? null : app.url };
   const reject = async (report: Report): Promise<string | null> => reportProblem(report, request, app === null ? null : await app.screenshots());
   const report = await deps.agents.ask('verify', input, cwd, reject, app?.browser);
@@ -45,11 +74,16 @@ export function reportProblem(report: Report, { ticket }: Pick<Request, 'ticket'
   return screenshotProblem(report, taken);
 }
 
-const cited = ({ criteria, findings }: Report): string[] => [...criteria, ...findings].flatMap(({ screenshots }) => screenshots.map(fileName));
+const names = (items: readonly { readonly screenshots: readonly string[] }[]): string[] => items.flatMap(({ screenshots }) => screenshots.map(fileName));
+const cited = ({ criteria, findings }: Report): string[] => names([...criteria, ...findings]);
 
 function screenshotProblem(report: Report, taken: readonly string[]): string | null {
   const unproven = report.criteria.find(({ method, screenshots }) => method === 'app' && screenshots.length === 0);
   if (unproven !== undefined) return `${unproven.criterion} dice que se comprobó en la aplicación, pero no trae capturas`;
-  const invented = cited(report).find((name) => !taken.includes(name));
+  return inventedProblem(cited(report), taken);
+}
+
+function inventedProblem(shown: readonly string[], taken: readonly string[]): string | null {
+  const invented = shown.find((name) => !taken.includes(name));
   return invented === undefined ? null : `La captura ${invented} no existe. Las que hay son: ${taken.join(', ') || 'ninguna'}`;
 }

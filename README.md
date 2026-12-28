@@ -13,7 +13,7 @@ npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
-npm run factory -- mejorar qa       # mide a un agente (planificador, qa o pruebas) y propone cambios a sus instrucciones
+npm run factory -- mejorar qa       # mide a un agente (planificador, qa, pruebas, rojo o azul) y propone cambios a sus instrucciones
 npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
 
@@ -26,6 +26,8 @@ npm run factory -- mejoras          # ves esos cambios con sus resultados y deci
 | Arquitecto | Una pregunta, la especificación y el código | Opciones; tras tu elección, contratos y reglas en código | Tú, autor de pruebas y constructor |
 | Autor de pruebas | El ticket y los contratos | Pruebas que fallan hasta que el cambio exista | El programa y QA |
 | Constructor | El ticket, los contratos y las skills de su perfil | Código y nota de entrega, o un pedido de cambio de contrato | El programa y tú |
+| Equipo rojo | El ticket, el cambio, sus partes delicadas y la aplicación abierta | Un intento por categoría: logrado, resistió o sin probar | El programa, el equipo azul y tú |
+| Equipo azul | Los ataques que funcionaron y el código con el hueco | Una prueba que repite cada ataque, su causa y la defensa | El programa, el constructor y tú |
 | Evaluador | Entregas de otros agentes, sin saber qué versión las produjo | Respuestas con cita, casos de prueba y cambios de instrucciones | El programa y tú |
 | QA | El ticket, el código, los resultados de los controles y la aplicación abierta | Un resultado con evidencia y capturas por criterio | El programa y tú |
 
@@ -41,7 +43,7 @@ Cuando QA o una persona encuentra algo que los controles no vieron, el autor de 
 
 ## Cómo mejoran los agentes
 
-`mejorar <agente>` hace esto con el planificador, QA y el autor de pruebas; los demás se agregan cuando tengan casos propios en `evals/`:
+`mejorar <agente>` hace esto con el planificador, QA, el autor de pruebas y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:
 
 1. Si corregiste una especificación, el evaluador inventa un caso con el mismo error y datos falsos. El caso queda solo si el agente vuelve a fallar.
 2. El evaluador responde entregas cuya respuesta ya se conoce. Si se equivoca, no se mide nada.
@@ -73,10 +75,13 @@ Para medirlo, cada caso de `evals/pruebas-*` trae soluciones correctas y equivoc
 ## Cómo se cuida la seguridad
 
 - **Claves:** si una línea nueva trae una clave conocida, el cambio vuelve al constructor. El informe dice dónde, nunca el valor.
-- **Partes delicadas:** una entrada nueva al servidor, permisos, sesiones, HTML sin limpiar o comandos suman una sesión de ataque, aunque el riesgo sea bajo.
+- **Partes delicadas:** una entrada nueva al servidor, permisos, sesiones, HTML sin limpiar o comandos llaman al equipo rojo, aunque el riesgo sea bajo.
+- **Equipo rojo:** entra después de QA si el riesgo es alto o hay partes delicadas. Ataca solo la copia local y debe decir qué pasó en cada categoría.
+- **Equipo azul:** entra solo si un ataque funcionó. Escribe una prueba que lo repite y otra del uso normal. El programa exige que hoy la primera falle y la segunda pase.
+- El constructor corrige, el programa corre esas pruebas y el equipo rojo vuelve a atacar. Las pruebas quedan en el proyecto.
 - **Avisos para ti:** dependencias nuevas y pruebas quitadas.
 
-Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de dependencias (`npm audit --audit-level=high`), gitleaks y semgrep. Ninguno de ellos detecta bien quién puede hacer qué: para eso está la sesión de ataque.
+Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de dependencias (`npm audit --audit-level=high`), gitleaks y semgrep. Ninguno de ellos detecta bien quién puede hacer qué: para eso está el equipo rojo.
 
 ## Cómo revisa QA
 
@@ -95,6 +100,7 @@ Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de de
 - **`contracts`**: archivos que solo cambia el arquitecto, con tu aprobación.
 - **`risk`**: rutas de riesgo medio y alto. El riesgo decide qué apruebas y cuántas veces revisa QA.
 - **`acceptance`**: `run` corre todas las pruebas de aceptación y `one` solo las que contienen `{name}`, por ejemplo `npx vitest run tests/acceptance -t "{name}"`. Sin `one`, el programa solo comprueba que falle el conjunto.
+- **`acceptance.e2e`**: dónde van las pruebas de la aplicación completa, por ejemplo `["tests/acceptance/e2e/**"]`. Con este campo, cada criterio que se ve en pantalla debe tener la suya. `acceptance.run` debe correrlas también.
 - **`app`**: cómo abrir la aplicación para que QA la use, por ejemplo `{ "start": "npm run dev", "url": "http://localhost:3000/" }`. Acepta `browser` (`chrome` o `msedge`), `waitSeconds` y `allowedHosts`. Sin este campo, QA solo lee el código y lo dice en su informe.
 - **`limits`**: intentos, revisiones abiertas, tamaños y gasto por sesión.
 
@@ -115,5 +121,4 @@ En cada proyecto, `factory/` guarda especificaciones, decisiones, tickets y apro
 
 - Los agentes no tienen terminal, pero los controles ejecutan en tu computador el código que ellos escriben. Úsala solo en proyectos tuyos y sin credenciales de producción.
 - Un cambio aprobado pasó pocos casos, tres veces cada uno: reduce los errores conocidos, no garantiza los demás.
-- QA lee el código, también en modo ataque; todavía no abre la aplicación en un navegador.
 - Si integras una rama con *squash*, la fábrica no la reconoce como integrada.

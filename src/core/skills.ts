@@ -9,18 +9,21 @@ export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
   spec: ['descubrimiento', 'requisitos'],
   tickets: ['dividir-trabajo', 'requisitos'],
   replan: ['dividir-trabajo', 'requisitos'],
+  defend: ['defensa', 'diseno-de-pruebas'],
   lesson: ['reglas-aprendidas', 'diseno-de-pruebas'],
 };
 
 /** Lo que decide qué skills hacen falta. Sale de la entrada del paso, no del agente. */
 interface Situation {
   readonly app?: unknown;
-  readonly mode?: unknown;
   readonly ticket?: unknown;
 }
 
-export function skillsOf(step: StepName, { app, mode, ticket }: Situation = {}): readonly string[] {
-  if (step === 'verify') return ['revision-con-evidencia', ...(typeof app === 'string' ? ['explorar-app'] : []), ...(mode === 'attack' ? ['ataque'] : [])];
+const exploring = (app: unknown): readonly string[] => (typeof app === 'string' ? ['explorar-app'] : []);
+
+export function skillsOf(step: StepName, { app, ticket }: Situation = {}): readonly string[] {
+  if (step === 'verify') return ['revision-con-evidencia', ...exploring(app)];
+  if (step === 'attack') return ['ataque', ...exploring(app)];
   if (step === 'tests') return ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : [])];
   return STEP_SKILLS[step] ?? [];
 }

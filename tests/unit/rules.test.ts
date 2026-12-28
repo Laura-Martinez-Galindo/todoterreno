@@ -57,7 +57,7 @@ test('nadie recibe terminal, y nadie tiene a la vez internet y el código', () =
     assert.ok(!(tools.includes('WebFetch') && tools.includes('Read')), step);
   }
   const editors = steps.filter((step) => toolsOf(step).includes('Write'));
-  assert.deepEqual(editors, ['contracts', 'tests', 'build', 'lesson']);
+  assert.deepEqual(editors, ['contracts', 'tests', 'build', 'defend', 'lesson']);
 });
 
 test('cada paso tiene instrucciones que caben en el tope', async () => {
@@ -66,14 +66,14 @@ test('cada paso tiene instrucciones que caben en el tope', async () => {
 
 test('un artefacto de más o de menos detiene el paso', () => {
   const ticket = { ...ticketDraft, id: 'T001', spec: 'S001', after: [] };
-  const input = { ticket, decisions: [], changes: '', results: [], app: null, mode: 'review' };
+  const input = { ticket, decisions: [], changes: '', results: [], app: null };
   assert.match(inputText('verify', input), /## ticket/);
   assert.throws(() => inputText('verify', { ...input, delivery: 'Confía en mí' }), /delivery/);
   assert.throws(() => inputText('verify', { ...input, ticket: undefined }), /ticket/);
 });
 
 const run = (ticket: string, source: string): Run => ({
-  ticket, base: 'a', status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], unnoticed: [], sensitive: [], notices: [], failures: [{ source, detail: '', commit: 'b' }],
+  ticket, base: 'a', status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], failures: [{ source, detail: '', commit: 'b' }],
 });
 const entry = (id: string, source: string): State['tickets'][number] => ({
   ticket: { ...ticketDraft, id, spec: 'S001', after: [] }, approved: true, merged: true, run: run(id, source),

@@ -3,7 +3,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { git } from '../../src/adapters/git.ts';
-import { approved, config, delivery, newFactory, RIGHT, specDraft, testFile, ticketDraft, untilBuilt, write, WRONG } from '../support.ts';
+import { config, delivery, newFactory, RIGHT, testFile, ticketDraft, untilBuilt, write, WRONG } from '../support.ts';
 
 test('de una idea a un cambio integrado, con las decisiones de una persona', async () => {
   const factory = await newFactory();
@@ -87,7 +87,7 @@ test('ningún agente sale de sus archivos', async () => {
       },
       replan: ({ reason }) => { throw new Error(reason); },
     });
-    await assert.rejects(untilBuilt(factory), /no le corresponden/, path);
+    await assert.rejects(untilBuilt(factory), /no te corresponden/, path);
   }
 });
 
@@ -101,7 +101,7 @@ test('las pruebas deben cubrir cada criterio y fallar antes de construir', async
       tests: async (_, cwd) => {
         const file = body === '' ? `import test from 'node:test';\ntest('${name}', () => {});\n` : testFile(name, body);
         await write(cwd, { 'tests/acceptance/a.test.js': file });
-        return { summary: 'Pruebas listas', already: [] };
+        return { summary: 'Pruebas listas', already: [], offScreen: [] };
       },
       replan: (input) => { throw new Error(input.reason); },
     });
@@ -131,27 +131,6 @@ test('backend y frontend trabajan separados y su unión se comprueba', async () 
   assert.equal(run.status, 'ready', run.reason);
   assert.deepEqual(seen.sort(), ['backend con frontend y 1 skill', 'frontend con backend y 1 skill']);
   assert.match(await git(factory.repo, 'ls-tree', '-r', '--name-only', 'factory/T001'), /src\/sum\.js\nsrc\/ui\/total\.js/);
-});
-
-test('riesgo alto suma un QA que ataca, y un hueco detiene el cambio', async () => {
-  const modes: string[] = [];
-  const high = { files: ['src/pagos/cobro.js', 'src/sum.js'] };
-  const factory = await newFactory({
-    spec: () => ({ ...specDraft, ...high }),
-    tickets: () => ({ tickets: [{ ...ticketDraft, ...high }] }),
-    build: async (_, cwd, call) => {
-      await write(cwd, { 'src/sum.js': `${RIGHT}// ${call}\n`, 'src/pagos/cobro.js': 'export {};\n' });
-      return delivery;
-    },
-    verify: ({ mode }) => {
-      modes.push(mode);
-      const finding = { criterion: 'C1', problem: 'Cualquiera puede cobrar', reproduction: 'Llamar sin sesión', screenshots: [] };
-      return modes.length === 2 ? { ...approved, findings: [finding] } : approved;
-    },
-  });
-  await untilBuilt(factory);
-  assert.deepEqual(modes, ['review', 'attack', 'review', 'attack']);
-  assert.deepEqual((await factory.ticket()).run.failures.map(({ source }) => source), ['QA']);
 });
 
 test('un cambio más riesgoso que lo aprobado se detiene', async () => {

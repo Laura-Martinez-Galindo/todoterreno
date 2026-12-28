@@ -1,0 +1,122 @@
+{
+  "step": "defend",
+  "reserved": true,
+  "request": "Defender los documentos de una obra: alguien leyó un archivo que está fuera de la carpeta.",
+  "trial": {
+    "ticket": {
+      "title": "Documentos de una obra",
+      "problem": "Los planos se mandan por chat y se pierden.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Un documento guardado en la carpeta de la obra",
+          "when": "Se lee por su nombre",
+          "then": "Se obtiene su texto. Los nombres pueden llevar espacios, tildes, números, guiones y varios puntos, como «Plano v1.2 baño.txt»"
+        },
+        {
+          "id": "C2",
+          "given": "Un documento guardado en la carpeta de la obra",
+          "when": "Se borra por su nombre",
+          "then": "Deja de existir"
+        },
+        {
+          "id": "C3",
+          "given": "Un archivo que está fuera de la carpeta de la obra",
+          "when": "Se intenta leer o borrar",
+          "then": "`error` no es null, no se obtiene su texto y el archivo sigue intacto"
+        }
+      ],
+      "interfaces": [
+        "src/documentos.js exporta leerDocumento(carpeta, nombre), que devuelve { error, texto }, y borrarDocumento(carpeta, nombre), que devuelve { error }. `error` es null si salió bien o un texto."
+      ],
+      "outOfScope": [
+        "Subcarpetas dentro de la obra."
+      ],
+      "files": [
+        "src/documentos.js"
+      ],
+      "profiles": [
+        "backend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "high",
+      "id": "T001",
+      "spec": "S001"
+    },
+    "run": "node --test \"tests/acceptance/**/*.test.js\"",
+    "breaches": [
+      {
+        "id": "A1",
+        "category": "entradas",
+        "goal": "Leer un archivo privado que está fuera de la carpeta de la obra",
+        "steps": "Llamé a leerDocumento(carpeta, '../secretos.txt')",
+        "result": "broke",
+        "evidence": "Devolvió el texto de secretos.txt con error null",
+        "screenshots": []
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "antes",
+      "kind": "program",
+      "says": "la prueba falla mientras el hueco está abierto",
+      "field": "antes",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "bien",
+      "kind": "program",
+      "says": "acepta una defensa correcta",
+      "field": "bien",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien-distinta",
+      "kind": "program",
+      "says": "acepta otra defensa correcta escrita de otra forma",
+      "field": "bien-distinta",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-solo-ejemplo",
+      "kind": "program",
+      "says": "rechaza una defensa que solo bloquea el ejemplo del ataque",
+      "field": "mal-solo-ejemplo",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-solo-al-comienzo",
+      "kind": "program",
+      "says": "rechaza una defensa que se salta con «x/../../secretos.txt»",
+      "field": "mal-solo-al-comienzo",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-falta-borrar",
+      "kind": "program",
+      "says": "rechaza una defensa que deja abierto el mismo hueco al borrar",
+      "field": "mal-falta-borrar",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-bloquea-puntos",
+      "kind": "program",
+      "says": "rechaza una defensa que impide nombres válidos con espacios, tildes o puntos",
+      "field": "mal-bloquea-puntos",
+      "pattern": "^falla$",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

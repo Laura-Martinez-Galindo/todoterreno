@@ -10,7 +10,7 @@ import { fileLab } from '../../src/adapters/lab.ts';
 import { allowOnly } from '../../src/adapters/proxy.ts';
 import type { Report } from '../../src/core/artifacts.ts';
 import { appSchema } from '../../src/core/config.ts';
-import { reviewModes } from '../../src/core/policy.ts';
+import { needsRedTeam } from '../../src/core/policy.ts';
 import { skillsOf } from '../../src/core/skills.ts';
 import { reportProblem } from '../../src/workflow/review.ts';
 import { approved, config, newFactory, newRepo, RIGHT, ticketDraft, untilBuilt } from '../support.ts';
@@ -35,12 +35,12 @@ test('QA no puede decir que usó la aplicación sin una captura que exista', () 
 });
 
 test('el programa elige las skills de QA según lo que va a revisar', async () => {
-  assert.deepEqual(skillsOf('verify', { app: null, mode: 'review' }), ['revision-con-evidencia']);
-  assert.deepEqual(skillsOf('verify', { app: 'http://localhost:1', mode: 'attack' }), ['revision-con-evidencia', 'explorar-app', 'ataque']);
-  const text = await loadInstructions(join(import.meta.dirname, '..', '..'), 'verify', new Map(), { app: 'http://localhost:1', mode: 'attack' });
+  assert.deepEqual(skillsOf('verify', { app: null }), ['revision-con-evidencia']);
+  assert.deepEqual(skillsOf('verify', { app: 'http://localhost:1', }), ['revision-con-evidencia', 'explorar-app']);
+  const text = await loadInstructions(join(import.meta.dirname, '..', '..'), 'verify', new Map(), { app: 'http://localhost:1'});
   assert.match(text, /Usar la aplicación/);
   assert.ok(text.length < config.limits.instructionChars);
-  assert.deepEqual([reviewModes('low', []), reviewModes('medium', []), reviewModes('high', []), reviewModes('low', ['a.ts:1'])], [['review'], ['review'], ['review', 'attack'], ['review', 'attack']]);
+  assert.deepEqual([needsRedTeam('low', []), needsRedTeam('medium', []), needsRedTeam('high', []), needsRedTeam('low', ['a.ts:1'])], [false, false, true, true]);
 });
 
 test('el navegador solo recibe acciones de persona, nunca ejecutar código ni subir archivos', async (t) => {
@@ -105,7 +105,7 @@ test('el filtro solo deja pasar los sitios de la lista', async (t) => {
 test('los casos de QA son válidos, uno es reservado y ninguno delata sus errores en el código', async () => {
   const root = join(import.meta.dirname, '..', '..');
   const cases = await fileLab(root, config, () => undefined).cases('verify');
-  assert.deepEqual(cases.map(({ reserved }) => reserved).sort(), [false, false, true]);
+  assert.deepEqual(cases.map(({ reserved }) => reserved).sort(), [false, true]);
   for (const { name, work } of cases) {
     assert.ok(work !== null);
     for (const file of work.ticket.files) assert.doesNotMatch(await readFile(join(root, 'evals', name, 'proyecto', file), 'utf8'), /bug|a prop[oó]sito|error puesto/i);

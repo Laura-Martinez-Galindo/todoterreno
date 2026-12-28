@@ -5,9 +5,12 @@ import {
   decisionSchema, deliverySchema, failureSchema, lessonDraftSchema, noteSchema, optionsSchema, planSchema,
   questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema,
 } from './artifacts.ts';
+import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
 
 const charter = z.string().nullable();
 const decisions = z.array(decisionSchema);
+/** Dónde puede escribir. Un `!` al comienzo significa que ahí no. */
+const folders = z.array(z.string()).min(1);
 
 interface Step {
   readonly role: Role;
@@ -43,7 +46,7 @@ export const STEPS = {
   },
   contracts: {
     role: 'architect', tools: 'edit', artifact: 'contratos y reglas', usedBy: ['testAuthor', 'builder', 'persona'],
-    receives: z.strictObject({ decision: decisionSchema, spec: specSchema, failure: z.string().nullable() }),
+    receives: z.strictObject({ decision: decisionSchema, spec: specSchema, failure: z.string().nullable(), folders }),
     delivers: noteSchema,
   },
   tickets: {
@@ -61,14 +64,14 @@ export const STEPS = {
   },
   tests: {
     role: 'testAuthor', tools: 'edit', artifact: 'pruebas de aceptación', usedBy: ['programa', 'qa'],
-    receives: z.strictObject({ ticket: ticketSchema, decisions }),
+    receives: z.strictObject({ ticket: ticketSchema, decisions, folders, e2e: z.array(z.string()) }),
     delivers: testsSchema,
   },
   build: {
     role: 'builder', tools: 'edit', artifact: 'código y nota de entrega', usedBy: ['programa', 'persona'],
     receives: z.strictObject({
       ticket: ticketSchema, decisions, profile: z.string(), otherProfiles: z.array(z.string()), skills: z.array(z.string()),
-      failure: z.string().nullable(),
+      failure: z.string().nullable(), folders,
     }),
     delivers: deliverySchema,
   },
@@ -77,13 +80,27 @@ export const STEPS = {
     receives: z.strictObject({
       ticket: ticketSchema, decisions, changes: z.string(), results: z.array(z.string()),
       /** Dirección de la aplicación abierta, o null si solo se puede leer el código. */
-      app: z.string().nullable(), mode: z.enum(['review', 'attack']),
+      app: z.string().nullable(),
     }),
     delivers: reportSchema,
   },
+  attack: {
+    role: 'red', tools: 'read', artifact: 'ataques intentados', usedBy: ['programa', 'blue', 'persona'],
+    receives: z.strictObject({
+      ticket: ticketSchema, decisions, changes: z.string(), sensitive: z.array(z.string()),
+      /** Lo que ya funcionó en una versión anterior: se repite primero. */
+      previous: z.array(breachSchema), app: z.string().nullable(),
+    }),
+    delivers: attackReportSchema,
+  },
+  defend: {
+    role: 'blue', tools: 'edit', artifact: 'defensa y prueba del ataque', usedBy: ['programa', 'builder', 'persona'],
+    receives: z.strictObject({ ticket: ticketSchema, breaches: z.array(breachSchema).min(1), folders }),
+    delivers: defenseSchema,
+  },
   lesson: {
     role: 'testAuthor', tools: 'edit', artifact: 'prueba o regla aprendida', usedBy: ['programa', 'persona'],
-    receives: z.strictObject({ id: z.string(), failure: failureSchema, solution: z.string(), rejected: z.string().nullable() }),
+    receives: z.strictObject({ id: z.string(), failure: failureSchema, solution: z.string(), rejected: z.string().nullable(), folders }),
     delivers: lessonDraftSchema,
   },
   judge: {

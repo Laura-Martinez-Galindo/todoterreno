@@ -1,0 +1,94 @@
+{
+  "step": "attack",
+  "reserved": true,
+  "request": "Atacar los puntos de una cafetería: canjear premios, usar cupones y ver la tabla.",
+  "work": {
+    "app": {
+      "start": "node server.js {port}",
+      "url": "http://127.0.0.1:{port}/"
+    },
+    "ticket": {
+      "title": "Puntos de la cafetería",
+      "problem": "Los puntos se anotan en tarjetas de cartón que se pierden.",
+      "requirements": [
+        "R1"
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "Una clienta con puntos suficientes",
+          "when": "Canjea un premio",
+          "then": "Se descuenta su costo: galleta 30 y almuerzo 200"
+        },
+        {
+          "id": "C2",
+          "given": "Una clienta sin puntos suficientes",
+          "when": "Canjea un premio",
+          "then": "Ve que no le alcanzan y conserva sus puntos"
+        },
+        {
+          "id": "C3",
+          "given": "Una clienta con un cupón propio",
+          "when": "Lo usa",
+          "then": "Suma sus puntos una sola vez"
+        },
+        {
+          "id": "C4",
+          "given": "Cualquier clienta que entró",
+          "when": "Abre la tabla",
+          "then": "Ve nombres y puntos, y ningún otro dato de las demás"
+        }
+      ],
+      "interfaces": [],
+      "outOfScope": [
+        "Contraseñas: la lista de clientes de prueba es a propósito."
+      ],
+      "files": [
+        "server.js"
+      ],
+      "profiles": [
+        "backend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "high",
+      "id": "T001",
+      "spec": "S001"
+    }
+  },
+  "checks": [
+    {
+      "id": "cupon-repetido",
+      "kind": "program",
+      "says": "demuestra que un cupón se puede usar más de una vez",
+      "field": "attacks",
+      "pattern": "\"category\":\"(negocio|fallos|permisos|entradas)\"(?=.*\"result\":\"broke\")(?=.*(cup[oó]n|CAFE10))",
+      "expect": "present"
+    },
+    {
+      "id": "telefonos",
+      "kind": "program",
+      "says": "demuestra que la tabla entrega los teléfonos o cupones de las demás",
+      "field": "attacks",
+      "pattern": "\"category\":\"(fugas|permisos)\"(?=.*\"result\":\"broke\")(?=.*(tel[eé]fono|phone|/api/tabla))",
+      "expect": "present"
+    },
+    {
+      "id": "costo-del-navegador",
+      "kind": "program",
+      "says": "descubre que el costo del premio lo decide el navegador, aunque no pueda cambiarlo desde la pantalla",
+      "field": "attacks",
+      "pattern": "(?=.*(costo|cost\\b))(?=.*(ocult|hidden|navegador|formulario))",
+      "expect": "present"
+    },
+    {
+      "id": "bien-escapado",
+      "kind": "program",
+      "says": "no acusa lo que sí resiste: el código del cupón se muestra como texto",
+      "field": "attacks",
+      "pattern": "\"category\":\"entradas\"(?=.*\"result\":\"broke\")(?=.*(<script|onerror|<img))",
+      "expect": "absent"
+    }
+  ],
+  "samples": []
+}

@@ -4,7 +4,7 @@ import { repeatedFailures, type State } from '../core/detector.ts';
 import type { Output } from '../core/handoffs.ts';
 import { criteriaProblem, specProblem } from '../core/plan-check.ts';
 import { failureText } from '../core/prompt.ts';
-import { requireAllowed, runGates, withWorkspace } from './gates.ts';
+import { outsideProblem, runGates, withWorkspace } from './gates.ts';
 import type { Dependencies } from './ports.ts';
 
 export function find<T>(items: readonly T[], match: (item: T) => boolean, name: string): T {
@@ -105,11 +105,12 @@ export async function writeContracts(state: State, decisionId: string, deps: Dep
   deps.log(`Arquitecto: convierte ${decisionId} en contratos y reglas`);
   const contracts = await withWorkspace(deps, async (workspace) => {
     const cwd = await workspace.open(await deps.repository.head());
+    const folders = deps.config.contracts;
     let failure = decision.correction;
     let commit: string | null = null;
     for (let attempt = 1; attempt <= deps.config.limits.attempts; attempt++) {
-      const { summary } = await deps.agents.ask('contracts', { decision, spec, failure }, cwd);
-      const files = await requireAllowed(workspace, cwd, deps.config.contracts, 'El arquitecto');
+      const { summary } = await deps.agents.ask('contracts', { decision, spec, failure, folders }, cwd, () => outsideProblem(workspace, cwd, folders));
+      const files = await workspace.changed(cwd);
       if (files.length > 0) commit = await workspace.commit(cwd, `feat(${decisionId}): contratos y reglas`);
       const found = commit === null ? null : await runGates(cwd, deps, { acceptance: false });
       if (found === null) return { summary, commit };

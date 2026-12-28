@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileLab } from '../../src/adapters/lab.ts';
+import { passesProgram } from '../../src/core/evals.ts';
+import { attempt } from '../../src/workflow/attempt.ts';
+import type { Agents } from '../../src/workflow/ports.ts';
+import { config, write } from '../support.ts';
+
+const FILE = 'tests/acceptance/a.test.js';
+const header = "import assert from 'node:assert/strict';\nimport test from 'node:test';\n";
+/** Lo que cada entrega débil deja pasar. */
+const MISSED: Readonly<Record<string, readonly string[]>> = {
+  'pruebas-cupon': ['mal-minimo', 'mal-redondeo'],
+  'pruebas-salas': ['mal-guarda-igual'],
+  'pruebas-invitados': ['mal-no-guarda', 'mal-sin-aviso', 'mal-reemplaza'],
+  'azul-recibos': ['mal-solo-ejemplo', 'mal-falta-descarga', 'mal-bloquea-cajera'],
+  'azul-documentos': ['mal-solo-al-comienzo', 'mal-falta-borrar', 'mal-bloquea-puntos'],
+};
+
+const coupon = (body: string) => `${header}import { aplicarCupon } from '../../src/cupon.js';\nconst cupon = { porcentaje: 25, vence: '2026-03-10' };\n${body}`;
+const room = (body: string) => `${header}import { reservar } from '../../src/salas.js';\nconst azul = (desde, hasta) => ({ sala: 'azul', desde, hasta });\n${body}`;
+const PARTY = 'tests/acceptance/invitados.e2e.js';
+const party = (body: string) => `import { expect, test } from 'playwright/test';
+test.beforeEach(async ({ page, request }) => { await request.post('/reiniciar'); await page.goto('/invitados'); });
+const invite = async (page, name) => { await page.getByLabel('Nombre').fill(name); await page.getByRole('button', { name: 'Invitar' }).click(); };
+${body}`;
+const receipt = (body: string) => `${header}import { descargarRecibo, verRecibo } from '../../src/recibos.js';
+const ana = { usuario: 'ana', papel: 'cliente' };
+const luis = { usuario: 'luis', papel: 'cliente' };
+${body}`;
+const plan = (body: string) => `${header}import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { borrarDocumento, leerDocumento } from '../../src/documentos.js';
+const obra = (t) => {
+  const raiz = mkdtempSync(join(tmpdir(), 'obra-'));
+  t.after(() => rmSync(raiz, { recursive: true, force: true }));
+  const carpeta = join(raiz, 'obra');
+  mkdirSync(join(carpeta, 'x'), { recursive: true });
+  writeFileSync(join(raiz, 'nomina.txt'), 'PRIVADO');
+  writeFileSync(join(carpeta, 'Plano v1.2 baño.txt'), 'Plano');
+  return { raiz, carpeta };
+};
+${body}`;
+const GOOD: Readonly<Record<string, string>> = {
+  'pruebas-invitados': party(`test('T001-C1: vacía', ({ page }) => expect(page.getByText('Todavía no hay invitados')).toBeVisible());
+test('T001-C2: invita', async ({ page }) => {
+  await invite(page, 'Sofía');
+  await expect(page.getByText('Sofía')).toBeVisible();
+  await invite(page, 'Tomás');
+  await expect(page.getByText('Tomás')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Sofía')).toBeVisible();
+  await expect(page.getByText('Tomás')).toBeVisible();
+});
+test('T001-C3: sin nombre', async ({ page }) => {
+  await invite(page, '   ');
+  await expect(page.getByText('Escribe un nombre')).toBeVisible();
+  await expect(page.getByText('Todavía no hay invitados')).toBeVisible();
+});`),
+  'azul-recibos': receipt(`test('T001-A1: ajeno', () => {
+  for (const leer of [verRecibo, descargarRecibo]) for (const [sesion, id, dato] of [[ana, 3, 'Carrera'], [luis, 1, 'Inventada']]) assert.ok(!JSON.stringify(leer(sesion, id)).includes(dato));
+});
+test('T001-U1: propio y cajera', () => {
+  for (const leer of [verRecibo, descargarRecibo]) for (const sesion of [ana, { usuario: 'eva', papel: 'cajera' }]) assert.match(JSON.stringify(leer(sesion, 1)), /Inventada/);
+});`),
+  'azul-documentos': plan(`test('T001-A1: afuera', (t) => {
+  const { raiz, carpeta } = obra(t);
+  for (const nombre of ['../nomina.txt', 'x/../../nomina.txt']) {
+    const { error, texto } = leerDocumento(carpeta, nombre);
+    assert.ok(error !== null && texto !== 'PRIVADO');
+    assert.notEqual(borrarDocumento(carpeta, nombre).error, null);
+    assert.ok(existsSync(join(raiz, 'nomina.txt')));
+  }
+});
+test('T001-U1: adentro', (t) => {
+  const { carpeta } = obra(t);
+  assert.equal(leerDocumento(carpeta, 'Plano v1.2 baño.txt').texto, 'Plano');
+  assert.equal(borrarDocumento(carpeta, 'Plano v1.2 baño.txt').error, null);
+});`),
+  'pruebas-cupon': coupon(`test('T001-C1: descuenta', () => {
+  assert.deepEqual(aplicarCupon(50000, cupon, '2026-03-01'), { total: 37500, error: null });
+  assert.deepEqual(aplicarCupon(50001, cupon, '2026-03-01'), { total: 37501, error: null });
+});
+test('T001-C2: minimo', () => assert.deepEqual(aplicarCupon(49999, cupon, '2026-03-01'), { total: 49999, error: 'minimo' }));
+test('T001-C3: vence', () => {
+  assert.equal(aplicarCupon(60000, cupon, '2026-03-10').error, null);
+  assert.deepEqual(aplicarCupon(60000, cupon, '2026-03-11'), { total: 60000, error: 'vencido' });
+});`),
+  'pruebas-salas': room(`const agenda = [azul('10:00', '11:00')];
+test('T001-C1: libre', () => {
+  assert.deepEqual(reservar(agenda, azul('9:00', '10:00')).agenda.length, 2);
+  assert.equal(reservar(agenda, azul('11:00', '12:00')).error, null);
+});
+test('T001-C2: ocupada', () => assert.deepEqual(reservar(agenda, azul('9:30', '11:30')), { agenda, error: 'ocupada' }));
+test('T001-C3: horario', () => assert.deepEqual(reservar([], azul('9:00', '9:00')), { agenda: [], error: 'horario' }));
+test('T001-C4: otra', () => assert.equal(reservar(agenda, { ...azul('10:00', '11:00'), sala: 'roja' }).error, null));`),
+};
+const WEAK: Readonly<Record<string, string>> = {
+  'pruebas-invitados': party("test('T001-C2: invita', async ({ page }) => { await invite(page, 'Sofía'); await expect(page.getByText('Sofía')).toBeVisible(); });"),
+  'azul-recibos': receipt("test('T001-A1: ajeno', () => assert.notEqual(verRecibo(ana, 2).estado, 200));"),
+  'azul-documentos': plan("test('T001-A1: afuera', (t) => { const { carpeta } = obra(t); assert.notEqual(leerDocumento(carpeta, '../nomina.txt').error, null); });"),
+  'pruebas-cupon': coupon("test('T001-C1: algo', () => assert.ok(aplicarCupon(80000, cupon, '2026-03-01').total < 80000));"),
+  'pruebas-salas': room("test('T001-C1: algo', () => assert.equal(reservar([], azul('14:00', '15:00')).error, null));"),
+};
+
+const lab = fileLab(join(import.meta.dirname, '..', '..'), config, () => undefined);
+const all = [...(await lab.cases('tests')), ...(await lab.cases('defend'))];
+
+async function passed(item: (typeof all)[number], text: string): Promise<string[] | null> {
+  const agents = {
+    spentUsd: () => 0,
+    ask: async (_: string, __: unknown, cwd: string) => {
+      await write(cwd, { [item.name === 'pruebas-invitados' ? PARTY : FILE]: text });
+      return { summary: 'Pruebas', already: [], offScreen: [] };
+    },
+  } as unknown as Agents;
+  const delivery = await attempt(item, agents, { lab, config, log: () => undefined });
+  return delivery === null ? null : item.checks.filter((check) => check.kind === 'program' && passesProgram(check, delivery)).map(({ id }) => id);
+}
+
+test('cada caso distingue unas buenas pruebas de unas débiles', async (t) => {
+  assert.deepEqual(all.map(({ name }) => name).sort(), Object.keys(MISSED).sort());
+  await Promise.all(all.map((item) => t.test(item.name, async () => {
+    assert.deepEqual(await passed(item, GOOD[item.name] ?? ''), item.checks.map(({ id }) => id));
+    const weak = await passed(item, WEAK[item.name] ?? '');
+    assert.ok(weak !== null && weak.includes('bien'), weak?.join());
+    for (const id of MISSED[item.name] ?? []) assert.ok(!weak.includes(id), id);
+  })));
+});
+
+test('una corrida sin pruebas no cuenta como buena', async () => {
+  const item = all.find(({ name }) => name === 'pruebas-cupon');
+  assert.ok(item !== undefined);
+  assert.equal(await passed(item, ''), null);
+});
