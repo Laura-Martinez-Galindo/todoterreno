@@ -2,23 +2,23 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { z } from 'zod';
-import { shellCommands } from '../adapters/commands.ts';
+import { projectCommands } from '../adapters/commands.ts';
 import { git } from '../adapters/git.ts';
-import { cleanEnv } from '../adapters/process.ts';
+import { configSchema } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
 
 /**
  * Corre los controles visibles cuando el constructor cree que terminó. Si uno falla, lo corrige en la misma sesión,
  * con el código que ya leyó, en lugar de gastar otro intento. Las pruebas de aceptación no están aquí: no las puede ver.
  */
-export const planSchema = z.strictObject({ gates: z.array(z.strictObject({ name: z.string(), run: z.string() })), env: z.array(z.string()), minutes: z.number() });
+export const planSchema = z.strictObject({ gates: z.array(z.strictObject({ name: z.string(), run: z.string() })), env: z.array(z.string()), isolation: configSchema.shape.isolation, minutes: z.number() });
 const eventSchema = z.object({ cwd: z.string(), stop_hook_active: z.boolean().default(false) });
 
 /** Lo que falla, o null. Deja la carpeta como estaba: lo que genere un control no es trabajo del constructor. */
-export async function selfCheck(cwd: string, { gates, env, minutes }: z.infer<typeof planSchema>): Promise<string | null> {
+export async function selfCheck(cwd: string, { gates, env, isolation, minutes }: z.infer<typeof planSchema>): Promise<string | null> {
   const untracked = async (): Promise<string[]> => (await git(cwd, 'ls-files', '--others', '--exclude-standard', '-z')).split('\0').filter((name) => name !== '');
   const before = new Set(await untracked());
-  const commands = shellCommands(minutes, cleanEnv(env));
+  const commands = projectCommands({ env, isolation }, minutes);
   try {
     for (const { name, run } of gates) {
       const { ok, output } = await commands.run(run, cwd);

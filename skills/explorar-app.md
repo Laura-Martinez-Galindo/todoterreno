@@ -2,7 +2,7 @@
 
 1. Haz primero el recorrido completo de cada criterio, de principio a fin.
 2. Después repítelo con lo que más se rompe en ese cambio: campo vacío, texto muy largo o con símbolos, doble clic, recargar a mitad, botón atrás, sin datos.
-3. Si el cambio tiene pantalla, pruébalo a 375 píxeles de ancho y solo con teclado.
+3. Si el cambio tiene pantalla, pruébalo a 360 píxeles de ancho y solo con teclado.
 4. Mira la consola y las peticiones. Un error ahí es una pista; el fallo es lo que sufre la persona.
 
 - Si un botón no responde, no busques otro camino para llegar. Recarga y repite una vez. Si vuelve a pasar, es un fallo de la aplicación, no tuyo.

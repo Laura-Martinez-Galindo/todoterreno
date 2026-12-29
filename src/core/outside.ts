@@ -1,3 +1,4 @@
+import { hasNoBase } from './foundation.ts';
 import { PIPELINE } from './release.ts';
 import { forAgent, forPerson, type Pending, type State, type TicketState } from './state.ts';
 import { STYLE } from './style.ts';
@@ -15,8 +16,8 @@ export function missingStyle(state: State): Pending[] {
     : [forPerson('Aprobar el estilo del proyecto', 'review-style', STYLE)];
 }
 
-export function missingPipeline({ pipeline: { missing, draft } }: State): Pending[] {
-  if (missing.length === 0) return [];
+export function missingPipeline({ config, pipeline: { missing, draft } }: State): Pending[] {
+  if (missing.length === 0 || hasNoBase(config)) return [];
   return draft === null || draft.correction !== null
     ? [forAgent(`Controles que GitHub todavía no corre: ${missing.length}`, { kind: 'pipeline' })]
     : [forPerson('Revisar los controles de GitHub y la publicación', 'review-pipeline', PIPELINE)];

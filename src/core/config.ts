@@ -26,7 +26,10 @@ export const configSchema = z.strictObject({
   style: z.string().endsWith('.md').nullable().default(null),
   /** Variables de este computador que necesitan los controles y la aplicación. Las demás no les llegan: podrían ser claves. */
   env: z.array(z.string()).default([]),
-  gates: z.array(command).min(1),
+  /** Corre los controles y la aplicación, que son código de agentes, en un contenedor de Docker que solo ve la copia de trabajo. null: corren con tus permisos. */
+  isolation: z.strictObject({ image: z.string().min(1) }).nullable().default(null),
+  /** Vacío solo en un proyecto nuevo: se puede decidir, pero no construir. */
+  gates: z.array(command),
   acceptance: z.strictObject({
     run: z.string().min(1),
     /** Corre solo las pruebas cuyo nombre contiene `{name}`. Con null se comprueban todas juntas, que es más débil. */

@@ -17,7 +17,7 @@ export interface Bench {
 export type Delivery = Readonly<Record<string, unknown>>;
 
 const plan = (request: string, cwd: string, agents: Agents): Promise<Delivery> =>
-  agents.ask('spec', { request, charter: null, previous: null, decisions: [], otherSpecs: [], repeatedFailures: [] }, cwd, (output) => specProblem(output, null));
+  agents.ask('spec', { request, charter: null, previous: null, decisions: [], otherSpecs: [], repeatedFailures: [], standing: [], asked: [] }, cwd, (output) => specProblem(output, null));
 
 async function verify({ ticket, app }: NonNullable<EvalCase['work']>, cwd: string, { agents, lab, log }: Omit<Bench, 'config'> & { agents: Agents }): Promise<Delivery> {
   const request = { ticket, decisions: [], changes: 'Todo lo que hay en esta carpeta es nuevo.', results: [], screen: null };
@@ -75,7 +75,7 @@ const divide = ({ spec, profiles }: NonNullable<EvalCase['tickets']>, cwd: strin
 
 /** Además de la entrega, dice si cada frase citada está en su página. Una página cerrada no cuenta en contra. */
 async function investigate(question: NonNullable<EvalCase['research']>, cwd: string, agents: Agents, { lab, log }: Bench): Promise<Delivery> {
-  const { proposal, unproven } = await research({ question, charter: null, stack: [] }, cwd, { agents, log, checkFacts: lab.checkFacts });
+  const { proposal, unproven } = await research({ question, charter: null, stack: [], sites: [] }, cwd, { agents, log, checkFacts: lab.checkFacts });
   return { ...proposal, quotes: unproven.some(({ proof }) => proof !== 'closed') ? 'falta' : 'todas', unproven };
 }
 

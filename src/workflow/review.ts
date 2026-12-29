@@ -30,6 +30,14 @@ export const attack = (request: Assault, cwd: string, deps: Tools): Promise<{ at
     return report;
   });
 
+/** Abre la aplicación, pide un informe sobre `ids` y guarda sus capturas. */
+export const inspectApp = (cwd: string, name: string, ids: readonly string[], deps: Tools, ask: (app: OpenApp | null, reject: (report: Report) => Promise<string | null>) => Promise<Report>): Promise<Report | { problem: string }> =>
+  withApp(cwd, deps, async (app) => {
+    const report = await ask(app, async (given) => reportProblem(given, ids, app === null ? null : await app.screenshots()));
+    await app?.keep(name, cited(report));
+    return report;
+  });
+
 /** Si el proyecto tiene aplicación, la abre limpia para esta sesión y la cierra al terminar. */
 async function withApp<T>(cwd: string, deps: Tools, work: (app: OpenApp | null) => Promise<T>): Promise<T | { problem: string }> {
   const app = await deps.openApp(cwd);
@@ -57,7 +65,7 @@ async function judge(request: Request, cwd: string, app: OpenApp | null, deps: T
   const notes = await measured(app);
   const results = [...request.results, ...notes.map((note) => `${note}. Míralo tú. Es un fallo si lo causa este cambio; si ya pasaba, no lo reportes: el programa ya le avisa a la persona`)];
   const input = { ...request, results, app: app?.url ?? null };
-  const reject = async (report: Report): Promise<string | null> => reportProblem(report, request, app === null ? null : await app.screenshots());
+  const reject = async (report: Report): Promise<string | null> => reportProblem(report, request.ticket.criteria.map(({ id }) => id), app === null ? null : await app.screenshots());
   const report = await deps.agents.ask('verify', input, cwd, reject, app?.browser);
   await app?.keep(request.ticket.id, cited(report));
   const detail = reportFailure(report);
@@ -74,9 +82,9 @@ async function measured(app: OpenApp | null): Promise<string[]> {
 const fileName = (path: string): string => path.split(/[\\/]/).at(-1) ?? '';
 
 /** QA no puede decir que usó la aplicación sin una captura que exista. `taken` es null si no había aplicación. */
-export function reportProblem(report: Report, { ticket }: Pick<Request, 'ticket'>, taken: readonly string[] | null): string | null {
-  const missing = ticket.criteria.filter(({ id }) => !report.criteria.some(({ criterion }) => criterion === id));
-  if (missing.length > 0) return `Falta el resultado de ${missing.map(({ id }) => id).join(', ')}`;
+export function reportProblem(report: Report, ids: readonly string[], taken: readonly string[] | null): string | null {
+  const missing = ids.filter((id) => !report.criteria.some(({ criterion }) => criterion === id));
+  if (missing.length > 0) return `Falta el resultado de ${missing.join(', ')}`;
   const used = report.criteria.filter(({ method }) => method === 'app');
   if (taken === null) return used.length === 0 ? null : 'No había una aplicación abierta: `method` debe ser `code`';
   if (used.length === 0) return 'Tenías la aplicación abierta y no la usaste. Comprueba en ella al menos lo que se pueda ver';

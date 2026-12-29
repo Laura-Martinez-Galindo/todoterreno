@@ -17,7 +17,7 @@ export async function withWorkspace<T>(deps: Dependencies, work: (workspace: Wor
 
 export async function setup(cwd: string, { commands, config }: Dependencies): Promise<void> {
   if (config.setup === null) return;
-  const result = await commands.run(config.setup, cwd);
+  const result = await commands.run(config.setup, cwd, { network: true });
   if (!result.ok) throw new Stop(`No se pudo preparar el proyecto:\n${trimOutput(result.output)}`);
 }
 

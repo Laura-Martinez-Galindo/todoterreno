@@ -11,7 +11,7 @@ Convierte tu idea en una especificación con preguntas y después la divide en t
 **Nunca puede:** decidir por ti, ni entregar criterios que no se puedan comprobar.
 
 ### spec: especificación
-- **Recibe:** `request`, `charter`, `previous`, `decisions`, `otherSpecs`, `repeatedFailures`
+- **Recibe:** `request`, `charter`, `previous`, `decisions`, `otherSpecs`, `repeatedFailures`, `standing`, `asked`
 - **Lo usa:** tú, arquitecto, planificador
 - **Puede:** leer y buscar en el código
 - **Skills:** `descubrimiento`, `requisitos`
@@ -38,7 +38,7 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 **Nunca puede:** ver el código ni los datos delicados del proyecto.
 
 ### research: opciones comparadas
-- **Recibe:** `question`, `charter`, `stack`
+- **Recibe:** `question`, `charter`, `stack`, `sites`
 - **Lo usa:** tú, planificador
 - **Puede:** buscar y abrir páginas en internet
 - **Skills:** `investigar`
@@ -130,6 +130,13 @@ Usa la aplicación en un navegador vacío y reúne evidencia de cada criterio.
 - **Puede:** leer y buscar en el código; un navegador aparte (Playwright MCP) que solo llega a la aplicación
 - **Skills:** `revision-con-evidencia`, `explorar-app` si la aplicación se puede abrir
 - **Instrucciones:** [qa.md](../agents/qa.md)
+
+### whole: informe de la idea completa
+- **Recibe:** `spec`, `tickets`, `decisions`, `app`
+- **Lo usa:** el programa, tú
+- **Puede:** leer y buscar en el código; el mismo navegador aparte
+- **Skills:** `revision-con-evidencia`, `explorar-app` si la aplicación se puede abrir
+- **Instrucciones:** [qa.md](../agents/qa.md), [qa.whole.md](../agents/qa.whole.md)
 
 ## Equipo rojo
 

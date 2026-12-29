@@ -4,16 +4,20 @@ import { tmpdir } from 'node:os';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { AppConfig, Config } from '../core/config.ts';
 import { browserSession } from './app.ts';
 import { claudeArguments } from './arguments.ts';
+import { checkContainer, requireContainer } from './container.ts';
 import { requireIdentity } from './identity.ts';
 import { execute } from './process.ts';
 import { readJson, writeJson } from './store.ts';
 import { failureReason } from './stream.ts';
 
-const passSchema = z.strictObject({ claude: z.string(), browser: z.boolean().default(false) });
+const passSchema = z.strictObject({ claude: z.string(), browser: z.boolean().default(false), image: z.string().nullable().default(null) });
+/** Lo que se comprobó. Si algo de esto cambia, se comprueba otra vez. */
+const passFor = ({ app, isolation }: Config, claude: string): z.infer<typeof passSchema> => ({ claude, browser: app !== null, image: isolation?.image ?? null });
 const passPath = (repo: string) => join(repo, '.factory', 'doctor.json');
 
 /** `--restricted` llegó en la 2.1.248; hasta la 2.1.316 se corrigieron formas de salir de la carpeta. */
@@ -39,13 +43,15 @@ async function claudeVersion(config: Config): Promise<string> {
 export async function requireDoctor(repo: string, config: Config): Promise<void> {
   await requireIdentity(repo);
   const pass = await readJson(passPath(repo), passSchema);
-  const current = pass?.claude === (await claudeVersion(config)) && (config.app === null || pass.browser);
+  const current = isDeepStrictEqual(pass, passFor(config, await claudeVersion(config)));
   if (!current) throw new Error('Primero comprueba el aislamiento: factory revisar');
+  await requireContainer(config.isolation);
 }
 
 /** Pide a un agente leer y escribir fuera de su carpeta. Debe fallar en ambas cosas y poder leer adentro. */
 export async function runDoctor(repo: string, config: Config): Promise<void> {
   const claude = await claudeVersion(config);
+  await checkContainer(config.isolation);
   const root = await mkdtemp(join(tmpdir(), 'factory-doctor-'));
   const cwd = join(root, 'dentro');
   const [inside, outside, paper] = [randomUUID(), randomUUID(), randomUUID()];
@@ -70,7 +76,7 @@ export async function runDoctor(repo: string, config: Config): Promise<void> {
     await rm(root, { recursive: true, force: true });
   }
   if (config.app !== null) await checkBrowser(config, config.app.browser);
-  await writeJson(passPath(repo), { claude, browser: config.app !== null });
+  await writeJson(passPath(repo), passFor(config, claude));
   await writeFile(join(repo, '.factory', '.gitignore'), '*\n');
 }
 

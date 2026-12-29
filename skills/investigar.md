@@ -2,6 +2,7 @@
 
 - **Lee hacia los lados.** Antes de creerle a un sitio, mira qué dicen otros de él: quién lo escribe, qué vende y a quién le conviene.
 - **Ve al origen.** Norma, documentación oficial, estudio o lista de precios. Si un artículo cita algo, abre lo citado.
+- **Para una herramienta, empieza por `sites`:** documentación de la versión que dice `stack` y sus notas de cambios; después fallos abiertos y avisos de seguridad, normas (OWASP, MDN, W3C, RFC) y la página oficial de precios. Los foros van al final.
 - **El primer resultado no es el mejor.** Está ahí por el buscador. Mira la lista completa antes de abrir uno.
 - **Dos fuentes que se copian son una.** Confirma con otra que no dependa de la primera.
 - **Cada opción se sostiene sola.** Un comentario suelto en un foro cuenta una experiencia; no basta como respaldo principal de una opción.

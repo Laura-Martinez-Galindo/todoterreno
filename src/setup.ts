@@ -2,10 +2,14 @@ import { createInterface } from 'node:readline/promises';
 import { requireDoctor } from './adapters/doctor.ts';
 import { git } from './adapters/git.ts';
 import { inspectProject, saveKnowledge, saveProject } from './adapters/prepare.ts';
+import type { Told } from './core/prepare.ts';
 import { resourcesOf } from './core/equip.ts';
 import { askKnowledge, askProject, requirePerson } from './terminal.ts';
 import { findKnowledge } from './workflow/equip.ts';
 import type { Dependencies } from './workflow/ports.ts';
+
+/** La segunda vez, cuando el proyecto ya tiene base, la ficha y lo demás ya están. */
+const NOTHING: Told = { business: '', size: '', delicate: '', rules: '', pulls: false, url: '' };
 
 export async function prepare(log: (message: string) => void): Promise<void> {
   requirePerson();
@@ -13,7 +17,7 @@ export async function prepare(log: (message: string) => void): Promise<void> {
   const found = await inspectProject(repo);
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
   try {
-    const gaps = await saveProject(repo, found, await askProject(terminal, found));
+    const gaps = await saveProject(repo, found, found.previous === null ? await askProject(terminal, found) : NOTHING);
     log(`\nCreé factory.config.json y ficha.md. Léelos.${gaps.length > 0 ? `\n\nPara completar:\n${gaps.map((gap) => `- ${gap}`).join('\n')}` : ''}\n\nCuando estén bien, guárdalos en Git y sigue con: factory revisar\nDespués, para que los agentes aprendan de tu negocio: factory equipar`);
   } finally {
     terminal.close();

@@ -2,7 +2,8 @@
 
 `factory.config.json` se lee del último commit, así que un cambio debe estar guardado en Git para tener efecto.
 
-- **`gates`**: controles propios del proyecto, en orden.
+- **`gates`**: controles propios del proyecto, en orden. Vacío solo en un proyecto nuevo: se puede planear y decidir, pero no construir.
+- **`isolation`**: `{ "image": "..." }` corre los controles y la aplicación en un contenedor de Docker. `null`: corren con tus permisos. Lo que cambia está en [cómo funciona](como-funciona.md#aislar-el-código-de-los-agentes).
 - **`profiles`**: las partes del proyecto: qué carpetas permite cada una y qué skills carga el constructor. `factory:backend` usa la del motor; otra ruta se busca en el proyecto.
 - **`contracts`**: archivos que solo cambia el arquitecto, con tu aprobación.
 - **`risk`**: rutas de riesgo medio y alto. El riesgo decide qué apruebas y cuántas veces revisa QA.

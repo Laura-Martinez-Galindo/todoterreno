@@ -39,3 +39,20 @@ export function nodeStack({ dependencies = {}, devDependencies = {} }: Manifest,
 /** Dónde suele venir la documentación de una librería ya instalada: es la de esa versión, no la que el modelo recuerda. */
 export const docsOf = (stack: readonly string[]): string[] =>
   stack.map((item) => item.split(' ')[0] ?? '').flatMap((name) => [`node_modules/${name}/dist/docs`, `node_modules/${name}/llms.txt`]);
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+/** Página y código de una librería, según su package.json. null si no los dice. */
+export function siteOf(name: string, manifest: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(manifest);
+  } catch {
+    return null;
+  }
+  if (!isObject(parsed)) return null;
+  const { homepage, repository } = parsed;
+  const source = isObject(repository) ? repository['url'] : repository;
+  const links = [homepage, source].filter((link) => typeof link === 'string').map((link) => link.replace(/^git\+/, '').replace(/\.git$/, '')).filter((link) => link.startsWith('https://'));
+  return links.length === 0 ? null : `${name}: ${[...new Set(links)].join(' y ')}`;
+}

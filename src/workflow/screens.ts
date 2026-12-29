@@ -2,14 +2,14 @@ import type { State } from '../core/state.ts';
 import { PROPOSALS, type Screens } from '../core/screens.ts';
 import { tells } from '../core/style.ts';
 import { outsideProblem, withWorkspace } from './gates.ts';
-import { decisionsOf, find } from './planning.ts';
+import { reachable, find } from './planning.ts';
 import type { Dependencies, ScreenPage } from './ports.ts';
 
 /** Tres pantallas para escoger, antes de escribir pruebas o código. Cambiar un dibujo es barato; cambiar una pantalla construida, no. */
 export async function proposeScreens(state: State, id: string, deps: Dependencies): Promise<void> {
   const { ticket } = find(state.tickets, (entry) => entry.ticket.id === id, id);
   const previous = state.screens.find((entry) => entry.id === id);
-  const decisions = decisionsOf(state, ticket.spec).filter((decision) => ticket.decisions.includes(decision.id));
+  const decisions = reachable(state, ticket.spec).filter((decision) => ticket.decisions.includes(decision.id));
   const folders = [`${PROPOSALS}/**`];
   deps.log(`Constructor: propone tres pantallas para ${id}`);
   await withWorkspace(deps, async (workspace) => {

@@ -78,7 +78,7 @@ test('del conocimiento solo queda lo que está en su página', () => {
 test('antes de entregar, el constructor recibe el control que falla y su carpeta queda igual', async () => {
   const repo = await newRepo();
   await write(repo, { 'src/nuevo.js': 'export {};\n' });
-  const plan = (run: string) => ({ gates: [{ name: 'tipos', run }], env: [], minutes: 1 });
+  const plan = (run: string) => ({ gates: [{ name: 'tipos', run }], env: [], isolation: null, minutes: 1 });
   assert.equal(await selfCheck(repo, plan('node -e "require(\'fs\').writeFileSync(\'basura.txt\', \'x\')"')), null);
   assert.match(await selfCheck(repo, plan('node -e "console.error(\'falta un tipo\');process.exit(1)"')) ?? '', /«tipos»[^]*falta un tipo/);
   await access(`${repo}/src/nuevo.js`);
@@ -90,7 +90,7 @@ test('antes de entregar, el constructor recibe el control que falla y su carpeta
 test('queda registrado si el autocontrol corrió', async () => {
   const repo = await newRepo();
   const hook = join(import.meta.dirname, '..', '..', 'src', 'hooks', 'self-check.ts');
-  const run = (command: string, active: boolean) => execute(process.execPath, [hook, JSON.stringify({ gates: [{ name: 'tipos', run: command }], env: [], minutes: 1 })], { cwd: repo, input: JSON.stringify({ cwd: repo, stop_hook_active: active }) });
+  const run = (command: string, active: boolean) => execute(process.execPath, [hook, JSON.stringify({ gates: [{ name: 'tipos', run: command }], env: [], isolation: null, minutes: 1 })], { cwd: repo, input: JSON.stringify({ cwd: repo, stop_hook_active: active }) });
   assert.equal(await selfCheckNote(repo), 'no corrió antes de entregar');
   const failed = await run('exit 1', false);
   assert.equal(failed.code, 2);

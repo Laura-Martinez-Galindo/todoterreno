@@ -29,9 +29,12 @@ interface Situation {
 
 const exploring = (app: unknown): readonly string[] => (typeof app === 'string' ? ['explorar-app'] : []);
 
+/** Pasos que usan la aplicación, y cómo miran. */
+const LOOKS: Partial<Record<StepName, string>> = { verify: 'revision-con-evidencia', whole: 'revision-con-evidencia', attack: 'ataque' };
+
 export function skillsOf(step: StepName, { app, ticket }: Situation = {}): readonly string[] {
-  if (step === 'verify') return ['revision-con-evidencia', ...exploring(app)];
-  if (step === 'attack') return ['ataque', ...exploring(app)];
+  const looks = LOOKS[step];
+  if (looks !== undefined) return [looks, ...exploring(app)];
   if (step === 'tests') return ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : []), ...(hasMisuse(ticket) ? ['casos-de-abuso'] : [])];
   return STEP_SKILLS[step] ?? [];
 }

@@ -32,6 +32,31 @@ Los commits y los pull requests salen a nombre de quien trabaja en el proyecto: 
 
 Los controles y la aplicación no reciben las variables de este computador, salvo las básicas y las que nombre `env`. Solo el comando de publicar las recibe.
 
+## Aislar el código de los agentes
+
+Los agentes no tienen terminal, pero los controles y la aplicación corren código que ellos escribieron. Sin aislar, ese código podría leer cualquier archivo tuyo.
+
+Con `isolation`, cada comando corre en un contenedor de Docker nuevo que se borra al terminar:
+
+- Solo ve la copia de trabajo de ese cambio. No ve tus documentos, tus claves ni el resto del disco.
+- Los controles no tienen internet. Instalar librerías y abrir la aplicación sí lo tienen, porque lo necesitan.
+- La aplicación solo se puede abrir desde este computador.
+- Solo recibe las variables que nombre `env`.
+
+`revisar` corre un programa que intenta leer un archivo tuyo, escribir afuera y salir a internet. Si logra algo de eso, la fábrica no trabaja en ese computador. Si Docker está cerrado, se detiene antes de gastar.
+
+La imagen debe traer la misma versión de Playwright que el proyecto. Al actualizar uno, cambia la otra. `mejorar` todavía no usa el contenedor: corre proyectos inventados de `evals/` con tus permisos.
+
+## Un proyecto desde cero
+
+En un repositorio vacío, `preparar` deja una configuración sin controles. Con ella puedes pedir, investigar, decidir y aprobar especificaciones, pero no construir.
+
+1. La primera vez que pides algo, el programa agrega dos preguntas: cuántos repositorios usar y con qué tecnologías.
+2. Con lo que escojas, crea el proyecto con su instalador oficial y guárdalo en Git.
+3. Corre `preparar` otra vez. Encuentra los controles y completa la configuración, sin preguntar de nuevo ni tocar tu ficha.
+
+Las decisiones de arquitectura y tecnología valen para todo el proyecto: les llegan al planificador y al arquitecto en cada pedido nuevo.
+
 ## Lo que falta y lo que aprende
 
 `src/core/detector.ts` mira el proyecto y lista lo que falta: preguntas sin opciones, decisiones sin contratos, requisitos sin ticket, tickets detenidos y fallos sin una prueba que los evite. `seguir` atiende esa lista.
@@ -124,6 +149,7 @@ Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de de
 3. El navegador solo llega a la aplicación y a los sitios de `allowedHosts`. Lo demás lo bloquea `src/adapters/proxy.ts`.
 4. `src/workflow/review.ts` devuelve el informe si falta un criterio, si no usó la aplicación o si cita una captura que no existe.
 5. Las capturas citadas quedan en `.factory/evidence/<ticket>`.
+6. Cuando se une el último ticket de una idea de dos o más, QA la recorre completa y responde por cada requisito y por lo que debía lograr. Lo que no cumpla te llega en `decidir`.
 
 ## Carpetas
 

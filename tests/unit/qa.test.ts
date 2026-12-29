@@ -15,25 +15,24 @@ import { appSchema } from '../../src/core/config.ts';
 import { needsRedTeam } from '../../src/core/policy.ts';
 import { skillsOf } from '../../src/core/skills.ts';
 import { reportProblem } from '../../src/workflow/review.ts';
-import { approved, config, newFactory, newRepo, RIGHT, ticketDraft, untilBuilt } from '../support.ts';
+import { approved, config, newFactory, newRepo, RIGHT, untilBuilt } from '../support.ts';
 
 const SERVER = "import { createServer } from 'node:http';\ncreateServer((_, r) => r.end('hola')).listen(Number(process.argv[2]), '127.0.0.1');\n";
 const appOn = (port: number, start = `node server.js ${port}`) => appSchema.parse({ start, url: `http://127.0.0.1:${port}/`, waitSeconds: 5 });
 const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);
 
-const ticket = { ...ticketDraft, id: 'T001', spec: 'S001', after: [] };
 const report = (change: Partial<Report['criteria'][number]>): Report => ({ criteria: [{ criterion: 'C1', met: true, evidence: 'Lo vi', method: 'app', screenshots: ['a.png'], ...change }], findings: [], later: [] });
 
 test('QA no puede decir que usó la aplicación sin una captura que exista', () => {
-  assert.equal(reportProblem(report({}), { ticket }, ['a.png']), null);
-  assert.equal(reportProblem(report({ screenshots: ['..\\capturas\\a.png'] }), { ticket }, ['a.png']), null);
-  assert.match(reportProblem(report({}), { ticket }, ['b.png']) ?? '', /a\.png no existe/);
+  assert.equal(reportProblem(report({}), ['C1'], ['a.png']), null);
+  assert.equal(reportProblem(report({ screenshots: ['..\\capturas\\a.png'] }), ['C1'], ['a.png']), null);
+  assert.match(reportProblem(report({}), ['C1'], ['b.png']) ?? '', /a\.png no existe/);
   const invented = { criterion: 'C1', problem: 'Se cae', reproduction: 'Abrir //', screenshots: ['c.png'] };
-  assert.match(reportProblem({ ...report({}), findings: [invented] }, { ticket }, ['a.png']) ?? '', /c\.png no existe/);
-  assert.match(reportProblem(report({ screenshots: [] }), { ticket }, []) ?? '', /no trae capturas/);
-  assert.match(reportProblem(report({ method: 'code' }), { ticket }, []) ?? '', /no la usaste/);
-  assert.match(reportProblem(report({}), { ticket }, null) ?? '', /debe ser `code`/);
-  assert.match(reportProblem(report({ criterion: 'C9' }), { ticket }, ['a.png']) ?? '', /Falta el resultado de C1/);
+  assert.match(reportProblem({ ...report({}), findings: [invented] }, ['C1'], ['a.png']) ?? '', /c\.png no existe/);
+  assert.match(reportProblem(report({ screenshots: [] }), ['C1'], []) ?? '', /no trae capturas/);
+  assert.match(reportProblem(report({ method: 'code' }), ['C1'], []) ?? '', /no la usaste/);
+  assert.match(reportProblem(report({}), ['C1'], null) ?? '', /debe ser `code`/);
+  assert.match(reportProblem(report({ criterion: 'C9' }), ['C1'], ['a.png']) ?? '', /Falta el resultado de C1/);
 });
 
 test('el programa elige las skills de QA según lo que va a revisar', async () => {

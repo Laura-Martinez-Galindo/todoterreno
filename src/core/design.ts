@@ -25,10 +25,10 @@ interface Weighed {
   readonly newPieces: readonly string[];
 }
 
-/** Sin una opción que use lo que ya hay, nadie puede saber si lo nuevo hacía falta. */
-export function designProblem(options: readonly Weighed[]): string | null {
+/** Sin una opción que use lo que ya hay, nadie puede saber si lo nuevo hacía falta. En un proyecto nuevo no hay nada que usar. */
+export function designProblem(options: readonly Weighed[], fromZero = false): string | null {
   const names = options.map(({ name }) => name.toLowerCase());
   if (new Set(names).size !== names.length) return 'Hay dos opciones con el mismo nombre';
-  if (options.every(({ newPieces }) => newPieces.length > 0)) return 'Todas las opciones agregan piezas nuevas. Una debe resolverlo con lo que el proyecto ya tiene, aunque no la recomiendes';
+  if (!fromZero && options.every(({ newPieces }) => newPieces.length > 0)) return 'Todas las opciones agregan piezas nuevas. Una debe resolverlo con lo que el proyecto ya tiene, aunque no la recomiendes';
   return null;
 }

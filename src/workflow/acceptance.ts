@@ -143,7 +143,7 @@ export async function unnoticed(diff: string, ms: number, cwd: string, commit: s
   const patience = Math.max(30_000, ms * 4);
   for (const mutant of tried) {
     await workspace.replaceLine(cwd, mutant.file, mutant.line, mutant.after);
-    if ((await commands.run(config.acceptance.run, cwd, patience)).ok) survivors.push(mutant);
+    if ((await commands.run(config.acceptance.run, cwd, { timeoutMs: patience })).ok) survivors.push(mutant);
     await workspace.combine(cwd, commit);
   }
   return survivors.map(mutantText);

@@ -2,22 +2,29 @@ import { access, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { configSchema } from '../core/config.ts';
+import { hasNoBase } from '../core/foundation.ts';
 import { CHARTER_FILE, charterText, type Found, manifestSchema, prepareConfig, type Told } from '../core/prepare.ts';
 import type { Resource } from '../core/equipment.ts';
 import { type Document, documentPath, documentText, KNOWLEDGE } from '../core/equip.ts';
 import { git } from './git.ts';
+import { execute } from './process.ts';
+import { readStack } from './stack.ts';
 import { readJson, writeJson } from './store.ts';
 
 const CONFIG_FILE = 'factory.config.json';
 const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);
 
 export async function inspectProject(repo: string): Promise<Found> {
-  if (await exists(join(repo, CONFIG_FILE))) throw new Error(`Este proyecto ya tiene ${CONFIG_FILE}. Cámbialo a mano para no perder lo que decidiste.`);
+  const previous = await readJson(join(repo, CONFIG_FILE), configSchema);
+  if (previous !== null && !hasNoBase(previous)) throw new Error(`Este proyecto ya tiene ${CONFIG_FILE}. Cámbialo a mano para no perder lo que decidiste.`);
   const remote = await git(repo, 'remote', 'get-url', 'origin').catch(() => '');
   return {
     manifest: await readJson(join(repo, 'package.json'), manifestSchema),
     files: (await git(repo, 'ls-files', '-z')).split('\0'),
     githubBranch: remote.includes('github.com') ? (await git(repo, 'branch', '--show-current')).trim() : null,
+    docker: await execute('docker', ['--version'], { cwd: repo }).then(({ code }) => code === 0, () => false),
+    playwright: (await readStack(repo).catch(() => [])).find((item) => item.startsWith('@playwright/test '))?.split(' ')[1] ?? null,
+    previous,
   };
 }
 

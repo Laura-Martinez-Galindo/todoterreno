@@ -27,15 +27,17 @@ const TOOLS = { web: 'buscar y abrir páginas en internet', read: 'leer y buscar
 const SOMETIMES: Partial<Record<StepName, string>> = {
   tests: '`pruebas-de-pantalla` si hay pantalla y `casos-de-abuso` si aplica un mal uso',
   verify: '`explorar-app` si la aplicación se puede abrir',
+  whole: '`explorar-app` si la aplicación se puede abrir',
   attack: '`explorar-app` si la aplicación se puede abrir',
   build: '`backend` y `frontend`, según lo que toque el ticket',
 };
 const EXTRA: Partial<Record<StepName, string>> = {
   verify: 'un navegador aparte (Playwright MCP) que solo llega a la aplicación',
+  whole: 'el mismo navegador aparte',
   attack: 'un navegador aparte y peticiones directas, solo a la aplicación. Apagado por defecto',
   build: 'los controles del proyecto, que el programa corre antes de aceptar su entrega (hook `Stop`)',
 };
-const FIXED: Partial<Record<StepName, readonly string[]>> = { tests: ['diseno-de-pruebas'], verify: ['revision-con-evidencia'], attack: ['ataque'], ...STEP_SKILLS };
+const FIXED: Partial<Record<StepName, readonly string[]>> = { tests: ['diseno-de-pruebas'], verify: ['revision-con-evidencia'], whole: ['revision-con-evidencia'], attack: ['ataque'], ...STEP_SKILLS };
 
 function stepText(step: StepName): string {
   const { role, tools, receives, artifact, usedBy } = STEPS[step];

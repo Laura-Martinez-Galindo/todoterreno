@@ -43,12 +43,18 @@ export const STEPS = {
     receives: z.strictObject({
       request: z.string().min(1), charter, previous: specSchema.nullable(), decisions,
       otherSpecs: z.array(z.string()), repeatedFailures: z.array(z.string()),
+      /** Decisiones de otras especificaciones que siguen valiendo. */
+      standing: z.array(z.string()),
+      /** Lo que el programa ya le pregunta a la persona. */
+      asked: z.array(z.string()),
     }),
     delivers: specDraftSchema,
   },
   research: {
     role: 'researcher', tools: 'web', artifact: 'opciones comparadas', usedBy: ['persona', 'planner'],
-    receives: z.strictObject({ question: questionSchema, charter, stack }),
+    receives: z.strictObject({ question: questionSchema, charter, stack,
+      /** Sitio oficial de cada librería instalada. */
+      sites: z.array(z.string()) }),
     delivers: researchSchema,
   },
   equip: {
@@ -113,6 +119,11 @@ export const STEPS = {
       /** Dirección de la aplicación abierta, o null si solo se puede leer el código. */
       app: z.string().nullable(),
     }),
+    delivers: reportSchema,
+  },
+  whole: {
+    role: 'qa', tools: 'read', artifact: 'informe de la idea completa', usedBy: ['programa', 'persona'],
+    receives: z.strictObject({ spec: specSchema, tickets: z.array(z.string()).min(1), decisions, app: z.string().nullable() }),
     delivers: reportSchema,
   },
   audit: {

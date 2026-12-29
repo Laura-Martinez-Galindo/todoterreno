@@ -12,4 +12,6 @@
 
 Si recibes `previous`, reescribe esa especificación completa con lo que dicen `decisions` y el pedido. Conserva los números de los requisitos que siguen, y no repitas preguntas respondidas.
 
+`standing` trae lo que ya se decidió para todo el proyecto: respétalo y no lo vuelvas a preguntar. Lo que está en `asked` ya se lo pregunta el programa a la persona.
+
 Si el pedido ya existe en el proyecto o en `otherSpecs`, dilo en una pregunta `person` antes de proponer algo nuevo.

@@ -9,6 +9,7 @@ import type { Fact, Proof } from '../core/sources.ts';
 import type { Pipeline, Release } from '../core/release.ts';
 import type { Style } from '../core/style.ts';
 import type { Screens } from '../core/screens.ts';
+import type { Whole } from '../core/whole.ts';
 
 interface CommandResult {
   readonly ok: boolean;
@@ -80,7 +81,8 @@ export interface Repository {
 }
 
 export interface Commands {
-  run(command: string, cwd: string, timeoutMs?: number): Promise<CommandResult>;
+  /** `network` solo importa si el proyecto corre aislado: ahí los controles no tienen internet. */
+  run(command: string, cwd: string, options?: { readonly timeoutMs?: number; readonly network?: boolean }): Promise<CommandResult>;
 }
 
 export interface Store {
@@ -96,6 +98,7 @@ export interface Store {
   saveStyle(style: Style): Promise<void>;
   savePipeline(pipeline: Pipeline): Promise<void>;
   saveRelease(release: Release): Promise<void>;
+  saveWhole(whole: Whole): Promise<void>;
   /** Guarda las propuestas y, si cambiaron, sus páginas. */
   saveScreens(screens: Screens, pages?: readonly ScreenPage[]): Promise<void>;
   /** La página que escogió la persona, con su ajuste. null si el ticket no tiene. */
@@ -106,6 +109,8 @@ export interface Store {
   charter(step: StepName): Promise<string | null>;
   /** Tecnologías del proyecto con su versión. */
   stack(): Promise<string[]>;
+  /** Sitio oficial de cada librería instalada en este computador. Vacío si no hay ninguna. */
+  sites(): Promise<string[]>;
   /** DESIGN.md del último commit, o null si no hay. */
   style(): Promise<string | null>;
   skills(names: readonly string[]): Promise<string[]>;

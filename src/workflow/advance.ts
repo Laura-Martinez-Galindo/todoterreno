@@ -3,12 +3,13 @@ import type { AgentAction, State } from '../core/state.ts';
 import { writeContracts } from './contracts.ts';
 import { collecting } from './inbox.ts';
 import { learn } from './learn.ts';
-import { createTickets, decisionsOf, find, findOptions, integrateAnswers, replan } from './planning.ts';
+import { createTickets, reachable, find, findOptions, integrateAnswers, replan } from './planning.ts';
 import type { Dependencies } from './ports.ts';
 import { openPull, writePipeline } from './release.ts';
 import { writeStyle } from './style.ts';
 import { proposeScreens } from './screens.ts';
 import { runTicket } from './run-ticket.ts';
+import { checkWhole } from './whole.ts';
 
 /** Hace todo lo que no necesita a una persona, y se detiene al llegar a una decisión o al tope de gasto. */
 export async function advance(given: Dependencies): Promise<Missing> {
@@ -43,6 +44,7 @@ async function performOnSpec(state: State, action: Exclude<AgentAction, { ticket
     case 'integrate': return integrateAnswers(state, action.spec, deps);
     case 'contracts': return writeContracts(state, action.decision, deps);
     case 'pipeline': return writePipeline(state, deps);
+    case 'whole': return checkWhole(state, action.spec, deps);
     case 'tickets': return createTickets(state, action.spec, action.requirements, deps);
   }
 }
@@ -55,7 +57,7 @@ async function performOnTicket(state: State, action: Extract<AgentAction, { tick
     case 'lesson': return learn(state, action.ticket, action.failure, deps);
     case 'run': {
       const { ticket, run } = find(state.tickets, (entry) => entry.ticket.id === action.ticket, action.ticket);
-      const decisions = decisionsOf(state, ticket.spec).filter(({ id }) => ticket.decisions.includes(id));
+      const decisions = reachable(state, ticket.spec).filter(({ id }) => ticket.decisions.includes(id));
       const result = await runTicket(ticket, decisions, run, deps);
       await deps.store.saveRun(result);
       await openPull(ticket, result, deps);

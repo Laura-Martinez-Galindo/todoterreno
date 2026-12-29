@@ -1,8 +1,10 @@
 import type { Failure, Run, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
+import { hasNoBase, NO_BASE } from './foundation.ts';
 import { missingPipeline, missingRelease, missingStyle, needsStyle } from './outside.ts';
 import { realRisk } from './policy.ts';
 import { type AgentAction, forAgent, forPerson, type Pending, type PersonAction, type State, type TicketState } from './state.ts';
+import { missingWhole } from './whole.ts';
 
 export interface Missing {
   readonly agent: readonly Pending<AgentAction>[];
@@ -20,6 +22,7 @@ export function findMissing(state: State): Missing {
     ...state.specs.flatMap((entry) => missingInSpec(entry, state)),
     ...missingStyle(state),
     ...state.tickets.flatMap((entry) => missingInTicket(entry, state)),
+    ...missingWhole(state),
     ...missingPipeline(state),
     ...missingRelease(state),
     ...missingLessons(state),
@@ -37,6 +40,7 @@ const isSettled = ({ decision, merged }: State['decisions'][number], config: Con
   decision.choice !== null &&
   (decision.question.kind !== 'architecture' ||
     config.contracts.length === 0 ||
+    hasNoBase(config) ||
     (decision.contracts !== null && (decision.contracts.commit === null || merged)));
 
 function missingInDecision({ decision, merged }: State['decisions'][number]): Pending[] {
@@ -71,6 +75,7 @@ function missingAfterAnswers({ spec, approved }: State['specs'][number], tickets
   if (!approved && realRisk(spec, config.risk) !== 'low') {
     return [forPerson(`Aprobar la especificación: ${spec.title}`, 'approve-spec', spec.id)];
   }
+  if (hasNoBase(config)) return [];
   const covered = new Set(tickets.flatMap(({ ticket }) => ticket.requirements));
   const requirements = spec.requirements.map(({ id }) => id).filter((id) => !covered.has(id));
   if (requirements.length === 0) return [];
@@ -160,6 +165,7 @@ function notices(state: State): string[] {
     ({ lesson, merged: active }) => active && merged - lesson.createdAfter >= LESSON_REVIEW_AFTER && !fired.some((detail) => detail.includes(lesson.id)),
   );
   return [
+    ...(hasNoBase(config) ? [NO_BASE] : []),
     ...repeatedFailures(tickets).map((text) => `Error repetido: ${text}`),
     ...idle.map(({ lesson }) => `${lesson.id} no se ha disparado en ${LESSON_REVIEW_AFTER} cambios. Considera borrarla: ${lesson.title}`),
     ...(corrected > 0 ? [`Corregiste a un agente ${corrected} vez(es). Para que aprenda de eso: factory mejorar planificador`] : []),

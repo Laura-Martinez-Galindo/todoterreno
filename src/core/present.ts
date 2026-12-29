@@ -9,6 +9,7 @@ import { noteText } from './inbox.ts';
 import { lastLive, type Pipeline } from './release.ts';
 import { matches, realRisk } from './policy.ts';
 import { screensText } from './screens.ts';
+import { wholeText } from './whole.ts';
 
 const RISK = { low: 'bajo', medium: 'medio', high: 'alto' } as const;
 const list = (items: readonly string[]): string => items.map((item) => `- ${item}`).join('\n') || '- (nada)';
@@ -57,8 +58,7 @@ const ticketOf = (state: State, id: string): TicketState => required(state.ticke
 
 type Option = NonNullable<Decision['proposal']>['options'][number];
 const designLines = (option: Option): string[] =>
-  'newPieces' in option
-    ? [`   Piezas nuevas que mantener: ${option.newPieces.join(', ') || 'ninguna'}`, `   Qué falla primero: ${option.failure}`, `   Cuándo cambiaría de idea: ${option.revisit}`]
+  'newPieces' in option ? [`   Piezas nuevas que mantener: ${option.newPieces.join(', ') || 'ninguna'}`, `   Qué falla primero: ${option.failure}`, `   Cuándo cambiaría de idea: ${option.revisit}`]
     : [];
 
 const NOT_FOUND = { missing: 'LA PÁGINA NO DICE ESTO', closed: 'el programa no pudo leer la página: ábrela tú', broken: 'LA PÁGINA NO ABRE' } as const;
@@ -153,6 +153,7 @@ function publishText(state: State): string {
   return [
     `Llega a ${url}:\n${list(items.map(({ ticket }) => `${ticket.id}: ${ticket.title}`))}`,
     ...returned.map(({ id, tickets, detail }) => `⚠️ Esto vuelve a publicar ${tickets.join(', ')}, que ya se devolvió en ${id}: ${detail}\nSi todavía no se corrigió, no lo publiques. Pide la corrección con: factory pedir "..."`),
+    ...state.wholes.filter(({ tickets }) => tickets.some((id) => waiting.includes(id))).map(wholeText),
     ...(delicate.length > 0 ? [`Ojo con esto:\n${list(delicate)}`] : []),
     version === null ? 'El programa verá si abre, pero no puede saber qué versión quedó: falta `version` en la configuración.' : 'El programa esperará a que la aplicación muestre esta misma versión.',
     rollback === null || lastLive(state.releases) === undefined ? 'Si sale mal, la fábrica no puede volver atrás sola.' : 'Si sale mal, podrás volver a la versión anterior. Los datos que cambien no se recuperan.',

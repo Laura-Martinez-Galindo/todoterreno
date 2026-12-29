@@ -12,9 +12,10 @@ import { pipelineSchema, releaseSchema } from '../core/release.ts';
 import { styleSchema } from '../core/style.ts';
 import { noteSchema } from '../core/inbox.ts';
 import { screensSchema } from '../core/screens.ts';
+import { wholeSchema } from '../core/whole.ts';
 import type { Store } from '../workflow/ports.ts';
 import { missingInGitHub } from './pipeline.ts';
-import { readStack } from './stack.ts';
+import { readSites, readStack } from './stack.ts';
 import { git, isMerged } from './git.ts';
 
 /** Las tres propuestas de cada ticket: sus datos en un archivo y sus páginas al lado. */
@@ -72,9 +73,10 @@ function fingerprint(item: Spec | Ticket, decisions: readonly Decision[]): strin
 const atHead = (repo: string, file: string): Promise<boolean> => git(repo, 'cat-file', '-e', `HEAD:${file}`).then(() => true, () => false);
 
 /** Lo que cada agente sabe del proyecto, leído del último commit. */
-const projectFiles = (repo: string, { charter, style }: Config): Pick<Store, 'charter' | 'stack' | 'style'> => ({
+const projectFiles = (repo: string, { charter, style }: Config): Pick<Store, 'charter' | 'stack' | 'sites' | 'style'> => ({
   charter: async (step) => charterFor(charter === null ? null : await git(repo, 'show', `HEAD:${charter}`), step),
   stack: () => readStack(repo),
+  sites: async () => readSites(repo, await readStack(repo)),
   style: async () => (style !== null && (await atHead(repo, style)) ? git(repo, 'show', `HEAD:${style}`) : null),
 });
 
@@ -92,7 +94,7 @@ async function proposals(repo: string, root: string, config: Config): Promise<Pi
 
 const pathIn = (root: string, folder: string, id: string): string => join(root, folder, `${id}.json`);
 
-type Saves = Pick<Store, 'saveSpec' | 'saveDecision' | 'saveTicket' | 'saveRun' | 'saveLesson' | 'saveSignal' | 'saveNote' | 'saveStyle' | 'savePipeline' | 'saveRelease'>;
+type Saves = Pick<Store, 'saveSpec' | 'saveDecision' | 'saveTicket' | 'saveRun' | 'saveLesson' | 'saveSignal' | 'saveNote' | 'saveStyle' | 'savePipeline' | 'saveRelease' | 'saveWhole'>;
 const saves = (root: string): Saves => ({
   saveSpec: (spec) => writeJson(pathIn(root, 'specs', spec.id), specSchema.parse(spec)),
   saveDecision: (decision) => writeJson(pathIn(root, 'decisions', decision.id), decisionSchema.parse(decision)),
@@ -103,6 +105,7 @@ const saves = (root: string): Saves => ({
   saveStyle: (style) => writeJson(join(root, 'style.json'), styleSchema.parse(style)),
   savePipeline: (pipeline) => writeJson(join(root, 'pipeline.json'), pipelineSchema.parse(pipeline)),
   saveRelease: (release) => writeJson(pathIn(root, 'releases', release.id), releaseSchema.parse(release)),
+  saveWhole: (whole) => writeJson(pathIn(root, 'wholes', whole.id), wholeSchema.parse(whole)),
   saveNote: (note) => writeJson(pathIn(root, 'inbox', note.id), noteSchema.parse(note)),
 });
 
@@ -140,6 +143,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
       screens: await loadAll('screens', screensSchema),
       ...(await proposals(repo, root, config)),
       releases: await loadAll('releases', releaseSchema),
+      wholes: await loadAll('wholes', wholeSchema),
       notes: await loadAll('inbox', noteSchema),
       signals: await loadAll('signals', signalSchema),
       lessons: await Promise.all(lessons.map(async (lesson) => ({ lesson, merged: await merged(lesson.commit) }))),

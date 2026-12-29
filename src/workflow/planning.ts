@@ -1,5 +1,6 @@
 import type { Decision, Question, Risk, Run, Spec, Ticket } from '../core/artifacts.ts';
 import { builderPaths, filesOutside, highestRisk, realRisk } from '../core/policy.ts';
+import { firstQuestions, hasNoBase, standing, standingText } from '../core/foundation.ts';
 import { designProblem } from '../core/design.ts';
 import { repeatedFailures } from '../core/detector.ts';
 import type { State } from '../core/state.ts';
@@ -15,11 +16,13 @@ export function find<T>(items: readonly T[], match: (item: T) => boolean, name: 
   return item;
 }
 export const specOf = (state: State, id: string): Spec => find(state.specs, ({ spec }) => spec.id === id, id).spec;
-export const decisionsOf = (state: State, spec: string): Decision[] =>
+export const decisionsOf = (state: State, spec: string | null): Decision[] =>
   state.decisions.map(({ decision }) => decision).filter((decision) => decision.spec === spec && decision.choice !== null);
+/** Las suyas y las de otras especificaciones que valen para todo el proyecto. */
+export const reachable = (state: State, spec: string): Decision[] => [...standing(state, spec), ...decisionsOf(state, spec)];
 
 /** Agrega preguntas con números nuevos, sin tocar las que ya tienen una decisión. */
-function addQuestions(current: readonly Question[], added: readonly Question[]): Question[] {
+function addQuestions(current: readonly Question[], added: readonly Omit<Question, 'id'>[]): Question[] {
   const last = Math.max(0, ...current.map(({ id }) => Number(id.slice(1))));
   return [...current, ...added.map((question, index) => ({ ...question, id: `Q${last + index + 1}` }))];
 }
@@ -27,16 +30,24 @@ function addQuestions(current: readonly Question[], added: readonly Question[]):
 const inProject = <T>(deps: Dependencies, work: (cwd: string) => Promise<T>): Promise<T> =>
   withWorkspace(deps, async (workspace) => work(await workspace.open(await deps.repository.head())));
 
+const firstOf = ({ config, specs }: State): typeof firstQuestions => (hasNoBase(config) && specs.length === 0 ? firstQuestions : () => []);
+const answeredIn = ({ decisions }: State, previous: Spec | null): Question[] =>
+  (previous?.questions ?? []).filter((question) => decisions.some(({ decision }) => decision.spec === previous?.id && decision.question.id === question.id));
+
 export async function createSpec(request: string, previous: Spec | null, deps: Dependencies): Promise<Spec> {
   const state = await deps.store.state(deps.config);
-  const decisions = previous === null ? [] : decisionsOf(state, previous.id);
+  const id = previous?.id ?? null;
+  const decisions = decisionsOf(state, id);
+  const first = firstOf(state);
   const input = {
     request,
     charter: await deps.store.charter('spec'),
     previous,
     decisions,
-    otherSpecs: state.specs.filter(({ spec }) => spec.id !== previous?.id).map(({ spec }) => `${spec.id}: ${spec.title}`),
+    otherSpecs: state.specs.filter(({ spec }) => spec.id !== id).map(({ spec }) => `${spec.id}: ${spec.title}`),
     repeatedFailures: repeatedFailures(state.tickets),
+    standing: standing(state, id).map(standingText),
+    asked: first('').map(({ question }) => question),
   };
   deps.log(previous === null ? 'Planificador: escribe la especificación' : 'Planificador: actualiza la especificación');
   const draft = await withWorkspace(deps, async (workspace) => {
@@ -46,12 +57,11 @@ export async function createSpec(request: string, previous: Spec | null, deps: D
       return specProblem(output, previous);
     });
   });
-  const answered = previous === null ? [] : previous.questions.filter((q) => state.decisions.some(({ decision }) => decision.spec === previous.id && decision.question.id === q.id));
   const spec = {
     ...draft,
-    id: previous?.id ?? (await deps.store.nextId('S')),
+    id: id ?? (await deps.store.nextId('S')),
     request,
-    questions: addQuestions(answered, draft.questions),
+    questions: addQuestions(answeredIn(state, previous), [...first(draft.title), ...draft.questions]),
     round: (previous?.round ?? 0) + 1,
     integrated: decisions.map(({ id }) => id),
   };
@@ -78,24 +88,24 @@ async function propose(state: State, spec: Spec, question: Question, deps: Depen
   if (question.kind === 'person') return { proposal: null, unproven: [] };
   if (question.kind === 'architecture') {
     deps.log('Arquitecto: compara opciones');
-    const input = { question, spec, charter: await deps.store.charter('design'), stack: await deps.store.stack(), decisions: decisionsOf(state, spec.id) };
+    const input = { question, spec, charter: await deps.store.charter('design'), stack: await deps.store.stack(), decisions: reachable(state, spec.id) };
     const proposal = await withWorkspace(deps, async (workspace) => {
       const cwd = await workspace.open(await deps.repository.head());
       return deps.agents.ask('design', input, cwd, async ({ options }) => {
         for (const file of options.flatMap(({ sources }) => sources)) {
-          if (!(await workspace.exists(cwd, file))) return `La fuente ${file} no es un archivo del proyecto`;
+          if (!input.decisions.some(({ id }) => id === file) && !(await workspace.exists(cwd, file))) return `La fuente ${file} no es un archivo del proyecto ni una de sus decisiones`;
         }
-        return designProblem(options);
+        return designProblem(options, hasNoBase(deps.config));
       });
     });
     return { proposal, unproven: [] };
   }
-  return withWorkspace(deps, async (workspace) => research({ question, charter: await deps.store.charter('research'), stack: await deps.store.stack() }, await workspace.empty(), deps));
+  return withWorkspace(deps, async (workspace) => research({ question, charter: await deps.store.charter('research'), stack: await deps.store.stack(), sites: await deps.store.sites() }, await workspace.empty(), deps));
 }
 
 export async function createTickets(state: State, specId: string, requirements: readonly string[], deps: Dependencies): Promise<void> {
   const spec = specOf(state, specId);
-  const decisions = decisionsOf(state, specId);
+  const decisions = reachable(state, specId);
   // Con las carpetas de cada parte, el planificador no nombra archivos que nadie puede tocar.
   const profiles = Object.keys(deps.config.profiles).map((name) => `${name}: ${builderPaths(deps.config, name).join(', ')}`);
   const input = { spec, decisions, requirements: [...requirements], profiles, repeatedFailures: repeatedFailures(state.tickets) };
@@ -156,7 +166,7 @@ async function reviseTicket(state: State, ticket: Ticket, run: Run, spec: Spec, 
     return { revised: ticket, question };
   }
   deps.log(`Planificador: corrige ${ticket.id}`);
-  const input = { ticket, spec, decisions: decisionsOf(state, spec.id), reason: run.reason, failures: run.failures.slice(-3) };
+  const input = { ticket, spec, decisions: reachable(state, spec.id), reason: run.reason, failures: run.failures.slice(-3) };
   const revision = await inProject(deps, (cwd) => deps.agents.ask('replan', input, cwd, (output) => ticketProblem(output.ticket, spec, deps)));
   return { revised: { ...ticket, ...revision.ticket, requirements: ticket.requirements }, question: revision.question };
 }

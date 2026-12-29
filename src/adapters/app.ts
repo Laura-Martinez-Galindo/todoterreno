@@ -4,9 +4,10 @@ import { createRequire } from 'node:module';
 import { type AddressInfo, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { AppConfig } from '../core/config.ts';
+import type { AppConfig, Config } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
 import type { Browser, OpenApp } from '../workflow/ports.ts';
+import { callFor } from './container.ts';
 import { tooWide } from './phone.ts';
 import { cleanEnv, killTree } from './process.ts';
 import { allowOnly } from './proxy.ts';
@@ -70,19 +71,24 @@ export const freePort = (): Promise<number> =>
     });
   });
 
-export async function openApp(app: AppConfig, cwd: string, evidence: string, env: NodeJS.ProcessEnv = cleanEnv([])): Promise<OpenApp | { problem: string }> {
+export async function openApp(app: AppConfig, cwd: string, evidence: string, contained: Pick<Config, 'isolation' | 'env'> = { isolation: null, env: [] }): Promise<OpenApp | { problem: string }> {
   // Si algo ya responde ahí, QA revisaría otra aplicación y no este cambio.
   if (await answers(app.url)) throw new Error(`Ya hay algo abierto en ${app.url}. Ciérralo y vuelve a intentarlo.`);
   let log = '';
-  const child = spawn(app.start, { cwd, env, shell: true, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const call = await callFor(app.start, contained.isolation, { cwd, env: cleanEnv(contained.env), named: contained.env, network: true, port: Number(new URL(app.url).port) });
+  const child = spawn(call.file, call.args, { cwd, env: call.env, shell: call.shell, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const collect = (chunk: Buffer): void => { log = (log + chunk.toString('utf8')).slice(-20_000); };
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);
   child.on('error', (error) => { log += error.message; });
+  const stop = async (): Promise<void> => {
+    await killTree(child);
+    await call.stop();
+  };
   const deadline = Date.now() + app.waitSeconds * 1000;
   while (!(await answers(app.url))) {
     if (Date.now() > deadline || child.exitCode !== null) {
-      await killTree(child);
+      await stop();
       return { problem: `«${app.start}» no abrió ${app.url} en ${app.waitSeconds} segundos o se cerró antes.\n${trimOutput(log)}` };
     }
     await pause(300);
@@ -102,7 +108,7 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string, env
       for (const file of new Set(files)) await copyFile(join(session.output, file), join(target, file));
     },
     async close() {
-      await killTree(child);
+      await stop();
       await session.close();
     },
   };

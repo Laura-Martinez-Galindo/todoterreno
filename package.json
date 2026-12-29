@@ -1,6 +1,6 @@
 {
   "name": "todoterreno",
-  "version": "0.17.1",
+  "version": "0.18.0",
   "private": true,
   "license": "MIT",
   "description": "Una fábrica de software con Claude Code: el programa controla el flujo, los agentes trabajan dentro de sus límites y una persona decide",

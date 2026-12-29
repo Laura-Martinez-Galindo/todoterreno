@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { NO_BASE } from './foundation.ts';
+import { imageFor } from './isolation.ts';
 
 export const manifestSchema = z.object({
   scripts: z.record(z.string(), z.string()).default({}),
@@ -13,6 +15,12 @@ export interface Found {
   readonly files: readonly string[];
   /** Rama principal, si el repositorio está en GitHub. */
   readonly githubBranch: string | null;
+  /** Si este computador tiene Docker, el código de los agentes corre aislado. */
+  readonly docker: boolean;
+  /** Versión instalada de Playwright, o null. */
+  readonly playwright: string | null;
+  /** Lo que ya se decidió cuando el proyecto no tenía base, o null. */
+  readonly previous: Readonly<Record<string, unknown>> | null;
 }
 /** Lo que solo sabe la persona. Vacío: no lo dijo. */
 export interface Told {
@@ -56,14 +64,31 @@ function acceptanceOf(uses: (name: string) => boolean, hasApp: boolean, runner: 
   return { run: inFolder(run, 'tests/acceptance'), one: inFolder(one, 'tests/acceptance'), paths: ['tests/acceptance/**'], e2e: e2e ? [`${E2E}/**`] : null };
 }
 
+/** Lo que hay en un repositorio recién creado: textos y archivos de Git. */
+const PAPER = /(^|\/)(LICEN[CS]E[^/]*|\.git[^/]*|[^/]+\.(md|txt|pdf|png|jpe?g|svg))$/i;
+const EMPTY: Manifest = { scripts: {}, dependencies: {}, devDependencies: {} };
+/** Lo que se conserva al completar la configuración de un proyecto nuevo. */
+const KEPT = ['charter', 'resources', 'mcp', 'release', 'limits', 'agents'] as const;
+
+const isolationOf = ({ docker, playwright }: Found, hasBase: boolean): { image: string } | null => (docker && hasBase ? { image: imageFor(playwright) } : null);
+const keptFrom = (previous: Found['previous']): object => (previous === null ? {} : Object.fromEntries(KEPT.filter((name) => name in previous).map((name) => [name, previous[name]])));
+
+function manifestOf({ manifest, files }: Found): Manifest {
+  if (manifest !== null) return manifest;
+  if (files.every((name) => name === '' || PAPER.test(name))) return EMPTY;
+  throw new Error('Todavía solo sé preparar proyectos con package.json. Para otro lenguaje, copia el factory.config.json de la fábrica y cambia los comandos.');
+}
+
 /** Configuración de un proyecto de Node a partir de lo que ya tiene, y lo que la persona debe completar. */
-export function prepareConfig({ manifest, files, githubBranch }: Found, told: Told): { readonly config: object; readonly gaps: string[] } {
-  if (manifest === null) throw new Error('Todavía solo sé preparar proyectos con package.json. Para otro lenguaje, copia el factory.config.json de la fábrica y cambia los comandos.');
+export function prepareConfig(found: Found, told: Told): { readonly config: object; readonly gaps: string[] } {
+  const { files, githubBranch, previous } = found;
+  const manifest = manifestOf(found);
   const { scripts } = manifest;
   const uses = (name: string): boolean => name in manifest.dependencies || name in manifest.devDependencies;
   const [, manager, setup] = MANAGERS.find(([lock]) => files.includes(lock)) ?? [null, 'npm', null];
   const gates = gatesOf(scripts, manager);
-  if (gates.length === 0) throw new Error('El proyecto no tiene ningún control: ni tipos, ni linter, ni pruebas. Agrega al menos uno a `scripts` en package.json; sin eso nadie puede saber si un cambio sirve.');
+  const built = gates.length > 0;
+  if (!built && manifest !== EMPTY) throw new Error('El proyecto no tiene ningún control: ni tipos, ni linter, ni pruebas. Agrega al menos uno a `scripts` en package.json; sin eso nadie puede saber si un cambio sirve.');
   const runner = runnerOf(uses, uses('typescript'));
   const app = appOf(scripts, manager, uses);
   const config = {
@@ -77,12 +102,14 @@ export function prepareConfig({ manifest, files, githubBranch }: Found, told: To
       ...(app === null ? {} : { frontend: { paths: [...SCREENS, ...NEVER], skills: ['factory:frontend'] } }),
     },
     app,
+    isolation: isolationOf(found, built),
     release: releaseOf(githubBranch, told),
     risk: { high: ['**/auth/**', '**/*auth*', '**/*pago*', '**/*cobr*', '**/*factura*', '**/*checkout*', '**/*payment*', '**/*billing*', '**/migrations/**', '**/middleware.*'], medium: ['**'] },
     limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 120_000, minutes: 20, usdPerSession: 10 },
     agents: Object.fromEntries((['researcher', 'planner', 'architect', 'testAuthor', 'builder', 'qa'] as const).map((role) => [role, { model: role === 'builder' ? 'sonnet' : 'opus', maxUsd: 3 }])),
+    ...keptFrom(previous),
   };
-  return { config, gaps: gapsOf(gates.map(({ name }) => name), config) };
+  return { config, gaps: built ? gapsOf(gates.map(({ name }) => name), config) : [NO_BASE] };
 }
 
 const gatesOf = (scripts: Manifest['scripts'], manager: string): { name: string; run: string }[] =>
@@ -99,11 +126,14 @@ function appOf(scripts: Manifest['scripts'], manager: string, uses: (name: strin
   return 'dev' in scripts && port !== undefined ? { start: `${manager} run dev`, url: `http://localhost:${port}/` } : null;
 }
 
-const gapsOf = (names: readonly string[], { setup, app, release, acceptance }: { setup: string | null; acceptance: { e2e: string[] | null }; app: object | null; release: { production: object | null } | null }): string[] => [
+const gapsOf = (names: readonly string[], { setup, app, release, acceptance, isolation }: { isolation: { image: string } | null; setup: string | null; acceptance: { e2e: string[] | null }; app: object | null; release: { production: object | null } | null }): string[] => [
   ...SCRIPTS.slice(0, 3).filter(([name]) => !names.includes(name)).map(([name]) => `No encontré el control «${name}». Sin él, ese tipo de error pasa sin que nadie lo note`),
   ...(setup === null ? ['No hay un archivo que fije las versiones, como package-lock.json. Cada instalación puede ser distinta'] : []),
   ...(app !== null && acceptance.e2e === null ? ['El proyecto no tiene Playwright. Sin él, lo que se ve en pantalla solo lo comprueba QA, no una prueba que quede guardada. Instala `@playwright/test`, crea su `playwright.config` con `testDir` en la raíz y corre `preparar` otra vez'] : []),
   ...(app === null ? ['No sé cómo se abre la aplicación. Si tiene pantallas, completa `app` para que QA la use'] : []),
+  isolation === null
+    ? 'Los controles y la aplicación correrán con tus permisos: código escrito por agentes podría leer tus archivos. Instala Docker y completa `isolation`'
+    : `El código de los agentes correrá en un contenedor de Docker, sin ver tus archivos. Descarga su imagen una vez: docker pull ${isolation.image}`,
   ...(release === null ? ['Los cambios se quedan en este computador: no se abren pull requests'] : release.production === null ? [] : ['Supuse que el servicio publica solo al recibir la rama principal. Si no, completa `release.production.run`', 'Completa `release.production.version` y `rollback`: sin ellos no se comprueba qué versión quedó ni se puede volver atrás']),
 ];
 

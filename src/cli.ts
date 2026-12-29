@@ -5,13 +5,13 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { claudeAgents } from './adapters/claude.ts';
 import { openApp } from './adapters/app.ts';
-import { shellCommands } from './adapters/commands.ts';
+import { projectCommands, shellCommands } from './adapters/commands.ts';
 import { requireDoctor, runDoctor } from './adapters/doctor.ts';
 import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
 import { checkFacts } from './adapters/links.ts';
 import { gitHub } from './adapters/github.ts';
 import { parseWorkflow } from './adapters/pipeline.ts';
-import { cleanEnv, ENV } from './adapters/process.ts';
+import { ENV } from './adapters/process.ts';
 import { publisher } from './adapters/publisher.ts';
 import { styleChecker } from './adapters/style.ts';
 import { fileLab } from './adapters/lab.ts';
@@ -61,7 +61,6 @@ interface Context extends Dependencies {
 async function context(): Promise<Context> {
   const repo = (await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim();
   const config = await loadConfig(repo, 'HEAD');
-  const env = cleanEnv(config.env);
   return {
     repo,
     config,
@@ -74,11 +73,11 @@ async function context(): Promise<Context> {
     publisher: config.release?.production == null ? null : publisher(config.release.production, shellCommands(config.limits.minutes, ENV), repo),
     preview: previewer(config.app?.browser ?? 'chrome', join(repo, '.factory', 'pantallas')),
     agents: claudeAgents(config, engine, log, { record: (session) => saveSession(repo, session) }),
-    commands: shellCommands(config.limits.minutes, env),
+    commands: projectCommands(config, config.limits.minutes),
     repository: gitRepository(repo),
     store: fileStore(repo, join(engine, 'skills'), config),
     workspace: () => gitWorkspace(repo),
-    openApp: (cwd) => (config.app === null ? Promise.resolve(null) : openApp(config.app, cwd, join(repo, '.factory', 'evidence'), env)),
+    openApp: (cwd) => (config.app === null ? Promise.resolve(null) : openApp(config.app, cwd, join(repo, '.factory', 'evidence'), config)),
   };
 }
 

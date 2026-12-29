@@ -6,6 +6,7 @@ import type { Lesson } from './lessons.ts';
 import type { Pipeline, Release } from './release.ts';
 import type { Screens } from './screens.ts';
 import type { Style } from './style.ts';
+import type { Whole } from './whole.ts';
 
 /** Foto del proyecto. `merged` se calcula con Git: nadie tiene que anotarlo. */
 export interface State {
@@ -23,6 +24,7 @@ export interface State {
   /** Controles que GitHub no corre en los pull requests, y la propuesta para que los corra. */
   readonly pipeline: { readonly missing: readonly string[]; readonly draft: Pipeline | null };
   readonly releases: readonly Release[];
+  readonly wholes: readonly Whole[];
 }
 export interface TicketState {
   readonly ticket: Ticket;
@@ -36,6 +38,7 @@ export type AgentAction =
   | { readonly kind: 'integrate'; readonly spec: string }
   | { readonly kind: 'contracts'; readonly decision: string }
   | { readonly kind: 'tickets'; readonly spec: string; readonly requirements: readonly string[] }
+  | { readonly kind: 'whole'; readonly spec: string }
   | { readonly kind: 'replan'; readonly ticket: string }
   | { readonly kind: 'style'; readonly ticket: string }
   | { readonly kind: 'pipeline' }

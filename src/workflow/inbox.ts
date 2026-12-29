@@ -21,10 +21,11 @@ export function collecting(deps: Dependencies): { readonly deps: Dependencies; r
       return output;
     },
   };
-  return { deps: { ...deps, agents }, flush: () => save(found.splice(0), deps) };
+  return { deps: { ...deps, agents }, flush: () => saveFound(found.splice(0), deps) };
 }
 
-async function save(found: readonly Found[], { store, config, log }: Dependencies): Promise<void> {
+/** Guarda en la bandeja lo que todavía no se sabía. */
+export async function saveFound(found: readonly Found[], { store, config, log }: Dependencies): Promise<void> {
   if (found.length === 0) return;
   const known = [...(await store.state(config)).notes];
   for (const item of found) {

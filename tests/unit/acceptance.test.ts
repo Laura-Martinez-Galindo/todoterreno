@@ -16,7 +16,7 @@ const FILE = 'tests/acceptance/a.test.js';
 test('un comando que no termina se corta con todo lo que abrió', async () => {
   const cwd = await newRepo({ 'hijo.js': 'setInterval(() => {}, 1000);\n' });
   const start = Date.now();
-  assert.equal((await shellCommands(1, cleanEnv([])).run('node hijo.js', cwd, 500)).ok, false);
+  assert.equal((await shellCommands(1, cleanEnv([])).run('node hijo.js', cwd, { timeoutMs: 500 })).ok, false);
   assert.ok(Date.now() - start < 10_000);
 });
 
