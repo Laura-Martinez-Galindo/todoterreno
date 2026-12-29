@@ -8,10 +8,10 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.e2e.js',
   outputDir: '.resultados',
-  timeout: 10_000,
-  expect: { timeout: 2000 },
+  timeout: 30_000,
+  expect: { timeout: 4000 },
   workers: 1,
   reporter: 'line',
-  use: { actionTimeout: 2500, baseURL: `http://127.0.0.1:${port}`, channel: process.env.NAVEGADOR ?? 'chrome' },
+  use: { actionTimeout: 5000, baseURL: `http://127.0.0.1:${port}`, channel: process.env.NAVEGADOR ?? 'chrome' },
   webServer: { command: `node servidor/index.js ${port}`, port },
 });

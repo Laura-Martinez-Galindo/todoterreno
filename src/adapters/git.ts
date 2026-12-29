@@ -2,6 +2,7 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import type { Repository, Workspace } from '../workflow/ports.ts';
+import { requireIdentity } from './identity.ts';
 import { execute } from './process.ts';
 
 export async function git(cwd: string, ...args: string[]): Promise<string> {
@@ -59,10 +60,12 @@ export async function gitWorkspace(repo: string): Promise<Workspace> {
       return names(await git(cwd, 'diff', '--cached', '--name-only', '--no-renames', '-z', 'HEAD'));
     },
     async commit(cwd, message) {
+      await requireIdentity(cwd);
       await git(cwd, 'commit', '--no-verify', '-m', message);
       return (await git(cwd, 'rev-parse', 'HEAD')).trim();
     },
     async combine(cwd, first, ...others) {
+      await requireIdentity(cwd);
       await git(cwd, 'reset', '--hard', first);
       await git(cwd, 'clean', '-fd');
       for (const other of others) await git(cwd, 'merge', '--no-verify', '--no-edit', other);

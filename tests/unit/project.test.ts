@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
+import { git, gitWorkspace } from '../../src/adapters/git.ts';
 import { inspectProject, saveProject } from '../../src/adapters/prepare.ts';
 import { configSchema } from '../../src/core/config.ts';
+import { identityProblem } from '../../src/core/identity.ts';
 import { builderPaths, filesOutside } from '../../src/core/policy.ts';
 import { charterText, prepareConfig } from '../../src/core/prepare.ts';
 import { cleanEnv } from '../../src/adapters/process.ts';
 import { charterFor, docsOf, nodeStack } from '../../src/core/project.ts';
 import { tells } from '../../src/core/style.ts';
-import { asking, design, newFactory, newRepo, research } from '../support.ts';
+import { asking, design, newFactory, newRepo, research, write } from '../support.ts';
 
 const CHARTER = '# Ficha\n\n## Negocio\nFloristería en Colombia\n\n## Tamaño\n200 pedidos al mes\n\n## Datos delicados\nDirecciones\n\n## Reglas\nNunca se cobra dos veces\n';
 
@@ -94,4 +96,25 @@ test('con Playwright, preparar separa las pruebas de la aplicación completa', (
   const { acceptance } = configSchema.parse(raw);
   assert.deepEqual(acceptance.e2e, ['tests/acceptance/e2e/**']);
   assert.match(acceptance.run, /--exclude "tests\/acceptance\/e2e\/\*\*".*&& npx playwright test tests\/acceptance\/e2e/);
+});
+
+test('los commits salen a nombre de quien trabaja en el proyecto, nunca de Claude ni de un nombre inventado', async () => {
+  const repo = await newRepo();
+  const workspace = await gitWorkspace(repo);
+  const cwd = await workspace.open('HEAD');
+  try {
+    await write(cwd, { 'a.js': '1;\n' });
+    await workspace.changed(cwd);
+    const commit = await workspace.commit(cwd, 'cambio');
+    assert.equal((await git(repo, 'log', '-1', '--format=%an <%ae> %cn <%ce> %b', commit)).trim(), 'Test <test@example.test> Test <test@example.test>');
+    for (const [name, email] of [['Claude', 'ana@example.test'], ['Ana', 'noreply@anthropic.com']] as const) {
+      await git(repo, 'config', 'user.name', name);
+      await git(repo, 'config', 'user.email', email);
+      await assert.rejects(workspace.commit(cwd, 'otro'), /no al tuyo/);
+    }
+  } finally {
+    await workspace.close();
+  }
+  assert.match(identityProblem('', '') ?? '', /no sabe quién eres/);
+  assert.equal(identityProblem('Claudia Pérez', 'claudia@example.test'), null);
 });

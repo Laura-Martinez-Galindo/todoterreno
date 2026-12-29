@@ -28,6 +28,8 @@ Con `release` en la configuración:
 4. `decidir` te ofrece publicar. El programa espera a que `production.url` abra y a que `production.version` muestre ese commit.
 5. Si no queda bien, decides si vuelve a la versión anterior. Los datos que cambiaron no se recuperan.
 
+Los commits y los pull requests salen a nombre de quien trabaja en el proyecto: el autor que tiene Git ahí y la cuenta con la que entró en GitHub. Si Git no tiene nombre o dice Claude, el programa se detiene antes de gastar.
+
 Los controles y la aplicación no reciben las variables de este computador, salvo las básicas y las que nombre `env`. Solo el comando de publicar las recibe.
 
 ## Lo que falta y lo que aprende

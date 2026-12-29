@@ -36,7 +36,15 @@ export function trials(cases: string, config: Config): Pick<Lab, 'tryVersions' |
     tryVersions: async (name, cwd, command) => {
       const folder = join(cases, name, 'versiones');
       const versions = ['antes', ...(await names(folder))];
-      return Object.fromEntries(await Promise.all(versions.map(async (version) => [version, await inCopy(cwd, version === 'antes' ? null : join(folder, version), async (copy) => ((await commands.run(command, copy)).ok ? 'pasa' : 'falla'))] as const)));
+      // Cada prueba de pantalla abre la aplicación y un navegador: muchos a la vez fallan por lentos, no por la versión.
+      const together = (await exists(join(cwd, 'playwright.config.js'))) ? 2 : versions.length;
+      const results: Record<string, 'pasa' | 'falla'> = {};
+      for (let start = 0; start < versions.length; start += together) {
+        await Promise.all(versions.slice(start, start + together).map(async (version) => {
+          results[version] = await inCopy(cwd, version === 'antes' ? null : join(folder, version), async (copy) => ((await commands.run(command, copy)).ok ? 'pasa' : 'falla'));
+        }));
+      }
+      return results;
     },
     files: (name) => listed(join(cases, name, 'proyecto')),
     contains: async (name, files, text) => (await Promise.all(files.map((file) => readFile(join(cases, name, 'proyecto', file), 'utf8').catch(() => '')))).some((content) => content.includes(text)),

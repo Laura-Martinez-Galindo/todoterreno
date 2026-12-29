@@ -1,4 +1,4 @@
-# Colmena
+# Todoterreno
 
 Una fábrica de software con [Claude Code](https://code.claude.com/docs). Le cuentas una idea y diez agentes especializados la planean, la construyen, la prueban y la revisan. Tú decides en cada paso importante.
 
@@ -22,8 +22,8 @@ flowchart LR
 Necesitas Node 22.18 o superior, Git, Chrome o Edge y Claude Code 2.1.316 o superior con la sesión iniciada. Para abrir pull requests, también [GitHub CLI](https://cli.github.com) con la sesión iniciada.
 
 ```bash
-git clone https://github.com/Laura-Martinez-Galindo/colmena.git
-cd colmena
+git clone https://github.com/Laura-Martinez-Galindo/todoterreno.git
+cd todoterreno
 npm ci
 npm link        # deja el comando «factory» disponible en cualquier carpeta
 ```
