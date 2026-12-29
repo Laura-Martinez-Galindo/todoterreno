@@ -23,13 +23,15 @@ const PAGES: Readonly<Record<string, () => Response>> = {
 const asked: string[] = [];
 const open: Get = (url) => {
   asked.push(url);
+  if (url.endsWith('/lenta')) return Promise.reject(new DOMException('tarde', 'TimeoutError'));
+  if (url.endsWith('/inventada')) return Promise.reject(new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } }));
   return Promise.resolve(PAGES[url]?.() ?? html('', 404));
 };
 const quote = 'Las claves no deben vencerse "por calendario"';
 
 test('el programa abre cada página y busca la frase', async () => {
-  const urls = ['bien', 'salta', 'nada', 'sesion', 'doc.pdf', 'vacia', 'adentro'].map((name) => ({ url: `https://a.test/${name}`, quote }));
-  assert.deepEqual(await checkFacts(urls, open), ['found', 'found', 'broken', 'closed', 'closed', 'closed', 'broken']);
+  const urls = ['bien', 'salta', 'nada', 'sesion', 'doc.pdf', 'vacia', 'adentro', 'lenta', 'inventada'].map((name) => ({ url: `https://a.test/${name}`, quote }));
+  assert.deepEqual(await checkFacts(urls, open), ['found', 'found', 'broken', 'closed', 'closed', 'closed', 'broken', 'closed', 'broken']);
   assert.deepEqual(await checkFacts([{ url: 'https://a.test/bien', quote: 'Las claves deben vencerse cada mes' }], open), ['missing']);
   assert.deepEqual(await checkFacts([{ url: 'https://localhost/x', quote }], open), ['broken']);
   assert.ok(!asked.some((url) => /192|localhost/.test(url)), 'nunca consulta la red local');

@@ -39,6 +39,7 @@ export function htmlProblem(html: string): string | null {
   if (!/<meta[^>]+name=["']?viewport/i.test(html)) return 'le falta la etiqueta viewport, así que no se adapta al celular';
   if (/(?:src|href|action)\s*=\s*["']?(?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\/|@import/i.test(html)) return 'carga algo de internet. Pon todo dentro del archivo';
   if (/<(?:script|link)[^>]+(?:src|href)\s*=/i.test(html)) return 'depende de otro archivo. Pon todo dentro';
+  if (!/otros estados/i.test(html)) return 'no separa los ejemplos vacíos y de error bajo el título «Otros estados». Sin él, parecen parte de la pantalla';
   return null;
 }
 

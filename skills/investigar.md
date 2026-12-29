@@ -4,6 +4,7 @@
 - **Ve al origen.** Norma, documentación oficial, estudio o lista de precios. Si un artículo cita algo, abre lo citado.
 - **El primer resultado no es el mejor.** Está ahí por el buscador. Mira la lista completa antes de abrir uno.
 - **Dos fuentes que se copian son una.** Confirma con otra que no dependa de la primera.
+- **Cada opción se sostiene sola.** Un comentario suelto en un foro cuenta una experiencia; no basta como respaldo principal de una opción.
 - **La fecha importa.** Precios, versiones, leyes y límites cambian: usa lo vigente y di de cuándo es.
 - **Profundidad antes que cantidad.** Tres páginas leídas valen más que veinte abiertas.
 - **Si dos fuentes serias se contradicen,** no elijas en silencio: di en qué difieren y por qué.

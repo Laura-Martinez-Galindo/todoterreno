@@ -6,7 +6,7 @@ import type { Output } from '../../src/core/handoffs.ts';
 import { alikeProblem, htmlProblem, screenAnswer } from '../../src/core/screens.ts';
 import { config, delivery, newFactory, RIGHT, ticketDraft, untilBuilt, write } from '../support.ts';
 
-const head = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0}</style></head><body>';
+const head = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0}</style></head><body><h2>Otros estados</h2>';
 const row = '<p>Ana</p><p>Bruno</p><p>Carla</p><p>Diego</p>';
 const PAGES = {
   '1.html': `${head}<h1>Clientes</h1>${row}<button>Guardar</button>`,
@@ -78,6 +78,7 @@ test('una propuesta se abre sola, y mover poco no la hace distinta', () => {
   assert.equal(htmlProblem(PAGES['1.html']), null);
   assert.match(htmlProblem(`${head}<script src="a.js"></script>`) ?? '', /otro archivo/);
   assert.match(htmlProblem('<p>Hola</p>') ?? '', /viewport/);
+  assert.match(htmlProblem(PAGES['1.html'].replace('Otros estados', '')) ?? '', /Otros estados/);
   const places = { a: [0, 0], b: [0, 100], c: [0, 200] } as const;
   assert.match(alikeProblem([{ name: 'uno', places }, { name: 'dos', places: { ...places, c: [0, 220] } }]) ?? '', /3 de 3/);
   assert.equal(alikeProblem([{ name: 'uno', places }, { name: 'dos', places: { a: [0, 300], b: [200, 0], c: [0, 200] } }]), null);

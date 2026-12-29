@@ -14,15 +14,21 @@ export function isPublic(address: string): boolean {
 
 type Page = { readonly text: string } | { readonly proof: 'closed' | 'broken' };
 export type Get = (address: string) => Promise<Response>;
-const get: Get = (address) => fetch(address, { redirect: 'manual', signal: AbortSignal.timeout(20_000), headers: { accept: 'text/html,text/plain' } });
+const get: Get = (address) => fetch(address, { redirect: 'manual', signal: AbortSignal.timeout(45_000), headers: { accept: 'text/html,text/plain' } });
+
+/** Una página lenta o que corta la conexión puede existir. Solo un nombre que nadie registró es una fuente falsa. */
+const unreachable = (error: unknown): Page => {
+  const { code } = (error instanceof Error ? (error.cause ?? {}) : {}) as { code?: string };
+  return { proof: code === 'ENOTFOUND' ? 'broken' : 'closed' };
+};
 
 async function read(address: string, open: Get): Promise<Page> {
   let next = address;
   for (let step = 0; step <= MAX_REDIRECTS; step++) {
     // Se mira en cada salto: una página pública puede mandar a una dirección interna.
     if (!isPublic(next)) return { proof: 'broken' };
-    const response = await open(next).catch(() => null);
-    if (response === null) return { proof: 'broken' };
+    const response = await open(next).catch(unreachable);
+    if (!(response instanceof Response)) return response;
     const location = response.headers.get('location');
     if (response.status < 300 || response.status >= 400 || location === null) return content(response);
     await response.body?.cancel();
