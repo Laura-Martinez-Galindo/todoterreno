@@ -11,6 +11,7 @@
   ],
   "acceptance": { "run": "node --test \"tests/acceptance/**/*.test.ts\"", "one": "node --test --test-name-pattern \"{name}\" \"tests/acceptance/**/*.test.ts\"", "paths": ["tests/acceptance/**"] },
   "lessons": { "run": "node --test \"tests/lessons/**/*.test.ts\"", "paths": ["tests/lessons/**"] },
+  "release": { "branch": "main" },
   "contracts": ["src/core/artifacts.ts", "src/core/handoffs.ts", "src/workflow/ports.ts", "eslint.config.js"],
   "profiles": {
     "backend": { "paths": ["src/**", "tests/unit/**"], "skills": ["factory:backend"] }
