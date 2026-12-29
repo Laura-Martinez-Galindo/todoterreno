@@ -1,105 +1,118 @@
-# Todoterreno
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/portada-oscuro.svg">
+  <img src="docs/img/portada-claro.svg" width="100%" alt="Todoterreno. Tú decides el camino. Diez agentes lo recorren.">
+</picture>
 
-Una fábrica de software con [Claude Code](https://code.claude.com/docs). Le cuentas una idea y diez agentes especializados la planean, la construyen, la prueban y la revisan. Tú decides en cada paso importante.
+**Todoterreno convierte una idea en software probado, dentro de tu propio repositorio.** Corre en tu computador con [Claude Code](https://code.claude.com/docs) y sirve para distintos proyectos: lo particular de cada uno se guarda en ese proyecto, no aquí.
 
-- **El programa controla el flujo.** Qué sigue, quién puede tocar qué y qué es un resultado válido está en código, no en un texto que un agente pueda olvidar.
-- **Nadie se revisa a sí mismo.** Quien escribe las pruebas no ve la implementación, y quien construye no ve esas pruebas.
-- **El contexto es para tu código.** Cada agente recibe solo lo de su paso, y ninguno puede abrir los papeles de la fábrica.
-- **Sirve para cualquier proyecto.** Lo propio de cada uno vive en su repositorio, no aquí.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/camino-oscuro.svg">
+  <img src="docs/img/camino-claro.svg" width="100%" alt="El camino: 1, cuentas tu idea. 2, los agentes arman el plan: investigan y te dan opciones. 3, escoges y apruebas. 4, los agentes construyen y prueban, y corrigen lo que falle. 5, decides si sale, con la evidencia a la vista.">
+</picture>
 
-```mermaid
-flowchart LR
-  idea([Tu idea]) --> plan[Planificador] --> preguntas[Investigador y arquitecto] --> tu1{{Tú escoges y apruebas}}
-  tu1 --> pruebas[Autor de pruebas] --> construir[Constructor] --> controles[Controles del programa] --> qa[QA]
-  qa --> seguridad[Equipos rojo y azul, si hay partes delicadas] --> tu2{{Tú revisas}} --> publicar[Pull request y publicación]
-  controles -- falla --> construir
-  qa -- falla --> construir
-  seguridad -- falla --> construir
-```
+## Por qué confiar en el resultado
 
-## Instalar
+- **Nadie se califica a sí mismo.** Un agente escribe las pruebas sin ver el código y otro construye sin ver esas pruebas. Un tercero usa la aplicación en un navegador.
+- **Las reglas son programa, no promesas.** El orden, los permisos y los controles los hace cumplir el código. Un agente no se los puede saltar.
+- **El contexto es para tu código.** Cada agente recibe solo lo de su paso.
+- **Aprende de sus errores.** Un fallo que se escapó se convierte en una prueba, si tú la aceptas.
 
-Necesitas Node 22.18 o superior, Git, Chrome o Edge y Claude Code 2.1.316 o superior con la sesión iniciada. Para abrir pull requests, también [GitHub CLI](https://cli.github.com) con la sesión iniciada.
+## Empieza
+
+Necesitas Node 22.18 o superior, Git, Chrome o Edge, y Claude Code 2.1.316 o superior con la sesión iniciada. Para abrir pull requests, también [GitHub CLI](https://cli.github.com).
+
+**1. Instálala una sola vez**
 
 ```bash
 git clone https://github.com/Laura-Martinez-Galindo/todoterreno.git
 cd todoterreno
 npm ci
-npm link        # deja el comando «factory» disponible en cualquier carpeta
+npm link
 ```
 
-Para actualizarla: `git pull` y `npm ci`.
+`npm link` deja el comando `factory` disponible en cualquier carpeta. Para actualizarla: `git pull` y `npm ci`.
 
-## Usarla en un proyecto
+**2. Prepara tu proyecto**
 
-En la carpeta del proyecto, que debe tener Git y `package.json`:
+En su carpeta, que debe tener Git y `package.json`:
 
 ```bash
-factory preparar     # lee tus tecnologías y te hace seis preguntas
-                     # lee lo que creó, corrige lo que falte y guárdalo en Git
-factory revisar      # comprueba en tu computador que los agentes no salgan de su carpeta
-factory equipar      # busca lo que hay que saber de tu negocio; tú decides qué queda
-factory pedir "Quiero ..."
-factory decidir      # escoges, apruebas, corriges o integras
+factory preparar     # detecta tus tecnologías y te hace seis preguntas
+                     # revisa los archivos que creó y guárdalos en Git
+factory revisar      # comprueba que los agentes no salgan de su carpeta
+factory equipar      # opcional: investiga tu negocio y tú decides qué queda
+```
+
+**3. Pide algo**
+
+```bash
+factory pedir "Quiero que mis clientes puedan cancelar una cita"
+factory decidir      # respondes, escoges y apruebas
 factory seguir       # los agentes avanzan hasta tu siguiente decisión
 ```
 
-`decidir` y `seguir` se repiten hasta terminar. Además:
+Repite `decidir` y `seguir` hasta terminar. Con `factory estado` ves qué falta y a quién le toca.
 
-| Comando | Para qué |
+> [!IMPORTANT]
+> Los commits salen con el nombre y el correo que tenga Git en ese proyecto. Si es público, usa el [correo privado que te da GitHub](https://docs.github.com/es/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address).
+
+## El equipo
+
+| Agente | Qué hace |
 | --- | --- |
-| `factory estado` | Todo lo que falta y quién debe hacerlo |
-| `factory anotar "..."` | Dejar algo para planearlo después. No gasta |
-| `factory salud` | Dónde se traba la fábrica, cuánto cuesta y cuánto contexto no es código |
-| `factory mejorar qa` | Medir a un agente y proponer cambios a sus instrucciones |
-| `factory mejoras` | Ver esas propuestas con sus resultados y decidir |
+| **Planificador** | Convierte tu idea en preguntas, requisitos y tareas pequeñas |
+| **Investigador** | Busca opciones y las trae con sus fuentes |
+| **Arquitecto** | Propone la estructura y la protege con reglas en código |
+| **Autor de pruebas** | Escribe pruebas que fallan hasta que el cambio funcione |
+| **Constructor** | Escribe el código, tanto pantallas como servidor |
+| **QA** | Usa la aplicación y guarda capturas de cada criterio |
+| **Equipo rojo** | Busca huecos de seguridad en los cambios delicados |
+| **Equipo azul** | Confirma cada hueco con una prueba y dice cómo cerrarlo |
+| **Encargado de publicación** | Prepara los controles de GitHub. Nunca ve tus claves |
+| **Evaluador** | Mide a los demás para mejorar sus instrucciones |
 
-## Qué necesita cada proyecto
+Las instrucciones, herramientas, permisos y skills de cada uno están en [los agentes](docs/agentes.md).
+
+## Adáptala a tu proyecto
 
 `preparar` crea lo básico. Entre más completes, menos adivinan los agentes:
 
-| Qué | Dónde | Quién lo usa |
-| --- | --- | --- |
-| Controles: tipos, linter y pruebas | `gates` | El programa. Sin ellos nadie sabe si un cambio sirve |
-| Negocio, tamaño, datos delicados y reglas | `ficha.md` | Cada agente lee solo su parte |
-| Cómo abrir la aplicación | `app` | QA |
-| Rutas donde un error cuesta caro | `risk` | El programa, para pedir más revisión |
-| Normas, cálculos y documentos del negocio | `resources` | Los agentes que nombres. Reciben la lista y abren solo lo que necesitan |
-| Servicios externos por MCP | `mcp` | Los agentes que nombres, solo con las herramientas que permitas |
-| Colores, letras y espacios | `DESIGN.md` | Quien hace pantallas. Sale de la primera que escojas |
-| GitHub y publicación | `release` | El programa |
+| Qué | Dónde |
+| --- | --- |
+| Tu negocio, datos delicados y reglas | `ficha.md` |
+| Tipos, linter y pruebas que todo cambio debe pasar | `gates` |
+| Cómo abrir la aplicación para que QA la use | `app` |
+| Lo que mueve dinero o datos ajenos | `risk` |
+| Normas y documentos que un agente debe conocer | `resources` |
+| Servicios externos, por MCP | `mcp` |
+| Colores, letras y espacios | `DESIGN.md` |
+| Pull requests y publicación | `release` |
 
-Todos los campos están en [configuración](docs/configuracion.md). Si tu proyecto no es de Node, copia el `factory.config.json` de la fábrica y cambia los comandos: `preparar` todavía no lo hace por ti.
+Salvo `ficha.md` y `DESIGN.md`, todo va en `factory.config.json`. Cada campo está explicado en [configuración](docs/configuracion.md). Si tu proyecto no es de Node, `preparar` todavía no sirve: copia el `factory.config.json` de este repositorio y cambia los comandos.
 
-## Los agentes
+<details>
+<summary><strong>Más comandos</strong></summary>
 
-| Agente | Recibe | Entrega |
-| --- | --- | --- |
-| Planificador | Tu idea; después, la especificación y tus decisiones | Especificación con preguntas; después, tickets |
-| Investigador | Una pregunta, sin ver el código | Dos o tres opciones con fuentes de internet |
-| Arquitecto | Una pregunta, la especificación y el código | Opciones; tras tu elección, contratos y reglas en código |
-| Autor de pruebas | El ticket y los contratos | Pruebas que fallan hasta que el cambio exista |
-| Constructor | El ticket, los contratos y las skills de las partes que toca | Código y nota de entrega, o un pedido de cambio de contrato |
-| Encargado de publicación | Los controles del proyecto, sus tecnologías y las decisiones de arquitectura | Archivos de GitHub Actions, claves que faltan y cómo volver atrás. Nunca publica ni ve claves |
-| Equipo rojo | El ticket, el cambio y sus partes delicadas | Huecos de seguridad con su archivo, su línea y la prueba que los confirmaría |
-| Equipo azul | Los huecos que señaló el equipo rojo y el código | Una prueba que confirma cada uno, su causa y la defensa, o por qué era falso |
-| Evaluador | Entregas de otros agentes, sin saber qué versión las produjo | Respuestas con cita, casos de prueba y cambios de instrucciones |
-| QA | El ticket, el código, los resultados de los controles y la aplicación abierta | Un resultado con evidencia y capturas por criterio |
+| Comando | Para qué |
+| --- | --- |
+| `factory anotar "..."` | Dejar algo para planearlo después. No gasta |
+| `factory salud` | Ver dónde se traba, cuánto cuesta y cuánto contexto no es código |
+| `factory mejorar qa` | Medir a un agente y proponer cambios a sus instrucciones |
+| `factory mejoras` | Ver esas propuestas con sus resultados y decidir |
 
-Sus instrucciones, herramientas, permisos y skills, paso por paso: [los agentes](docs/agentes.md). Cómo encaja todo: [cómo funciona](docs/como-funciona.md).
+</details>
 
-## Límites actuales
+## Antes de usarla
 
-- Los agentes no tienen terminal, pero los controles ejecutan en tu computador el código que ellos escriben. Úsala solo en proyectos tuyos y sin credenciales de producción.
-- Un cambio aprobado pasó pocos casos, tres veces cada uno: reduce los errores conocidos, no garantiza los demás.
-- Si integras una rama con *squash*, la fábrica no la reconoce como integrada.
-- El equipo rojo entra cuando el riesgo es alto o el programa reconoce una parte delicada. Reconocerla depende de patrones: marca en `risk` lo que mueva dinero o datos ajenos.
-- Se ha probado con agentes de verdad en dos ideas sobre una aplicación inventada, en Windows. Los pull requests y la publicación, solo con un GitHub de mentira.
+- Los controles ejecutan en tu computador el código que escriben los agentes. Úsala en proyectos tuyos y sin claves de producción.
+- El equipo rojo entra si el riesgo es alto o el programa reconoce una parte delicada, y puede no reconocerla. Marca en `risk` lo que te importe.
+- Une los cambios desde `factory decidir`. Si usas *squash* en GitHub, la fábrica no los reconoce.
+- Se ha probado con agentes reales en una aplicación inventada, en Windows. Los pull requests y la publicación, solo con un GitHub simulado.
 
-## De dónde sale
+## Más
 
-Las instrucciones y skills adaptan ideas de proyectos con licencia MIT o Apache 2.0: ECC, Superpowers, BMAD Method, OpenSpec, gstack y las skills de Matt Pocock, Addy Osmani y Anthropic. Cada archivo de `skills` nombra sus fuentes, y las licencias están en [avisos](AVISOS.md).
+[Cómo funciona por dentro](docs/como-funciona.md) · [Los agentes](docs/agentes.md) · [Configuración](docs/configuracion.md)
 
-## Licencia
+Las instrucciones y skills adaptan ideas de ECC, Superpowers, BMAD Method, OpenSpec, gstack y las skills de Matt Pocock, Addy Osmani y Anthropic. Sus licencias están en [avisos](AVISOS.md). Las letras de las imágenes son [Overpass](https://github.com/RedHatOfficial/Overpass), con licencia SIL OFL 1.1.
 
-[MIT](LICENSE).
+Licencia [MIT](LICENSE).
