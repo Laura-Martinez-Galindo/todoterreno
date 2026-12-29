@@ -1,5 +1,6 @@
 import { type AgentAction, findMissing, type Missing, type State } from '../core/detector.ts';
 import { writeContracts } from './contracts.ts';
+import { collecting } from './inbox.ts';
 import { learn } from './learn.ts';
 import { createTickets, decisionsOf, find, findOptions, integrateAnswers, replan } from './planning.ts';
 import type { Dependencies } from './ports.ts';
@@ -7,7 +8,8 @@ import { proposeScreens } from './screens.ts';
 import { runTicket } from './run-ticket.ts';
 
 /** Hace todo lo que no necesita a una persona, y se detiene al llegar a una decisión o al tope de gasto. */
-export async function advance(deps: Dependencies): Promise<Missing> {
+export async function advance(given: Dependencies): Promise<Missing> {
+  const { deps, flush } = collecting(given);
   const { store, config, agents, log } = deps;
   const done = new Set<string>();
   for (;;) {
@@ -24,7 +26,8 @@ export async function advance(deps: Dependencies): Promise<Missing> {
     if (done.has(key)) throw new Error(`Este paso no avanzó: ${next.text}`);
     done.add(key);
     log(`\n→ ${next.text}`);
-    await perform(state, next.action, deps);
+    // Lo que vio un agente se guarda aunque su paso no termine.
+    await perform(state, next.action, deps).finally(flush);
   }
 }
 

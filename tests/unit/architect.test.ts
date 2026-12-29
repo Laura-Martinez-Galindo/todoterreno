@@ -29,7 +29,7 @@ const chosen = async (contracts: (cwd: string, call: number) => Promise<Output<'
 };
 const writes = (text: string, rules = [rule]) => async (cwd: string): Promise<Output<'contracts'>> => {
   await write(cwd, { 'src/contracts/reglas.js': text });
-  return { summary: 'Protege la base', rules, unchecked: ['El costo mensual'] };
+  return { summary: 'Protege la base', rules, unchecked: ['El costo mensual'], later: [] };
 };
 
 test('una regla llega a la persona solo si detecta a quien la rompe y deja pasar a quien la cumple', async () => {

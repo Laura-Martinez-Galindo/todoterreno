@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { file, screenshots, text } from './fields.ts';
+import { laterSchema } from './inbox.ts';
 
 /** Lo que un equipo rojo siempre intenta. Una sesión no puede terminar sin decir qué pasó con cada una. */
 export const ATTACKS = ['permisos', 'entradas', 'negocio', 'fugas', 'fallos'] as const;
@@ -32,5 +33,6 @@ export const defenseSchema = z.strictObject({
       }),
     )
     .min(1),
+  later: laterSchema,
 });
 export type Defense = z.infer<typeof defenseSchema>['defenses'][number];

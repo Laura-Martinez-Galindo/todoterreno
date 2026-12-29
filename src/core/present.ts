@@ -2,6 +2,7 @@ import { misuseText } from './misuse.ts';
 import type { Decision, Lesson, Run, Spec, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
 import type { Missing, PersonAction, State, TicketState } from './detector.ts';
+import { noteText } from './inbox.ts';
 import { matches, realRisk } from './policy.ts';
 import { screensText } from './screens.ts';
 
@@ -28,6 +29,7 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
     'choose-screen': () => screensText(required(state.screens.find((entry) => entry.id === id)), previewPage(id)),
     'review-ticket': () => changeText(ticketOf(state, id), changed, config),
     'review-lesson': () => lessonText(state.lessons.find(({ lesson }) => lesson.id === id)?.lesson, changed),
+    'plan-note': () => noteText(required(state.notes.find((note) => note.id === id))),
   };
   return show[kind]();
 }

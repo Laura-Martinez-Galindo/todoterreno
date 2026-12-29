@@ -2,3 +2,4 @@
 - Nunca copies claves, contraseñas ni datos personales en tu entrega. Di dónde están.
 - Si algo no lo sabes o no pudiste comprobarlo, dilo. No lo completes en silencio.
 - Haz solo tu paso.
+- Si ves algo que conviene arreglar y no es de tu paso, no lo hagas: déjalo en `later`, si tu entrega lo tiene, con el archivo y qué le pasa hoy a quien usa la aplicación. Solo problemas reales que viste, no gustos. Casi siempre va vacío. Lo que incumple un criterio nunca va ahí.

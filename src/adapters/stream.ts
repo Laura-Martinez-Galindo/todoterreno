@@ -1,0 +1,44 @@
+import { z } from 'zod';
+
+const resultSchema = z.object({
+  type: z.literal('result'),
+  is_error: z.boolean(),
+  result: z.string().optional(),
+  structured_output: z.unknown().optional(),
+  total_cost_usd: z.number().default(0),
+  duration_ms: z.number().default(0),
+});
+type Result = z.infer<typeof resultSchema>;
+
+const textPart = z.object({ type: z.literal('text'), text: z.string() });
+const toolResults = z.object({
+  type: z.literal('user'),
+  message: z.object({ content: z.array(z.unknown()) }),
+});
+const toolResult = z.object({ type: z.literal('tool_result'), content: z.union([z.string(), z.array(z.unknown())]) });
+
+const lines = (stdout: string): unknown[] =>
+  stdout.split('\n').flatMap((line): unknown[] => {
+    try {
+      return [JSON.parse(line)];
+    } catch {
+      return [];
+    }
+  });
+
+const length = (content: string | readonly unknown[]): number =>
+  typeof content === 'string' ? content.length : content.reduce<number>((total, part) => total + (textPart.safeParse(part).data?.text.length ?? 0), 0);
+
+export const resultOf = (stdout: string): Result | undefined => lines(stdout).map((line) => resultSchema.safeParse(line).data).findLast((line) => line !== undefined);
+
+/** Caracteres que el agente leyó con sus herramientas: archivos del proyecto o páginas. Lo que le dio la fábrica no cuenta. */
+export const readChars = (stdout: string): number =>
+  lines(stdout)
+    .flatMap((line) => toolResults.safeParse(line).data?.message.content ?? [])
+    .reduce<number>((total, part) => total + length(toolResult.safeParse(part).data?.content ?? ''), 0);
+
+/** El motivo que da Claude Code, como falta de saldo o de sesión; si no lo hay, el comienzo de la salida. */
+export function failureReason(stdout: string, stderr: string): string {
+  const found = resultOf(stdout);
+  return found === undefined ? (stderr || stdout).slice(0, 500) : (found.result ?? 'sin detalle');
+}

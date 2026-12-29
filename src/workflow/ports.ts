@@ -2,6 +2,7 @@ import type { Decision, Lesson, Run, Spec, Ticket } from '../core/artifacts.ts';
 import type { Config } from '../core/config.ts';
 import type { State } from '../core/detector.ts';
 import type { EvalCase, Improvement, Measured, Signal } from '../core/evals.ts';
+import type { Note } from '../core/inbox.ts';
 import type { Input, Output, StepName } from '../core/handoffs.ts';
 import type { Fact, Proof } from '../core/sources.ts';
 import type { Screens } from '../core/screens.ts';
@@ -76,13 +77,14 @@ export interface Commands {
 
 export interface Store {
   state(config: Config): Promise<State>;
-  nextId(kind: 'S' | 'D' | 'T' | 'L' | 'N'): Promise<string>;
+  nextId(kind: 'S' | 'D' | 'T' | 'L' | 'N' | 'P'): Promise<string>;
   saveSpec(spec: Spec): Promise<void>;
   saveDecision(decision: Decision): Promise<void>;
   saveTicket(ticket: Ticket): Promise<void>;
   saveRun(run: Run): Promise<void>;
   saveLesson(lesson: Lesson): Promise<void>;
   saveSignal(signal: Signal): Promise<void>;
+  saveNote(note: Note): Promise<void>;
   /** Guarda las propuestas y, si cambiaron, sus páginas. */
   saveScreens(screens: Screens, pages?: readonly ScreenPage[]): Promise<void>;
   /** La página que escogió la persona, con su ajuste. null si el ticket no tiene. */

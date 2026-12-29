@@ -36,7 +36,7 @@ export function fileLab(engine: string, config: Config, log: (message: string) =
       const port = String(await freePort());
       return openApp(appSchema.parse({ start: start.replaceAll('{port}', port), url: url.replaceAll('{port}', port), browser: config.app?.browser }), cwd, join(cwd, '.evidencia'));
     },
-    agents: (changes) => claudeAgents(config, engine, log, changes, meter),
+    agents: (changes) => claudeAgents(config, engine, log, { changes, meter }),
     async inProject(name, work) {
       const cwd = await mkdtemp(join(tmpdir(), 'factory-caso-'));
       try {

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after } from 'node:test';
+import type { z } from 'zod';
 import { openApp } from '../src/adapters/app.ts';
 import { shellCommands } from '../src/adapters/commands.ts';
 import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
@@ -109,22 +110,24 @@ export const design = (source: string, ...newPieces: readonly string[]): Design 
   const option = { ...base, sources: [source], newPieces: [...newPieces], failure: 'Se llena el disco y avisa el registro', revisit: 'Más de mil al día' };
   return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], ...rest };
 };
-export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null, blocked: null };
-export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5', method: 'code', screenshots: [] }], findings: [] };
+export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null, blocked: null, later: [] };
+export const approved: Output<'verify'> = { criteria: [{ criterion: 'C1', met: true, evidence: 'sum(2, 3) devuelve 5', method: 'code', screenshots: [] }], findings: [], later: [] };
 
 /** Un intento por categoría. `broke` reemplaza el de esa categoría. */
 export const assault = (...broke: readonly Attack[]): Output<'attack'> => ({
   attacks: [...broke, ...ATTACKS.filter((category) => !broke.some((item) => item.category === category)).map((category): Attack => ({ category, goal: 'Romperlo', steps: 'Probar', result: 'resisted', evidence: 'Lo impidió', screenshots: [] }))],
 });
 
-export type Script = { [S in StepName]?: (input: Input<S>, cwd: string, call: number) => Promise<Output<S>> | Output<S> };
+/** Lo que escribe un agente antes de validarlo: los campos con valor por defecto pueden faltar. */
+type Raw<S extends StepName> = z.input<(typeof STEPS)[S]['delivers']>;
+export type Script = { [S in StepName]?: (input: Input<S>, cwd: string, call: number) => Promise<Raw<S>> | Raw<S> };
 
 const DEFAULT: Script = {
   spec: () => specDraft,
   tickets: () => ({ tickets: [ticketDraft] }),
   tests: async ({ ticket }, cwd) => {
     await write(cwd, { [`tests/acceptance/${ticket.id}.test.js`]: testFile(`${ticket.id}-C1: suma`, 'assert.equal(sum(2, 3), 5)') });
-    return { summary: 'Pruebas listas', already: [], offScreen: [] };
+    return { summary: 'Pruebas listas', already: [], offScreen: [], later: [] };
   },
   build: async (_, cwd) => {
     await write(cwd, { 'src/sum.js': RIGHT });

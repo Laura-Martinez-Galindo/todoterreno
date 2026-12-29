@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { file, screenshots, text } from './fields.ts';
+import { laterSchema } from './inbox.ts';
 import { misuseSchema } from './misuse.ts';
 import { factSchema } from './sources.ts';
 import { attackSchema, breachSchema } from './security.ts';
@@ -137,6 +138,7 @@ export const testsSchema = z.strictObject({
   already: z.array(z.string().regex(/^C\d+$/)),
   /** Criterios que no se ven en ninguna pantalla. Los demás de un ticket con pantalla llevan prueba E2E. */
   offScreen: z.array(z.string().regex(/^C\d+$/)),
+  later: laterSchema,
 });
 export const deliverySchema = z.strictObject({
   summary: text(1000),
@@ -145,6 +147,7 @@ export const deliverySchema = z.strictObject({
   contractChange: z.strictObject({ contract: text(300), reason: text(600), proposal: text(600) }).nullable(),
   /** La salida honesta cuando el ticket no se puede cumplir. Sin ella, un agente tiende a disimularlo. */
   blocked: z.strictObject({ criterion: z.string().regex(/^C\d+$/), reason: text(600) }).nullable(),
+  later: laterSchema,
 });
 export type Delivery = z.infer<typeof deliverySchema>;
 
@@ -162,6 +165,7 @@ export const reportSchema = z.strictObject({
     )
     .min(1),
   findings: z.array(z.strictObject({ criterion: z.string(), problem: text(600), reproduction: text(600), screenshots })).max(10),
+  later: laterSchema,
 });
 export type Report = z.infer<typeof reportSchema>;
 

@@ -2,23 +2,28 @@ import type { Lesson } from '../core/artifacts.ts';
 import type { PersonAction, State } from '../core/detector.ts';
 import { screenAnswer } from '../core/screens.ts';
 import { runGates, withWorkspace } from './gates.ts';
+import { answerNote } from './inbox.ts';
 import { createSpec, find, specOf } from './planning.ts';
 import type { Dependencies } from './ports.ts';
 
 /** La respuesta de una persona. `correction` siempre explica qué cambiar. */
 export type Answer = { readonly accept: true; readonly choice?: string } | { readonly accept: false; readonly correction: string };
 
+type Decide = (state: State, id: string, answer: Answer, deps: Dependencies) => Promise<void>;
+
 /** Aplica una decisión humana. Es el único lugar que aprueba, elige o integra. */
-export async function decide(state: State, { kind, id }: PersonAction, answer: Answer, deps: Dependencies): Promise<void> {
-  switch (kind) {
-    case 'choose': return choose(state, id, answer, deps);
-    case 'review-contracts': return reviewContracts(state, id, answer, deps);
-    case 'approve-spec': return approveSpec(state, id, answer, deps);
-    case 'approve-ticket': return approveTicket(state, id, answer, deps);
-    case 'choose-screen': return chooseScreen(state, id, answer, deps);
-    case 'review-ticket': return reviewTicket(state, id, answer, deps);
-    case 'review-lesson': return reviewLesson(state, id, answer, deps);
-  }
+export function decide(state: State, { kind, id }: PersonAction, answer: Answer, deps: Dependencies): Promise<void> {
+  const actions: Readonly<Record<PersonAction['kind'], Decide>> = {
+    choose,
+    'review-contracts': reviewContracts,
+    'approve-spec': approveSpec,
+    'approve-ticket': approveTicket,
+    'choose-screen': chooseScreen,
+    'review-ticket': reviewTicket,
+    'review-lesson': reviewLesson,
+    'plan-note': answerNote,
+  };
+  return actions[kind](state, id, answer, deps);
 }
 
 const decisionOf = (state: State, id: string) => find(state.decisions, ({ decision }) => decision.id === id, id).decision;

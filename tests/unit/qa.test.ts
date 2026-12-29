@@ -20,7 +20,7 @@ const appOn = (port: number, start = `node server.js ${port}`) => appSchema.pars
 const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);
 
 const ticket = { ...ticketDraft, id: 'T001', spec: 'S001', after: [] };
-const report = (change: Partial<Report['criteria'][number]>): Report => ({ criteria: [{ criterion: 'C1', met: true, evidence: 'Lo vi', method: 'app', screenshots: ['a.png'], ...change }], findings: [] });
+const report = (change: Partial<Report['criteria'][number]>): Report => ({ criteria: [{ criterion: 'C1', met: true, evidence: 'Lo vi', method: 'app', screenshots: ['a.png'], ...change }], findings: [], later: [] });
 
 test('QA no puede decir que usó la aplicación sin una captura que exista', () => {
   assert.equal(reportProblem(report({}), { ticket }, ['a.png']), null);

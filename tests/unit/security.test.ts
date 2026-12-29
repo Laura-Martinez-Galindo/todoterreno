@@ -23,7 +23,7 @@ test('${prefix}U1: cobra lo normal', () => { ${use} });
 `;
 const GOOD = attackTests('assert.ok(charge(-7) >= 0);', 'assert.equal(charge(7), 7);');
 const negative: Attack = { category: 'negocio', goal: 'Cobrar un valor negativo', steps: 'charge(-5)', result: 'broke', evidence: 'Devolvió -5', screenshots: [] };
-const defense: Output<'defend'> = { defenses: [{ breach: 'A1', cause: 'No hay un mínimo', defense: 'Rechazar valores negativos en charge', siblings: ['src/sum.js'] }] };
+const defense: Output<'defend'> = { defenses: [{ breach: 'A1', cause: 'No hay un mínimo', defense: 'Rechazar valores negativos en charge', siblings: ['src/sum.js'] }], later: [] };
 
 const risky = (script: Script): Script => ({
   spec: () => ({ ...specDraft, ...high }),

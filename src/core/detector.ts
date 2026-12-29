@@ -1,6 +1,7 @@
 import type { Decision, Failure, Lesson, Run, Spec, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
 import type { Signal } from './evals.ts';
+import type { Note } from './inbox.ts';
 import { realRisk } from './policy.ts';
 import type { Screens } from './screens.ts';
 
@@ -13,6 +14,8 @@ export interface State {
   readonly screens: readonly Screens[];
   readonly lessons: readonly { readonly lesson: Lesson; readonly merged: boolean }[];
   readonly signals: readonly Signal[];
+  /** Trabajo que alguien dejó para planear después. */
+  readonly notes: readonly Note[];
 }
 export interface TicketState {
   readonly ticket: Ticket;
@@ -31,7 +34,7 @@ export type AgentAction =
   | { readonly kind: 'run'; readonly ticket: string }
   | { readonly kind: 'lesson'; readonly ticket: string; readonly failure: number };
 export type PersonAction = {
-  readonly kind: 'choose' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'choose-screen' | 'review-ticket' | 'review-lesson';
+  readonly kind: 'choose' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'choose-screen' | 'review-ticket' | 'review-lesson' | 'plan-note';
   readonly id: string;
 };
 interface Pending<A = AgentAction | PersonAction> {
@@ -57,6 +60,8 @@ export function findMissing(state: State): Missing {
     ...state.specs.flatMap((entry) => missingInSpec(entry, state)),
     ...state.tickets.flatMap((entry) => missingInTicket(entry, state)),
     ...missingLessons(state),
+    // Va al final: primero se termina lo empezado.
+    ...state.notes.filter(({ status }) => status === 'open').map(({ id, title }) => forPerson(`Decidir si se planea: ${title}`, 'plan-note', id)),
   ];
   return {
     agent: items.filter((item): item is Pending<AgentAction> => item.who === 'agente'),

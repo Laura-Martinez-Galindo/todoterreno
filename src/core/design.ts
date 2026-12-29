@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { text } from './fields.ts';
+import { laterSchema } from './inbox.ts';
 
 /** Una regla vale si detecta a quien la rompe y deja trabajar a quien la cumple. El programa prueba ambas cosas. */
 const ruleSchema = z.strictObject({
@@ -16,6 +17,7 @@ export const contractsDraftSchema = z.strictObject({
   rules: z.array(ruleSchema).max(3),
   /** Partes de la decisión que ningún programa puede comprobar: las cuida una persona. */
   unchecked: z.array(text(300)).max(5),
+  later: laterSchema,
 });
 
 interface Weighed {

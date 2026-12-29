@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
-import { claudeArguments, failureReason, loadInstructions } from '../../src/adapters/claude.ts';
+import { claudeArguments, loadInstructions } from '../../src/adapters/claude.ts';
+import { failureReason } from '../../src/adapters/stream.ts';
 import { versionProblem } from '../../src/adapters/doctor.ts';
 import { isPublic } from '../../src/adapters/links.ts';
 import { fileStore } from '../../src/adapters/store.ts';
@@ -87,7 +88,7 @@ test('un error repetido en dos tickets se avisa y llega al planificador', () => 
 test('una regla que nunca se dispara se propone para borrar', () => {
   const lesson = { id: 'L001', ticket: 'T001', failure: 0, title: 'Vieja', explanation: '', commit: 'c', discarded: null, evidence: null, createdAfter: 0 };
   const tickets = Array.from({ length: 15 }, (_, index) => entry(`T${String(index + 1).padStart(3, '0')}`, `control ${index}`));
-  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }], signals: [], screens: [] });
+  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }], signals: [], notes: [], screens: [] });
   assert.deepEqual(findMissing(state(14)).notices, []);
   assert.match(findMissing(state(15)).notices.join(), /Considera borrarla: Vieja/);
 });
@@ -120,7 +121,7 @@ test('una versión de Claude Code sin aislamiento completo no sirve', () => {
 });
 
 test('un fallo de Claude Code muestra su motivo, no una salida cortada', () => {
-  const stdout = JSON.stringify({ usage: 'x'.repeat(900), is_error: true, result: 'Credit balance is too low' });
+  const stdout = JSON.stringify({ type: 'result', usage: 'x'.repeat(900), is_error: true, result: 'Credit balance is too low' });
   assert.equal(failureReason(stdout, ''), 'Credit balance is too low');
   assert.equal(failureReason('', 'opción desconocida'), 'opción desconocida');
 });
