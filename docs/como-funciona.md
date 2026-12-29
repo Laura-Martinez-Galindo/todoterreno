@@ -109,7 +109,7 @@ Para medirlo, cada caso de `evals/pruebas-*` trae soluciones correctas y equivoc
 
 - **Claves:** si una línea nueva trae una clave conocida, el cambio vuelve al constructor. El informe dice dónde, nunca el valor.
 - **Partes delicadas:** una entrada nueva al servidor, permisos, sesiones, HTML sin limpiar o comandos llaman al equipo rojo, aunque el riesgo sea bajo.
-- **Equipo rojo:** entra después de QA si el riesgo es alto o hay partes delicadas. Lee el código y señala qué protección falta y cómo comprobarlo.
+- **Equipo rojo:** entra después de QA si el riesgo es alto, si el ticket habla de dinero, permisos o datos personales, o si el programa ve una parte delicada en el código. Lee el código y señala qué protección falta y cómo comprobarlo.
 - **Equipo azul:** comprueba cada sospecha con una prueba que la repite y otra del uso normal. El programa exige que hoy la primera falle y la segunda pase. Si no se confirma, no detiene el cambio.
 - **`liveAttack`:** además, el equipo rojo ataca la copia local abierta. Está apagado porque el filtro de seguridad de Claude suele frenarlo. Si lo frena, te avisa.
 - El constructor corrige, el programa corre esas pruebas y el equipo rojo vuelve a revisar. Las pruebas quedan en el proyecto.

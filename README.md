@@ -110,9 +110,9 @@ Salvo `ficha.md` y `DESIGN.md`, todo va en `factory.config.json`. Cada campo est
 ## Antes de usarla
 
 - Los controles ejecutan en tu computador el código que escriben los agentes. Úsala en proyectos tuyos y sin claves de producción.
-- El equipo rojo entra si el riesgo es alto o el programa reconoce una parte delicada, y puede no reconocerla. Marca en `risk` lo que te importe.
+- El equipo rojo entra si el riesgo es alto o si el programa reconoce que el cambio toca dinero, permisos, datos personales o una parte delicada del código. Puede no reconocerla. Marca en `risk` lo que te importe.
 - Une los cambios desde `factory decidir`. Si usas *squash* en GitHub, la fábrica no los reconoce.
-- Se ha probado con agentes reales en una aplicación inventada, en Windows. Los pull requests y la publicación, solo con un GitHub simulado.
+- Se ha probado con agentes reales en Windows: en una aplicación inventada y en un [pull request real](https://github.com/Laura-Martinez-Galindo/todoterreno/pull/1) de este repositorio. La publicación automática solo se ha probado de forma simulada.
 
 ## Más
 

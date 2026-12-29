@@ -45,7 +45,7 @@ export const weakTests = (diff: string): string[] =>
 
 /** Lo que más se equivocan los agentes de código es quién puede hacer qué, y ningún analizador lo ve: se manda a una sesión de ataque. */
 const SENSITIVE: readonly Rule[] = [
-  [/\b(app|router|fastify|server)\.(get|post|put|patch|delete)\(|export (async )?function (GET|POST|PUT|PATCH|DELETE)\b|@(Get|Post|Put|Patch|Delete)(Mapping)?\(|['"]use server['"]|(?<!method:\s*)['"`](POST|PUT|PATCH|DELETE)(\s+\/[^'"`]*)?['"`]|@\w+\.route\(|\bHandleFunc\(/, 'abre una entrada al servidor'],
+  [/\b(app|router|fastify|server)\.(get|post|put|patch|delete)\(|export (async )?function (GET|POST|PUT|PATCH|DELETE)\b|@(Get|Post|Put|Patch|Delete)(Mapping)?\(|['"]use server['"]|(?<!method:\s*)['"`](POST|PUT|PATCH|DELETE)(\s+\/[^'"`]*)?['"`]|\/\^?(POST|PUT|PATCH|DELETE)\b.*\\\/|@\w+\.route\(|\bHandleFunc\(/, 'abre una entrada al servidor'],
   [/(create|alter|drop) policy|row level security|security definer|service_role|\bgrant \w+/i, 'cambia permisos de la base de datos'],
   [/\b(jwt|jsonwebtoken|bcrypt|argon2|set-cookie|signIn\w*|signUp\w*|resetPassword\w*)\b/i, 'cambia sesiones o contraseñas'],
   [/dangerouslySetInnerHTML|\.innerHTML\s*=|insertAdjacentHTML|v-html|\{@html/, 'muestra HTML sin limpiar'],
@@ -61,6 +61,19 @@ export const sensitive = (diff: string): string[] =>
     const reason = SENSITIVE.find(([pattern]) => pattern.test(line.text))?.[1];
     return reason === undefined ? [] : [`${where(line)} ${reason}`];
   });
+
+/** De qué trata el ticket. El código puede no delatarse, y un cobro sin revisar cuesta más que una revisión de sobra. */
+const TOPICS: readonly Rule[] = [
+  [/(?<!\p{L})(cobr(o|os|a|ar|as|ó|e|ado|ados)|pag(o|os|a|ar|as|ó|ue|ado|ados)|reembols\p{L}*|devoluci(ón|ones) de(l)? dinero|factur\p{L}*|transfer\p{L}*|saldos?|recarg\p{L}*|charg(e|es|ed|ing)|pay|payments?|paid|refund\p{L}*|checkout|invoic\p{L}*|billing)(?!\p{L})/iu, 'mueve dinero'],
+  [/(?<!\p{L})(contraseñas?|passwords?|iniciar sesión|inicio de sesión|log ?in|sign ?(in|up)|permisos?|permissions?|roles?|administrador(a|es)?|admins?)(?!\p{L})/iu, 'decide quién puede entrar o hacer algo'],
+  [/(?<!\p{L})(cédulas?|pasaportes?|historias? clínicas?|datos personales|tarjetas? de (crédito|débito)|personal data|passports?|medical records?|credit cards?)(?!\p{L})/iu, 'guarda o muestra datos personales delicados'],
+];
+interface Described { readonly title: string; readonly criteria: readonly { readonly when: string; readonly then: string }[] }
+
+export function delicateTopics({ title, criteria }: Described): string[] {
+  const text = [title, ...criteria.flatMap(({ when, then }) => [when, then])].join('\n');
+  return TOPICS.filter(([pattern]) => pattern.test(text)).map(([, reason]) => `el ticket ${reason}`);
+}
 
 /** Volver a la versión anterior no recupera un dato borrado. */
 const DESTRUCTIVE = /\b(drop\s+(table|column|schema)|truncate\s+(table\s+)?\w+|alter\s+column\s+\S+\s+(set\s+data\s+)?type|rename\s+(column|to)\b)|\.(dropTable|dropColumn|dropCollection)\(/i;

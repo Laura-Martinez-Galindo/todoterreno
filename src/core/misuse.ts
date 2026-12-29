@@ -45,6 +45,8 @@ export function misuseProblem({ criteria, misuse }: Guarded): string | null {
 /** Qué mal uso se espera según lo que el programa vio en el código. */
 const EXPECTED: readonly (readonly [RegExp, readonly Kind[]])[] = [
   [/entrada al servidor|recibe archivos/, ['ajeno', 'invalido']],
+  [/mueve dinero/, ['repetido', 'invalido', 'cortado']],
+  [/quién puede entrar|datos personales/, ['ajeno', 'expuesto']],
   [/permisos de la base|sesiones o contraseñas/, ['ajeno']],
 ];
 

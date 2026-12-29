@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { notices, secretsIn, sensitive, weakTests } from '../../src/core/inspect.ts';
-import { newFactory, RIGHT, untilBuilt, write } from '../support.ts';
+import { delicateTopics, notices, secretsIn, sensitive, weakTests } from '../../src/core/inspect.ts';
+import { newFactory, RIGHT, ticketDraft, untilBuilt, write } from '../support.ts';
 
 const patch = (file: string, added: readonly string[], removed: readonly string[] = []) =>
   [`diff --git a/${file} b/${file}`, 'index 1..2 100644', `--- a/${file}`, `+++ b/${file}`, '@@ -1,1 +1,9 @@', ...removed.map((line) => `-${line}`), ...added.map((line) => `+${line}`)].join('\n');
@@ -89,4 +89,17 @@ test('un resultado que cambia solo se devuelve como inestable', async () => {
   );
   await untilBuilt(factory);
   assert.equal((await factory.ticket()).run.failures[0]?.source, 'resultado inestable');
+});
+
+test('un ticket que mueve dinero o da permisos llama al equipo rojo aunque su código no se delate', async () => {
+  const about = (title: string, when = 'Pasa algo'): string[] => delicateTopics({ title, criteria: [{ when, then: 'Listo' }] });
+  for (const title of ['Cobrar desde la lista todo lo que falta', 'El cliente pagó dos veces', 'Refund an order']) assert.deepEqual(about(title), ['el ticket mueve dinero'], title);
+  assert.deepEqual(about('Ver la agenda', 'Un administrador la abre'), ['el ticket decide quién puede entrar o hacer algo']);
+  for (const title of ['Abrir la página de inicio', 'Filtrar pedidos por cliente', 'Quitar la cobija de la lista']) assert.deepEqual(about(title), [], title);
+  assert.equal(sensitive(patch('src/a.js', ["const uno = /^POST \\/api\\/pedidos\\/(\\d+)\\/cobro$/.exec(ruta);"])).length, 1);
+  assert.equal(sensitive(patch('src/a.js', ["const uno = /^GET \\/api\\/pedidos$/.exec(ruta);"])).length, 0);
+  const factory = await newFactory({ tickets: () => ({ tickets: [{ ...ticketDraft, title: 'Cobrar un pedido' }] }) });
+  await untilBuilt(factory);
+  assert.ok(factory.calls.some(({ step }) => step === 'audit'));
+  assert.deepEqual((await factory.ticket()).run.sensitive, ['el ticket mueve dinero']);
 });
