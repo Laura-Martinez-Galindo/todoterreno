@@ -9,7 +9,8 @@ import { isPublic } from '../../src/adapters/links.ts';
 import { fileStore } from '../../src/adapters/store.ts';
 import type { Run } from '../../src/core/artifacts.ts';
 import { configSchema } from '../../src/core/config.ts';
-import { findMissing, repeatedFailures, type State } from '../../src/core/detector.ts';
+import { findMissing, repeatedFailures } from '../../src/core/detector.ts';
+import type { State } from '../../src/core/state.ts';
 import { inputText, type StepName, STEPS } from '../../src/core/handoffs.ts';
 import { builderPaths, filesOutside, matches, realRisk } from '../../src/core/policy.ts';
 import { assertBudget } from '../../src/core/prompt.ts';
@@ -58,7 +59,7 @@ test('nadie recibe terminal, y nadie tiene a la vez internet y el código', () =
     assert.ok(!(tools.includes('WebFetch') && tools.includes('Read')), step);
   }
   const editors = steps.filter((step) => toolsOf(step).includes('Write'));
-  assert.deepEqual(editors, ['contracts', 'tests', 'screens', 'build', 'defend', 'lesson']);
+  assert.deepEqual(editors, ['contracts', 'tests', 'style', 'screens', 'build', 'defend', 'pipeline', 'lesson']);
 });
 
 test('cada paso tiene instrucciones que caben en el tope', async () => {
@@ -74,7 +75,7 @@ test('un artefacto de más o de menos detiene el paso', () => {
 });
 
 const run = (ticket: string, source: string): Run => ({
-  ticket, base: 'a', status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], failures: [{ source, detail: '', commit: 'b' }],
+  ticket, base: 'a', status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null, failures: [{ source, detail: '', commit: 'b' }],
 });
 const entry = (id: string, source: string): State['tickets'][number] => ({
   ticket: { ...ticketDraft, id, spec: 'S001', after: [] }, approved: true, merged: true, run: run(id, source),
@@ -88,7 +89,7 @@ test('un error repetido en dos tickets se avisa y llega al planificador', () => 
 test('una regla que nunca se dispara se propone para borrar', () => {
   const lesson = { id: 'L001', ticket: 'T001', failure: 0, title: 'Vieja', explanation: '', commit: 'c', discarded: null, evidence: null, createdAfter: 0 };
   const tickets = Array.from({ length: 15 }, (_, index) => entry(`T${String(index + 1).padStart(3, '0')}`, `control ${index}`));
-  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }], signals: [], notes: [], screens: [] });
+  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }], signals: [], notes: [], screens: [], releases: [], style: { missing: false, draft: null }, pipeline: { missing: [], draft: null } });
   assert.deepEqual(findMissing(state(14)).notices, []);
   assert.match(findMissing(state(15)).notices.join(), /Considera borrarla: Vieja/);
 });

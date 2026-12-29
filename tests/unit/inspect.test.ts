@@ -70,7 +70,7 @@ test('una línea delicada llama al equipo rojo, y la persona la ve', async () =>
   });
   await untilBuilt(factory);
   assert.deepEqual((await factory.ticket()).run.sensitive, ['src/sum.js:2 muestra HTML sin limpiar']);
-  assert.match(factory.calls.find(({ step }) => step === 'attack')?.text ?? '', /src\/sum\.js:2 muestra HTML/);
+  assert.match(factory.calls.find(({ step }) => step === 'audit')?.text ?? '', /src\/sum\.js:2 muestra HTML/);
   assert.match(factory.calls.find(({ step }) => step === 'verify')?.text ?? '', /Partes delicadas para la seguridad/);
 });
 

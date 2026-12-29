@@ -18,8 +18,10 @@
     "check": "npm run types && npm run lint && npm run unused && npm test"
   },
   "dependencies": {
+    "@google/design.md": "0.5.0",
     "@playwright/mcp": "0.0.88",
     "playwright": "1.67.0-alpha-2026-12-17",
+    "yaml": "2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

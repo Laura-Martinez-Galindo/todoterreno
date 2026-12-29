@@ -62,6 +62,9 @@ export const sensitive = (diff: string): string[] =>
     return reason === undefined ? [] : [`${where(line)} ${reason}`];
   });
 
+/** Volver a la versión anterior no recupera un dato borrado. */
+const DESTRUCTIVE = /\b(drop\s+(table|column|schema)|truncate\s+(table\s+)?\w+|alter\s+column\s+\S+\s+(set\s+data\s+)?type|rename\s+(column|to)\b)|\.(dropTable|dropColumn|dropCollection)\(/i;
+
 const TEST_CASE = /^\s*(it|test|func Test\w+|def test_\w+|@Test)\b/;
 
 /** Lo que la persona debe saber aunque todo pase: dependencias nuevas y pruebas quitadas. */
@@ -74,6 +77,7 @@ export function notices(diff: string): string[] {
   const lost = tests(false) - tests(true);
   return [
     ...(dependencies.length > 0 ? [`Dependencias nuevas: ${dependencies.join(', ')}. Comprueba que existan de verdad y quién las mantiene`] : []),
+    ...lines.filter(({ added, file, text }) => added && !/\.(md|txt)$/.test(file) && DESTRUCTIVE.test(text)).map((line) => `${where(line)} borra o cambia datos guardados. Volver a la versión anterior no los recupera`),
     ...(lost > 0 ? [`El cambio quita ${lost} prueba(s) que ya existían`] : []),
   ];
 }

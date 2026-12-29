@@ -1,7 +1,8 @@
 import type { Decision, Question, Risk, Run, Spec, Ticket } from '../core/artifacts.ts';
 import { builderPaths, filesOutside, highestRisk, realRisk } from '../core/policy.ts';
 import { designProblem } from '../core/design.ts';
-import { repeatedFailures, type State } from '../core/detector.ts';
+import { repeatedFailures } from '../core/detector.ts';
+import type { State } from '../core/state.ts';
 import type { Output } from '../core/handoffs.ts';
 import { criteriaProblem, specProblem } from '../core/plan-check.ts';
 import { withWorkspace } from './gates.ts';
@@ -31,7 +32,7 @@ export async function createSpec(request: string, previous: Spec | null, deps: D
   const decisions = previous === null ? [] : decisionsOf(state, previous.id);
   const input = {
     request,
-    charter: await deps.store.charter(),
+    charter: await deps.store.charter('spec'),
     previous,
     decisions,
     otherSpecs: state.specs.filter(({ spec }) => spec.id !== previous?.id).map(({ spec }) => `${spec.id}: ${spec.title}`),
@@ -77,7 +78,7 @@ async function propose(state: State, spec: Spec, question: Question, deps: Depen
   if (question.kind === 'person') return { proposal: null, unproven: [] };
   if (question.kind === 'architecture') {
     deps.log('Arquitecto: compara opciones');
-    const input = { question, spec, charter: await deps.store.charter(), decisions: decisionsOf(state, spec.id) };
+    const input = { question, spec, charter: await deps.store.charter('design'), stack: await deps.store.stack(), decisions: decisionsOf(state, spec.id) };
     const proposal = await withWorkspace(deps, async (workspace) => {
       const cwd = await workspace.open(await deps.repository.head());
       return deps.agents.ask('design', input, cwd, async ({ options }) => {
@@ -89,7 +90,7 @@ async function propose(state: State, spec: Spec, question: Question, deps: Depen
     });
     return { proposal, unproven: [] };
   }
-  return withWorkspace(deps, async (workspace) => research(question, await workspace.empty(), deps));
+  return withWorkspace(deps, async (workspace) => research({ question, charter: await deps.store.charter('research'), stack: await deps.store.stack() }, await workspace.empty(), deps));
 }
 
 export async function createTickets(state: State, specId: string, requirements: readonly string[], deps: Dependencies): Promise<void> {

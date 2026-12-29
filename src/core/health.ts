@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Role } from './config.ts';
-import type { State } from './detector.ts';
+import type { State } from './state.ts';
 
 /** Lo que costó y leyó una sesión de un agente. */
 export const sessionSchema = z.object({
@@ -22,7 +22,7 @@ const ENOUGH = 5;
 const OFTEN = 0.3;
 const HEAVY = 0.5;
 const NAMES: Readonly<Record<Role, string>> = {
-  researcher: 'investigador', planner: 'planificador', architect: 'arquitecto', testAuthor: 'pruebas', builder: 'constructor', qa: 'qa', red: 'rojo', blue: 'azul', evaluator: 'evaluador',
+  researcher: 'investigador', planner: 'planificador', architect: 'arquitecto', testAuthor: 'pruebas', builder: 'constructor', qa: 'qa', red: 'rojo', blue: 'azul', evaluator: 'evaluador', releaser: 'publicacion',
 };
 const nameOf = (role: string): string => (role in NAMES ? NAMES[role as Role] : role);
 

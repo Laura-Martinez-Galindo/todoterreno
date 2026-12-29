@@ -1,5 +1,7 @@
-import type { Failure, Lesson, Run } from '../core/artifacts.ts';
-import { escaped, type State } from '../core/detector.ts';
+import type { Failure, Run } from '../core/artifacts.ts';
+import type { Lesson } from '../core/lessons.ts';
+import { escaped } from '../core/detector.ts';
+import type { State } from '../core/state.ts';
 import { trimOutput } from '../core/prompt.ts';
 import { outsideProblem, runGates, setup, withWorkspace } from './gates.ts';
 import { find } from './planning.ts';

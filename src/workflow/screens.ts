@@ -1,5 +1,6 @@
-import type { State } from '../core/detector.ts';
+import type { State } from '../core/state.ts';
 import { PROPOSALS, type Screens } from '../core/screens.ts';
+import { tells } from '../core/style.ts';
 import { outsideProblem, withWorkspace } from './gates.ts';
 import { decisionsOf, find } from './planning.ts';
 import type { Dependencies, ScreenPage } from './ports.ts';
@@ -13,7 +14,8 @@ export async function proposeScreens(state: State, id: string, deps: Dependencie
   deps.log(`Constructor: propone tres pantallas para ${id}`);
   await withWorkspace(deps, async (workspace) => {
     const cwd = await workspace.open(await deps.repository.head());
-    const input = { ticket, decisions, correction: previous?.correction ?? null, folders };
+    const input = { ticket, decisions, correction: previous?.correction ?? null, folders, style: await deps.store.style() };
+    let returned = false;
     let pages: readonly ScreenPage[] = [];
     const draft = await deps.agents.ask('screens', input, cwd, async ({ options }) => {
       const outside = await outsideProblem(workspace, cwd, folders);
@@ -22,6 +24,12 @@ export async function proposeScreens(state: State, id: string, deps: Dependencie
       const result = await deps.preview(id, `${cwd}/${PROPOSALS}`, options.map(({ file }) => file));
       if ('problem' in result) return result.problem;
       ({ pages } = result);
+      const signs = pages.flatMap(({ file, html }) => tells(html).map((sign) => `${file}: ${sign}`));
+      if (signs.length > 0 && !returned) {
+        // Una de estas señales puede ser a propósito, así que solo se devuelve una vez.
+        returned = true;
+        return `Parece una plantilla. Cambia esto, salvo que lo pida el estilo del proyecto: ${signs.join('; ')}`;
+      }
       return null;
     });
     await deps.store.saveScreens({ ...draft, id, choice: null, note: '', correction: null } satisfies Screens, pages);

@@ -1,4 +1,4 @@
-import type { State } from '../core/detector.ts';
+import type { State } from '../core/state.ts';
 import { isKnown, type Later, requestOf } from '../core/inbox.ts';
 import type { Answer } from './decide.ts';
 import { createSpec, find } from './planning.ts';

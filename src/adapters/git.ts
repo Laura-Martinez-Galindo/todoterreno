@@ -30,6 +30,14 @@ export const gitRepository = (repo: string): Repository => ({
   },
 });
 
+const files: Pick<Workspace, 'place' | 'read'> = {
+  read: (cwd, file) => readFile(join(cwd, file), 'utf8'),
+  async place(cwd, file, text) {
+    await mkdir(dirname(join(cwd, file)), { recursive: true });
+    await writeFile(join(cwd, file), text);
+  },
+};
+
 export async function gitWorkspace(repo: string): Promise<Workspace> {
   const root = await mkdtemp(join(tmpdir(), 'factory-'));
   const opened: string[] = [];
@@ -68,10 +76,6 @@ export async function gitWorkspace(repo: string): Promise<Workspace> {
       lines[line - 1] = text;
       await writeFile(join(cwd, file), lines.join('\n'));
     },
-    async place(cwd, file, text) {
-      await mkdir(dirname(join(cwd, file)), { recursive: true });
-      await writeFile(join(cwd, file), text);
-    },
     async discard(cwd, files) {
       await git(cwd, 'restore', '--source=HEAD', '--staged', '--worktree', '--', ...files);
     },
@@ -80,6 +84,7 @@ export async function gitWorkspace(repo: string): Promise<Workspace> {
       const contents = await Promise.all(files.map((file) => readFile(join(cwd, file), 'utf8').catch(() => '')));
       return contents.some((content) => content.includes(text));
     },
+    ...files,
     async exists(cwd, file) {
       const path = inside(cwd, file.replace(/:\d+(-\d+)?$/, ''));
       return path !== null && access(path).then(() => true, () => false);

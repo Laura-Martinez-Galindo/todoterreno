@@ -1,14 +1,16 @@
 import type { Decision, Delivery, Failure, Report, Risk, Run, Ticket } from '../core/artifacts.ts';
 import { builderPaths, highestRisk, minimumRisk, needsRedTeam, realRisk } from '../core/policy.ts';
 import { InvalidDelivery } from '../core/handoffs.ts';
+import { docsOf } from '../core/project.ts';
 import { doubtful } from '../core/misuse.ts';
 import { notices, sensitive } from '../core/inspect.ts';
-import { breachText, failureText, trimOutput } from '../core/prompt.ts';
+import { failureText, trimOutput } from '../core/prompt.ts';
 import type { Attack, Breach } from '../core/security.ts';
 import { qualityProblem, repeat, unnoticed, writeTests } from './acceptance.ts';
-import { outsideProblem, runGates, Stop, withWorkspace } from './gates.ts';
+import { type Found, redTeam } from './assault.ts';
+import { outsideProblem, runGates, setup, Stop, withWorkspace } from './gates.ts';
 import { defend } from './defense.ts';
-import { attack, review } from './review.ts';
+import { review } from './review.ts';
 import type { Dependencies, Workspace } from './ports.ts';
 
 interface Job {
@@ -31,7 +33,6 @@ interface Record {
   /** Se acumulan: el equipo rojo los repite en cada intento. */
   readonly breaches: Breach[];
 }
-type Found = Omit<Failure, 'commit'> & { readonly breaches?: readonly Breach[] };
 
 /** Lleva un ticket aprobado hasta una rama comprobada. Nunca integra: eso lo decide una persona. */
 export async function runTicket(ticket: Ticket, decisions: readonly Decision[], previous: Run | null, deps: Dependencies): Promise<Run> {
@@ -39,7 +40,7 @@ export async function runTicket(ticket: Ticket, decisions: readonly Decision[], 
   const risk = realRisk(ticket, deps.config.risk);
   const record: Record = { failures: [...(previous?.failures ?? [])], deliveries: [], reports: [], unnoticed: [], sensitive: [], notices: [], attacks: [], breaches: [] };
   const finish = (status: Run['status'], reason: string, commit: string | null): Run => ({
-    ticket: ticket.id, base, status, reason, commit, contractRequest: null, ...record,
+    ticket: ticket.id, base, status, reason, commit, contractRequest: null, pull: null, ...record,
   });
   return withWorkspace(deps, async (workspace) => {
     const job = { ticket, decisions, base, risk, workspace, screen: await deps.store.chosenScreen(ticket.id) };
@@ -70,19 +71,20 @@ async function buildUntilGreen(job: Job, written: string, record: Record, deps: 
   const { attempts } = deps.config.limits;
   let tests = written;
   const cwd = await workspace.open(job.base);
+  const docs = await installedDocs(cwd, workspace, deps);
   const checkDir = await workspace.open(tests);
   let failure: Failure | null = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     deps.log(`Constructor (${ticket.profiles.join(' y ')}): intento ${attempt} de ${attempts}`);
-    const { delivery, commit } = await build(job, cwd, failure, deps);
+    const { delivery, commit } = await build({ ...job, docs }, cwd, failure, deps);
     record.deliveries = [delivery];
     const candidate = await workspace.combine(checkDir, tests, commit);
     const found = await check({ ...job, tests }, candidate, checkDir, record, deps);
     if (found === null) return candidate;
-    const { breaches = [], ...plain } = found;
+    const { breaches = [], defense: ready, ...plain } = found;
     failure = { ...plain, commit: candidate };
     if (breaches.length > 0) {
-      const defense = await defend(ticket, breaches, { candidate, tests }, workspace, deps);
+      const defense = ready ?? await defend(ticket, breaches, { candidate, tests }, workspace, deps);
       tests = defense.tests;
       failure.detail = defense.detail;
     }
@@ -92,8 +94,22 @@ async function buildUntilGreen(job: Job, written: string, record: Record, deps: 
   throw new Stop(`Falló ${attempts} veces. El último fallo fue ${failure === null ? '' : failureText(failure)}`);
 }
 
+const MAX_DOCS = 5;
+
+/** Instala lo del proyecto en la copia del constructor, para que lea los tipos y la documentación de la versión exacta. */
+async function installedDocs(cwd: string, workspace: Workspace, deps: Dependencies): Promise<string[]> {
+  if (deps.config.setup === null) return [];
+  await setup(cwd, deps);
+  // Instalar puede tocar un archivo del proyecto, y ese cambio no es del constructor.
+  const touched = await workspace.changed(cwd);
+  if (touched.length > 0) await workspace.discard(cwd, touched);
+  const found: string[] = [];
+  for (const path of docsOf(await deps.store.stack())) if (found.length < MAX_DOCS && (await workspace.exists(cwd, path))) found.push(path);
+  return found;
+}
+
 /** Un solo constructor hace todo el ticket, con las skills de cada parte: quien escribe la pantalla ya conoce el servidor. */
-async function build(job: Job, cwd: string, failure: Failure | null, deps: Dependencies) {
+async function build(job: Job & { docs: string[] }, cwd: string, failure: Failure | null, deps: Dependencies) {
   const { ticket, decisions, workspace } = job;
   const { profiles } = deps.config;
   const parts = ticket.profiles.map((profile) => builderPaths(deps.config, profile));
@@ -108,6 +124,8 @@ async function build(job: Job, cwd: string, failure: Failure | null, deps: Depen
       failure: failure === null ? null : failureText(failure),
       folders: parts.map((allowed) => allowed.join(', ')),
       screen: job.screen,
+      style: ticket.profiles.includes('frontend') ? await deps.store.style() : null,
+      docs: job.docs,
     },
     cwd,
     () => outsideProblem(workspace, cwd, ...parts),
@@ -156,29 +174,7 @@ async function check(job: Job & { tests: string }, candidate: string, cwd: strin
   if (report !== null) record.reports = [report];
   if (found !== null) return found;
   // Un hueco que ya se abrió se vuelve a intentar siempre.
-  return needsRedTeam(risk, [...record.sensitive, ...record.breaches.map(({ id }) => id)]) ? assault(job, changes, cwd, record, deps) : null;
-}
-
-const NOT_ATTACKED = 'EL EQUIPO ROJO NO PROBÓ NINGÚN ATAQUE. La seguridad de este cambio está sin revisar: que la mire una persona que sepa antes de aprobarlo';
-const notDelivered = (error: unknown): null => {
-  if (error instanceof InvalidDelivery) return null;
-  throw error;
-};
-
-async function assault({ ticket, decisions }: Job, changes: string, cwd: string, record: Record, deps: Dependencies): Promise<Found | null> {
-  const result = await attack({ ticket, decisions: [...decisions], changes, sensitive: record.sensitive, previous: record.breaches }, cwd, deps).catch(notDelivered);
-  // Claude puede negarse a probar ataques. No se insiste ni se da por seguro: lo ve la persona al revisar.
-  if (result === null || ('attacks' in result && result.attacks.every(({ result: outcome }) => outcome === 'untested'))) {
-    deps.log('Equipo rojo: no pudo atacar. Queda escrito para tu revisión');
-    record.notices.push(NOT_ATTACKED);
-    record.attacks = result === null ? [] : result.attacks;
-    return null;
-  }
-  if ('problem' in result) return { source: 'abrir la aplicación', detail: result.problem };
-  record.attacks = result.attacks;
-  const breaches = result.attacks.filter((item) => item.result === 'broke').map((item, index) => ({ ...item, id: `A${record.breaches.length + index + 1}` }));
-  record.breaches.push(...breaches);
-  return breaches.length === 0 ? null : { source: 'equipo rojo', detail: breaches.map(breachText).join('\n\n'), breaches };
+  return needsRedTeam(risk, [...record.sensitive, ...record.breaches.map(({ id }) => id)]) ? redTeam({ ticket, decisions, changes, candidate, tests, cwd, workspace }, record, deps) : null;
 }
 
 /** Lo que QA necesita saber de los controles: qué pasó y dónde mirar con más cuidado. */

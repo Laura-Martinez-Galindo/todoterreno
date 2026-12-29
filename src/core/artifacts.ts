@@ -78,6 +78,12 @@ export const designSchema = optionsOf(
     newPieces: z.array(text(120)).max(6),
     /** Qué se rompe primero y cómo se nota. */
     failure: text(300),
+    /** Cómo se publica esta opción y cómo se vuelve atrás. */
+    release: text(400),
+    /** Qué pasa con los datos que ya existen y quién puede ver los nuevos. */
+    data: text(400),
+    /** Qué ve la persona usuaria si se cae un servicio externo, y cómo se entera quien lo cuida. */
+    outage: text(400),
     /** La señal que haría cambiar la decisión. */
     revisit: text(300),
   }),
@@ -195,25 +201,7 @@ export const runSchema = z.strictObject({
   /** Partes delicadas para la seguridad: por ellas entró el equipo rojo. */
   sensitive: z.array(z.string()).default([]),
   notices: z.array(z.string()).default([]),
+  /** Dirección del pull request. */
+  pull: z.string().nullable().default(null),
 });
 export type Run = z.infer<typeof runSchema>;
-
-export const lessonDraftSchema = z.strictObject({
-  title: text(120),
-  explanation: text(600),
-  /** false si ninguna prueba ni regla podría detectarlo. */
-  automatable: z.boolean(),
-});
-export const lessonSchema = z.strictObject({
-  id: z.string().regex(/^L\d{3,}$/),
-  ticket: z.string(),
-  failure: z.int().min(0),
-  title: z.string(),
-  explanation: z.string(),
-  commit: z.string().nullable(),
-  discarded: z.string().nullable(),
-  /** Otros trabajos correctos donde no molesta, y otros fallos parecidos que también detecta. */
-  evidence: z.strictObject({ quietOn: z.int(), alsoDetects: z.int(), similar: z.int() }).nullable(),
-  createdAfter: z.int().min(0),
-});
-export type Lesson = z.infer<typeof lessonSchema>;

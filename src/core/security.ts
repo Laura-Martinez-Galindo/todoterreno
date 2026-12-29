@@ -31,8 +31,9 @@ export const defenseSchema = z.strictObject({
         /** Archivos con el mismo hueco por otro camino. */
         siblings: z.array(file).max(8),
       }),
-    )
-    .min(1),
+    ),
+  /** Sospechas que el código ya impide, con el archivo que lo demuestra. Un ataque que funcionó no se puede descartar. */
+  refuted: z.array(z.strictObject({ breach: z.string().regex(/^A\d+$/), why: text(400), file })).default([]),
   later: laterSchema,
 });
 export type Defense = z.infer<typeof defenseSchema>['defenses'][number];

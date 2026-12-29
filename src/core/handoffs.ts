@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import type { Role } from './config.ts';
 import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
-import {
-  decisionSchema, deliverySchema, designSchema, failureSchema, lessonDraftSchema, planSchema,
-  questionSchema, reportSchema, researchSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema,
-} from './artifacts.ts';
+import { decisionSchema, deliverySchema, designSchema, failureSchema, planSchema, questionSchema, reportSchema, researchSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema } from './artifacts.ts';
+import { lessonDraftSchema } from './lessons.ts';
 import { contractsDraftSchema } from './design.ts';
 import { screensDraftSchema } from './screens.ts';
+import { auditSchema } from './audit.ts';
+import { pipelineDraftSchema, releaseConfigSchema } from './release.ts';
+import { styleDraftSchema } from './style.ts';
 import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
 
 const charter = z.string().nullable();
@@ -16,6 +17,10 @@ const folders = z.array(z.string()).min(1);
 
 /** El HTML que escogió la persona, con su ajuste al comienzo. null si el ticket no cambia una pantalla. */
 const chosenScreen = z.string().nullable();
+/** DESIGN.md. Solo llega a quien hace una pantalla. */
+const style = z.string().nullable();
+/** Tecnologías del proyecto con su versión, leídas por el programa. */
+const stack = z.array(z.string());
 
 interface Step {
   readonly role: Role;
@@ -41,12 +46,12 @@ export const STEPS = {
   },
   research: {
     role: 'researcher', tools: 'web', artifact: 'opciones comparadas', usedBy: ['persona', 'planner'],
-    receives: z.strictObject({ question: questionSchema }),
+    receives: z.strictObject({ question: questionSchema, charter, stack }),
     delivers: researchSchema,
   },
   design: {
     role: 'architect', tools: 'read', artifact: 'opciones de arquitectura', usedBy: ['persona', 'planner'],
-    receives: z.strictObject({ question: questionSchema, spec: specSchema, charter, decisions }),
+    receives: z.strictObject({ question: questionSchema, spec: specSchema, charter, stack, decisions }),
     delivers: designSchema,
   },
   contracts: {
@@ -72,16 +77,23 @@ export const STEPS = {
     receives: z.strictObject({ ticket: ticketSchema, decisions, folders, e2e: z.array(z.string()) }),
     delivers: testsSchema,
   },
+  style: {
+    role: 'builder', tools: 'edit', artifact: 'estilo del proyecto', usedBy: ['persona', 'builder'],
+    receives: z.strictObject({ charter, screen: z.string(), correction: z.string().nullable(), folders }),
+    delivers: styleDraftSchema,
+  },
   screens: {
     role: 'builder', tools: 'edit', artifact: 'tres pantallas para escoger', usedBy: ['persona', 'builder', 'qa'],
-    receives: z.strictObject({ ticket: ticketSchema, decisions, correction: z.string().nullable(), folders }),
+    receives: z.strictObject({ ticket: ticketSchema, decisions, correction: z.string().nullable(), folders, style }),
     delivers: screensDraftSchema,
   },
   build: {
     role: 'builder', tools: 'edit', artifact: 'código y nota de entrega', usedBy: ['programa', 'persona'],
     receives: z.strictObject({
       ticket: ticketSchema, decisions, profile: z.string(), skills: z.array(z.string()),
-      failure: z.string().nullable(), folders, screen: chosenScreen,
+      failure: z.string().nullable(), folders, screen: chosenScreen, style,
+      /** Documentación de las librerías instaladas, dentro de la copia de trabajo. */
+      docs: z.array(z.string()),
     }),
     delivers: deliverySchema,
   },
@@ -94,6 +106,11 @@ export const STEPS = {
     }),
     delivers: reportSchema,
   },
+  audit: {
+    role: 'red', tools: 'read', artifact: 'revisión de seguridad del código', usedBy: ['programa', 'blue', 'persona'],
+    receives: z.strictObject({ ticket: ticketSchema, decisions, charter, changes: z.string(), sensitive: z.array(z.string()), previous: z.array(breachSchema) }),
+    delivers: auditSchema,
+  },
   attack: {
     role: 'red', tools: 'read', artifact: 'ataques intentados', usedBy: ['programa', 'blue', 'persona'],
     receives: z.strictObject({
@@ -105,8 +122,22 @@ export const STEPS = {
   },
   defend: {
     role: 'blue', tools: 'edit', artifact: 'defensa y prueba del ataque', usedBy: ['programa', 'builder', 'persona'],
-    receives: z.strictObject({ ticket: ticketSchema, breaches: z.array(breachSchema).min(1), folders }),
+    receives: z.strictObject({
+      ticket: ticketSchema, breaches: z.array(breachSchema).min(1), folders,
+      /** Salieron de leer el código: hay que confirmarlas con una prueba. */
+      suspected: z.boolean(),
+    }),
     delivers: defenseSchema,
+  },
+  pipeline: {
+    role: 'releaser', tools: 'edit', artifact: 'controles en GitHub y publicación', usedBy: ['programa', 'persona'],
+    receives: z.strictObject({
+      charter, stack, decisions,
+      /** Comandos que deben correr en cada pull request. */
+      commands: z.array(z.string()).min(1),
+      release: releaseConfigSchema, correction: z.string().nullable(), folders,
+    }),
+    delivers: pipelineDraftSchema,
   },
   lesson: {
     role: 'testAuthor', tools: 'edit', artifact: 'prueba o regla aprendida', usedBy: ['programa', 'persona'],

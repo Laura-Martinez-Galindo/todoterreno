@@ -1,9 +1,14 @@
 import type { Risk, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
+import { PIPELINE_PATHS } from './release.ts';
 
 const ORDER: readonly Risk[] = ['low', 'medium', 'high'];
 /** Ningún agente toca esto, aunque la configuración del proyecto lo permita. */
 const PROTECTED = ['factory/**', '.factory/**', 'factory.config.json', '.github/**', '.git/**', '.claude/**'];
+
+/** `.github` solo se abre para el paso que prepara la publicación, que recibe exactamente esas carpetas. */
+const protectedFrom = (allowed: readonly string[]): string[] =>
+  allowed.length === PIPELINE_PATHS.length && PIPELINE_PATHS.every((pattern) => allowed.includes(pattern)) ? PROTECTED.filter((pattern) => pattern !== '.github/**') : PROTECTED;
 
 const escape = (text: string) => text.replace(/[.+^${}()|[\]\\?]/g, '\\$&');
 
@@ -24,7 +29,7 @@ function glob(pattern: string): RegExp {
 }
 
 export const filesOutside = (changed: readonly string[], allowed: readonly string[]): string[] =>
-  changed.filter((path) => !matches(path, allowed) || matches(path, PROTECTED));
+  changed.filter((path) => !matches(path, allowed) || matches(path, protectedFrom(allowed)));
 
 /**
  * Las reglas de escritura que recibe Claude Code, para que impida lo que después igual se comprueba.
@@ -37,7 +42,7 @@ export function editRules(folders: readonly string[]): { readonly allow: string[
   const areas = parts.filter((part) => part.some((pattern) => !pattern.startsWith('!')));
   const loose = parts.filter((part) => !areas.includes(part)).flat();
   const excluded = [...new Set(parts.flat().filter((pattern) => pattern.startsWith('!')))].filter((pattern) => loose.includes(pattern) || areas.every((part) => part.includes(pattern)));
-  return { allow: allowed.map(rule), deny: [...excluded.map((pattern) => pattern.slice(1)), ...PROTECTED].map(rule) };
+  return { allow: allowed.map(rule), deny: [...excluded.map((pattern) => pattern.slice(1)), ...protectedFrom(allowed)].map(rule) };
 }
 
 /** El constructor nunca edita contratos, pruebas de aceptación ni reglas aprendidas. */

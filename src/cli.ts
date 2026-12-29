@@ -9,11 +9,17 @@ import { shellCommands } from './adapters/commands.ts';
 import { requireDoctor, runDoctor } from './adapters/doctor.ts';
 import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
 import { checkFacts } from './adapters/links.ts';
+import { gitHub } from './adapters/github.ts';
+import { parseWorkflow } from './adapters/pipeline.ts';
+import { cleanEnv, ENV } from './adapters/process.ts';
+import { publisher } from './adapters/publisher.ts';
+import { styleChecker } from './adapters/style.ts';
 import { fileLab } from './adapters/lab.ts';
 import { previewer } from './adapters/previews.ts';
 import { loadSessions, saveSession } from './adapters/sessions.ts';
 import { fileStore, loadConfig } from './adapters/store.ts';
-import { findMissing, type PersonAction } from './core/detector.ts';
+import { findMissing } from './core/detector.ts';
+import type { PersonAction } from './core/state.ts';
 import { improvementText, type Measured } from './core/evals.ts';
 import { healthText } from './core/health.ts';
 import { decisionText, missingText } from './core/present.ts';
@@ -51,18 +57,24 @@ interface Context extends Dependencies {
 async function context(): Promise<Context> {
   const repo = (await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim();
   const config = await loadConfig(repo, 'HEAD');
+  const env = cleanEnv(config.env);
   return {
     repo,
     config,
     log,
     checkFacts,
+    parseWorkflow,
+    checkStyle: styleChecker(join(repo, '.factory', 'pantallas', 'estilo')),
+    remote: config.release === null ? null : gitHub(repo, config.release),
+    // Publicar corre un comando que aprobó la persona, no código de un agente: es el único que recibe sus claves.
+    publisher: config.release?.production == null ? null : publisher(config.release.production, shellCommands(config.limits.minutes, ENV), repo),
     preview: previewer(config.app?.browser ?? 'chrome', join(repo, '.factory', 'pantallas')),
     agents: claudeAgents(config, engine, log, { record: (session) => saveSession(repo, session) }),
-    commands: shellCommands(config.limits.minutes),
+    commands: shellCommands(config.limits.minutes, env),
     repository: gitRepository(repo),
     store: fileStore(repo, join(engine, 'skills'), config),
     workspace: () => gitWorkspace(repo),
-    openApp: (cwd) => (config.app === null ? Promise.resolve(null) : openApp(config.app, cwd, join(repo, '.factory', 'evidence'))),
+    openApp: (cwd) => (config.app === null ? Promise.resolve(null) : openApp(config.app, cwd, join(repo, '.factory', 'evidence'), env)),
   };
 }
 
@@ -106,7 +118,7 @@ async function decidePending(deps: Context): Promise<void> {
 
 const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
 
-const STEP_OF: ReadonlyMap<string, Measured> = new Map([['planificador', 'spec'], ['tickets', 'tickets'], ['investigador', 'research'], ['arquitecto', 'design'], ['reglas', 'contracts'], ['qa', 'verify'], ['pruebas', 'tests'], ['constructor', 'build'], ['rojo', 'attack'], ['azul', 'defend']]);
+const STEP_OF: ReadonlyMap<string, Measured> = new Map([['planificador', 'spec'], ['tickets', 'tickets'], ['investigador', 'research'], ['arquitecto', 'design'], ['reglas', 'contracts'], ['qa', 'verify'], ['pruebas', 'tests'], ['constructor', 'build'], ['rojo', 'audit'], ['azul', 'defend']]);
 
 async function improveAgent(agent: string | undefined, deps: Context): Promise<void> {
   const step = STEP_OF.get(agent ?? '');

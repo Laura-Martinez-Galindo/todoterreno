@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
+import { git } from '../../src/adapters/git.ts';
+import type { Config } from '../../src/core/config.ts';
 import type { Output } from '../../src/core/handoffs.ts';
 import { alikeProblem, htmlProblem, screenAnswer } from '../../src/core/screens.ts';
-import { config, delivery, newFactory, RIGHT, ticketDraft, untilBuilt, write } from '../support.ts';
+import { config, delivery, newFactory, RIGHT, type Script, ticketDraft, untilBuilt, write } from '../support.ts';
 
 const head = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0}</style></head><body><h2>Otros estados</h2>';
 const row = '<p>Ana</p><p>Bruno</p><p>Carla</p><p>Diego</p>';
@@ -20,7 +22,7 @@ const draws = (pages: Readonly<Record<string, string>>) => async (_: unknown, cw
   return draft;
 };
 const visible = { ...ticketDraft, files: ['src/ui/sum.js'], profiles: ['frontend'], newScreen: 'La pantalla de sumar' };
-const screenFactory = (pages: Readonly<Record<string, string>>) => newFactory({
+const screenFactory = (pages: Readonly<Record<string, string>>, script: Script = {}, change: Partial<Config> = {}) => newFactory({
   tickets: () => ({ tickets: [visible] }),
   screens: draws(pages),
   tests: async (_, cwd) => {
@@ -31,7 +33,8 @@ const screenFactory = (pages: Readonly<Record<string, string>>) => newFactory({
     await write(cwd, { 'src/ui/sum.js': RIGHT });
     return delivery;
   },
-});
+  ...script,
+}, change);
 
 test('la persona escoge entre tres pantallas antes de que alguien construya', async () => {
   const factory = await screenFactory(PAGES);
@@ -87,4 +90,49 @@ test('una propuesta se abre sola, y mover poco no la hace distinta', () => {
 test('un ticket sin pantalla no puede pedir que la escojan', async () => {
   const factory = await newFactory({ tickets: () => ({ tickets: [{ ...ticketDraft, newScreen: 'Una' }] }) }, { app: config.app });
   await assert.rejects(untilBuilt(factory), /newScreen/);
+});
+
+const STYLE = (text = '#ffffff') => `---
+name: Flor
+colors:
+  primary: "#1A1C1E"
+  on-primary: "${text}"
+typography:
+  body-md:
+    fontFamily: Georgia
+    fontSize: 1rem
+components:
+  button:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+---
+
+## Overview
+Sobrio.
+`;
+
+test('el estilo nace de la primera pantalla que escoges, y sin tu aprobación no se construye', async () => {
+  const factory = await screenFactory(PAGES, {
+    style: async (_, cwd, call) => {
+      await write(cwd, { 'DESIGN.md': call === 0 ? STYLE('#333333') : STYLE() });
+      return { summary: 'Oscuro y sobrio' };
+    },
+  }, { style: 'DESIGN.md' });
+  await factory.request();
+  await factory.answer('approve-spec');
+  await factory.advance();
+  await factory.answer('approve-ticket');
+  await factory.advance();
+  await factory.answer('choose-screen', { accept: true, choice: '1' });
+  await assert.rejects(factory.advance(), /contrast/);
+  const missing = await factory.advance();
+  assert.deepEqual(missing.person.map(({ action }) => action.kind), ['review-style']);
+  assert.ok(!factory.calls.some(({ step }) => step === 'build'));
+  await access(join(factory.repo, '.factory', 'pantallas', 'estilo', 'index.html'));
+  await factory.answer('review-style');
+  assert.match(await git(factory.repo, 'show', 'HEAD:DESIGN.md'), /Flor/);
+  const state = await factory.deps.store.state({ ...config, style: 'DESIGN.md' });
+  assert.deepEqual(state.style, { missing: false, draft: null });
+  await factory.advance();
+  assert.match(factory.calls.find(({ step }) => step === 'build')?.text ?? '', /## style[^]*Sobrio/);
 });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { releaseConfigSchema } from './release.ts';
 
 const command = z.strictObject({ name: z.string().min(1), run: z.string().min(1) });
 const agent = z.strictObject({ model: z.string().min(1), maxUsd: z.number().positive() });
@@ -17,9 +18,13 @@ export type AppConfig = z.infer<typeof appSchema>;
 
 export const configSchema = z.strictObject({
   claude: z.string().min(1),
-  /** Archivo corto que solo edita la persona: lo que nunca se construye y las reglas del negocio. */
+  /** Ficha del proyecto, corta y escrita por la persona: negocio, tamaño, datos delicados y reglas. Cada agente lee solo su parte. */
   charter: z.string().nullable(),
   setup: z.string().nullable(),
+  /** DESIGN.md del proyecto: colores, letras y espacios. La fábrica lo crea con la primera pantalla que escoge la persona. null: no usa. */
+  style: z.string().endsWith('.md').nullable().default(null),
+  /** Variables de este computador que necesitan los controles y la aplicación. Las demás no les llegan: podrían ser claves. */
+  env: z.array(z.string()).default([]),
   gates: z.array(command).min(1),
   acceptance: z.strictObject({
     run: z.string().min(1),
@@ -37,6 +42,10 @@ export const configSchema = z.strictObject({
   profiles: z.record(z.string(), z.strictObject({ paths, skills: z.array(z.string()) })),
   /** Cómo abrir la aplicación para que QA la use. null si el proyecto no se puede abrir en un navegador. */
   app: appSchema.nullable().default(null),
+  /** Pull requests, controles en GitHub y publicación. null: todo queda en este computador. */
+  release: releaseConfigSchema.nullable().default(null),
+  /** Además de revisar el código, el equipo rojo ataca la aplicación abierta. Claude puede frenarlo por su filtro de seguridad. */
+  liveAttack: z.boolean().default(false),
   risk: z.strictObject({ high: z.array(z.string()), medium: z.array(z.string()) }),
   limits: z.strictObject({
     attempts: z.int().min(1).max(5),
@@ -54,7 +63,9 @@ export const configSchema = z.strictObject({
     testAuthor: agent,
     builder: agent,
     qa: agent,
-    /** Ataca el cambio en la copia local. */
+    /** Prepara GitHub y la publicación. Nunca tiene las claves ni publica. */
+    releaser: agent.default({ model: 'opus', maxUsd: 3 }),
+    /** Busca huecos de seguridad en el cambio. */
     red: agent.default({ model: 'opus', maxUsd: 3 }),
     /** Convierte cada ataque logrado en una prueba y propone la defensa. */
     blue: agent.default({ model: 'opus', maxUsd: 3 }),

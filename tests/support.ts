@@ -7,6 +7,9 @@ import type { z } from 'zod';
 import { openApp } from '../src/adapters/app.ts';
 import { shellCommands } from '../src/adapters/commands.ts';
 import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
+import { parseWorkflow } from '../src/adapters/pipeline.ts';
+import { cleanEnv } from '../src/adapters/process.ts';
+import { styleChecker } from '../src/adapters/style.ts';
 import { previewer } from '../src/adapters/previews.ts';
 import { fileStore } from '../src/adapters/store.ts';
 import type { Design, Question, Research, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
@@ -107,7 +110,7 @@ export const research = (url: string): Research => {
   return { options: [{ name: 'Opción A', ...base, facts }, { name: 'Opción B', ...base, facts }], ...rest };
 };
 export const design = (source: string, ...newPieces: readonly string[]): Design => {
-  const option = { ...base, sources: [source], newPieces: [...newPieces], failure: 'Se llena el disco y avisa el registro', revisit: 'Más de mil al día' };
+  const option = { ...base, sources: [source], newPieces: [...newPieces], failure: 'Se llena el disco y avisa el registro', revisit: 'Más de mil al día', release: 'Sale con el resto y se vuelve atrás igual', data: 'No cambia datos', outage: 'No usa servicios externos' };
   return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], ...rest };
 };
 export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null, blocked: null, later: [] };
@@ -120,6 +123,9 @@ export const assault = (...broke: readonly Attack[]): Output<'attack'> => ({
 
 /** Lo que escribe un agente antes de validarlo: los campos con valor por defecto pueden faltar. */
 type Raw<S extends StepName> = z.input<(typeof STEPS)[S]['delivers']>;
+type Weakness = Raw<'audit'>['weaknesses'][number];
+/** Una revisión de seguridad completa, con las sospechas que se le den. */
+export const audited = (...weaknesses: readonly Weakness[]): Raw<'audit'> => ({ weaknesses: [...weaknesses], reviewed: ATTACKS.map((category) => ({ category, conclusion: 'Lo cuida el servidor' })) });
 export type Script = { [S in StepName]?: (input: Input<S>, cwd: string, call: number) => Promise<Raw<S>> | Raw<S> };
 
 const DEFAULT: Script = {
@@ -134,6 +140,7 @@ const DEFAULT: Script = {
     return delivery;
   },
   verify: () => approved,
+  audit: () => audited(),
   attack: () => assault(),
 };
 
@@ -159,7 +166,11 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
     config: settings,
     store,
     repository: gitRepository(repo),
-    commands: shellCommands(1),
+    commands: shellCommands(1, cleanEnv([])),
+    parseWorkflow,
+    checkStyle: styleChecker(join(repo, '.factory', 'pantallas', 'estilo')),
+    remote: null,
+    publisher: null,
     workspace: () => gitWorkspace(repo),
     openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openApp(settings.app, cwd, join(repo, '.factory', 'evidence'))),
     preview: previewer('chrome', join(repo, '.factory', 'pantallas')),

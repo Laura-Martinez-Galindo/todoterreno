@@ -1,5 +1,5 @@
 import type { Interface } from 'node:readline/promises';
-import type { PersonAction, State } from './core/detector.ts';
+import type { PersonAction, State } from './core/state.ts';
 import { chosenText } from './core/present.ts';
 import type { Answer } from './workflow/decide.ts';
 

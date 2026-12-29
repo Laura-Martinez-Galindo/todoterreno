@@ -1,15 +1,16 @@
-import type { Decision, Question } from '../core/artifacts.ts';
+import type { Decision } from '../core/artifacts.ts';
+import type { Input } from '../core/handoffs.ts';
 import { quotesProblem, researchProblem } from '../core/sources.ts';
 import type { Dependencies } from './ports.ts';
 
 type Tools = Pick<Dependencies, 'agents' | 'log' | 'checkFacts'>;
 
 /** El investigador busca sin ver el código, y el programa abre cada página para confirmar que dice lo citado. */
-export async function research(question: Question, cwd: string, { agents, log, checkFacts }: Tools): Promise<Pick<Decision, 'proposal' | 'unproven'>> {
+export async function research(input: Input<'research'>, cwd: string, { agents, log, checkFacts }: Tools): Promise<Pick<Decision, 'proposal' | 'unproven'>> {
   log('Investigador: busca y compara opciones');
   let returned = false;
   let unproven: Decision['unproven'] = [];
-  const proposal = await agents.ask('research', { question }, cwd, async ({ options }) => {
+  const proposal = await agents.ask('research', input, cwd, async ({ options }) => {
     const incomplete = researchProblem(options);
     if (incomplete !== null) return incomplete;
     const facts = options.flatMap((option) => option.facts);

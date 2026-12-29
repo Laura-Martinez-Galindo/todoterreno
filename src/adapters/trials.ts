@@ -4,6 +4,7 @@ import { join, relative, sep } from 'node:path';
 import type { Config } from '../core/config.ts';
 import type { Lab } from '../workflow/ports.ts';
 import { shellCommands } from './commands.ts';
+import { cleanEnv } from './process.ts';
 
 const ENGINE_MODULES = join(import.meta.dirname, '..', '..', 'node_modules');
 
@@ -29,8 +30,8 @@ async function inCopy<T>(cwd: string, overlay: string | null, work: (copy: strin
 }
 
 /** Comprueba lo que hizo un agente corriendo comandos en copias de su carpeta. */
-export function trials(cases: string, config: Config): Pick<Lab, 'tryVersions' | 'files' | 'changed' | 'tryHidden'> {
-  const commands = shellCommands(config.limits.minutes);
+export function trials(cases: string, config: Config): Pick<Lab, 'tryVersions' | 'files' | 'contains' | 'changed' | 'tryHidden'> {
+  const commands = shellCommands(config.limits.minutes, cleanEnv(config.env));
   return {
     tryVersions: async (name, cwd, command) => {
       const folder = join(cases, name, 'versiones');
@@ -38,6 +39,7 @@ export function trials(cases: string, config: Config): Pick<Lab, 'tryVersions' |
       return Object.fromEntries(await Promise.all(versions.map(async (version) => [version, await inCopy(cwd, version === 'antes' ? null : join(folder, version), async (copy) => ((await commands.run(command, copy)).ok ? 'pasa' : 'falla'))] as const)));
     },
     files: (name) => listed(join(cases, name, 'proyecto')),
+    contains: async (name, files, text) => (await Promise.all(files.map((file) => readFile(join(cases, name, 'proyecto', file), 'utf8').catch(() => '')))).some((content) => content.includes(text)),
     async changed(name, cwd) {
       const original = join(cases, name, 'proyecto');
       const read = (path: string): Promise<string | null> => readFile(path, 'utf8').catch(() => null);

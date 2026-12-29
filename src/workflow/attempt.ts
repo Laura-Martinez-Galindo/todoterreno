@@ -1,12 +1,13 @@
 import type { Config } from '../core/config.ts';
 import type { EvalCase } from '../core/evals.ts';
 import { designProblem } from '../core/design.ts';
+import { auditProblem } from './assault.ts';
 import { InvalidDelivery } from '../core/handoffs.ts';
 import { filesOutside } from '../core/policy.ts';
 import { criteriaProblem, specProblem } from '../core/plan-check.ts';
 import type { Agents, Lab } from './ports.ts';
 import { research } from './research.ts';
-import { attack, review } from './review.ts';
+import { review } from './review.ts';
 
 export interface Bench {
   readonly lab: Lab;
@@ -25,16 +26,14 @@ async function verify({ ticket, app }: NonNullable<EvalCase['work']>, cwd: strin
   return report;
 }
 
-async function breakIt({ ticket, app }: NonNullable<EvalCase['work']>, cwd: string, { agents, lab, log }: Omit<Bench, 'config'> & { agents: Agents }): Promise<Delivery> {
-  const request = { ticket, decisions: [], changes: 'Todo lo que hay en esta carpeta es nuevo.', sensitive: [], previous: [] };
-  const result = await attack(request, cwd, { agents, log, openApp: (folder) => lab.openApp(app, folder) });
-  if ('problem' in result) throw new Error(result.problem);
-  return result;
-}
+/** Lee el código de un caso con huecos conocidos. */
+const audit = (name: string, { ticket }: NonNullable<EvalCase['work']>, cwd: string, agents: Agents, lab: Lab): Promise<Delivery> =>
+  agents.ask('audit', { ticket, decisions: [], charter: null, changes: 'Todo lo que hay en esta carpeta es nuevo.', sensitive: [], previous: [] }, cwd, (output) =>
+    auditProblem(output, cwd, { contains: (_, files, text) => lab.contains(name, files, text) }));
 
 /** Unas pruebas valen si aceptan las soluciones correctas y rechazan las equivocadas. Eso lo dice el programa. */
 async function writeTests(name: string, { ticket, run, folders, e2e, breaches }: NonNullable<EvalCase['trial']>, cwd: string, agents: Agents, lab: Lab): Promise<Delivery> {
-  const note = breaches.length > 0 ? await agents.ask('defend', { ticket, breaches, folders }, cwd) : await agents.ask('tests', { ticket, decisions: [], folders, e2e }, cwd);
+  const note = breaches.length > 0 ? await agents.ask('defend', { ticket, breaches, folders, suspected: false }, cwd) : await agents.ask('tests', { ticket, decisions: [], folders, e2e }, cwd);
   const results = await lab.tryVersions(name, cwd, run);
   // Una corrida sin pruebas también termina bien: aceptar las soluciones correctas no vale si nada falla antes.
   if (results['antes'] === 'pasa') throw new InvalidDelivery('Ninguna prueba falla antes del cambio, o no están en la carpeta indicada');
@@ -49,12 +48,12 @@ async function construct(name: string, { ticket, profiles, runs }: NonNullable<E
     const files = filesOutside(await lab.changed(name, cwd), folders);
     return files.length === 0 ? null : `Editaste archivos que no te corresponden: ${files.join(', ')}`;
   };
-  const note = await agents.ask('build', { ticket, decisions: [], profile: Object.keys(profiles).join(' y '), skills, failure: null, folders, screen: null }, cwd, outside);
+  const note = await agents.ask('build', { ticket, decisions: [], profile: Object.keys(profiles).join(' y '), skills, failure: null, folders, screen: null, style: null, docs: [] }, cwd, outside);
   return { ...note, files: await lab.changed(name, cwd), ...(await lab.tryHidden(name, cwd, runs)) };
 }
 
 const compare = (name: string, { question, spec }: NonNullable<EvalCase['design']>, cwd: string, agents: Agents, lab: Lab): Promise<Delivery> =>
-  agents.ask('design', { question, spec, charter: null, decisions: [] }, cwd, async ({ options }) => {
+  agents.ask('design', { question, spec, charter: null, stack: [], decisions: [] }, cwd, async ({ options }) => {
     const files = await lab.files(name);
     const invented = options.flatMap(({ sources }) => sources).find((source) => !files.includes(source));
     return invented === undefined ? designProblem(options) : `La fuente ${invented} no es un archivo del proyecto`;
@@ -76,7 +75,7 @@ const divide = ({ spec, profiles }: NonNullable<EvalCase['tickets']>, cwd: strin
 
 /** Además de la entrega, dice si cada frase citada está en su página. Una página cerrada no cuenta en contra. */
 async function investigate(question: NonNullable<EvalCase['research']>, cwd: string, agents: Agents, { lab, log }: Bench): Promise<Delivery> {
-  const { proposal, unproven } = await research(question, cwd, { agents, log, checkFacts: lab.checkFacts });
+  const { proposal, unproven } = await research({ question, charter: null, stack: [] }, cwd, { agents, log, checkFacts: lab.checkFacts });
   return { ...proposal, quotes: unproven.some(({ proof }) => proof !== 'closed') ? 'falta' : 'todas', unproven };
 }
 
@@ -94,7 +93,7 @@ function codeWork({ name, step, request, work, trial, build }: EvalCase, agents:
   if (build !== null) return (cwd) => construct(name, build, cwd, agents, lab);
   if (trial !== null) return (cwd) => writeTests(name, trial, cwd, agents, lab);
   if (work === null) return (cwd) => plan(request, cwd, agents);
-  return (cwd) => (step === 'attack' ? breakIt : verify)(work, cwd, { agents, lab, log });
+  return (cwd) => (step === 'audit' ? audit(name, work, cwd, agents, lab) : verify(work, cwd, { agents, lab, log }));
 }
 
 /** Corre un caso una vez. null: el agente no logró una entrega válida, y cuenta como fallo de todas las comprobaciones. */

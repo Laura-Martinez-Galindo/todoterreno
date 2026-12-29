@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import type { AppConfig } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
 import type { Browser, OpenApp } from '../workflow/ports.ts';
-import { ENV, killTree } from './process.ts';
+import { cleanEnv, killTree } from './process.ts';
 import { allowOnly } from './proxy.ts';
 import { writeJson } from './store.ts';
 
@@ -69,11 +69,11 @@ export const freePort = (): Promise<number> =>
     });
   });
 
-export async function openApp(app: AppConfig, cwd: string, evidence: string): Promise<OpenApp | { problem: string }> {
+export async function openApp(app: AppConfig, cwd: string, evidence: string, env: NodeJS.ProcessEnv = cleanEnv([])): Promise<OpenApp | { problem: string }> {
   // Si algo ya responde ahí, QA revisaría otra aplicación y no este cambio.
   if (await answers(app.url)) throw new Error(`Ya hay algo abierto en ${app.url}. Ciérralo y vuelve a intentarlo.`);
   let log = '';
-  const child = spawn(app.start, { cwd, env: ENV, shell: true, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(app.start, { cwd, env, shell: true, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const collect = (chunk: Buffer): void => { log = (log + chunk.toString('utf8')).slice(-20_000); };
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);

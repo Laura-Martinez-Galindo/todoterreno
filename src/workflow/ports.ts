@@ -1,10 +1,13 @@
-import type { Decision, Lesson, Run, Spec, Ticket } from '../core/artifacts.ts';
+import type { Decision, Run, Spec, Ticket } from '../core/artifacts.ts';
+import type { Lesson } from '../core/lessons.ts';
 import type { Config } from '../core/config.ts';
-import type { State } from '../core/detector.ts';
+import type { State } from '../core/state.ts';
 import type { EvalCase, Improvement, Measured, Signal } from '../core/evals.ts';
 import type { Note } from '../core/inbox.ts';
 import type { Input, Output, StepName } from '../core/handoffs.ts';
 import type { Fact, Proof } from '../core/sources.ts';
+import type { Pipeline, Release } from '../core/release.ts';
+import type { Style } from '../core/style.ts';
 import type { Screens } from '../core/screens.ts';
 
 interface CommandResult {
@@ -58,6 +61,7 @@ export interface Workspace {
   diff(from: string, to: string): Promise<string>;
   contains(cwd: string, files: readonly string[], text: string): Promise<boolean>;
   exists(cwd: string, file: string): Promise<boolean>;
+  read(cwd: string, file: string): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -77,7 +81,7 @@ export interface Commands {
 
 export interface Store {
   state(config: Config): Promise<State>;
-  nextId(kind: 'S' | 'D' | 'T' | 'L' | 'N' | 'P'): Promise<string>;
+  nextId(kind: 'S' | 'D' | 'T' | 'L' | 'N' | 'P' | 'R'): Promise<string>;
   saveSpec(spec: Spec): Promise<void>;
   saveDecision(decision: Decision): Promise<void>;
   saveTicket(ticket: Ticket): Promise<void>;
@@ -85,13 +89,21 @@ export interface Store {
   saveLesson(lesson: Lesson): Promise<void>;
   saveSignal(signal: Signal): Promise<void>;
   saveNote(note: Note): Promise<void>;
+  saveStyle(style: Style): Promise<void>;
+  savePipeline(pipeline: Pipeline): Promise<void>;
+  saveRelease(release: Release): Promise<void>;
   /** Guarda las propuestas y, si cambiaron, sus páginas. */
   saveScreens(screens: Screens, pages?: readonly ScreenPage[]): Promise<void>;
   /** La página que escogió la persona, con su ajuste. null si el ticket no tiene. */
   chosenScreen(id: string): Promise<string | null>;
   approve(item: Spec | Ticket): Promise<void>;
   revoke(id: string): Promise<void>;
-  charter(): Promise<string | null>;
+  /** La parte de la ficha del proyecto que lee ese paso. */
+  charter(step: StepName): Promise<string | null>;
+  /** Tecnologías del proyecto con su versión. */
+  stack(): Promise<string[]>;
+  /** DESIGN.md del último commit, o null si no hay. */
+  style(): Promise<string | null>;
   skills(names: readonly string[]): Promise<string[]>;
 }
 
@@ -105,7 +117,36 @@ export interface ScreenPage {
   readonly html: string;
 }
 
+/** Dice qué está mal en un DESIGN.md, o null y deja una muestra para la persona. */
+export type CheckStyle = (markdown: string) => Promise<string | null>;
+
+interface Checks {
+  readonly state: 'none' | 'pending' | 'pass' | 'fail';
+  readonly detail: string;
+}
+/** El repositorio en GitHub. Lo maneja el programa: ningún agente puede escribir en él. */
+export interface Remote {
+  /** Falla si GitHub tiene cambios que no están aquí: unir encima los perdería. */
+  requireCurrent(head: string): Promise<void>;
+  push(commit: string): Promise<void>;
+  /** Sube el cambio y abre su pull request, o actualiza el que ya existe. Devuelve su dirección. */
+  openPull(id: string, commit: string, title: string, body: string): Promise<string>;
+  checks(commit: string): Promise<Checks>;
+  /** Cambia la versión de cada acción por su commit exacto. Falla si no existe. */
+  pin(actions: readonly string[]): Promise<ReadonlyMap<string, string>>;
+}
+/** Lleva un commit a los usuarios y comprueba que quedó. Devuelve qué salió mal, o null. */
+export interface Publisher {
+  publish(commit: string): Promise<string | null>;
+  rollback(commit: string): Promise<string | null>;
+}
+
 export interface Dependencies {
+  readonly remote: Remote | null;
+  readonly publisher: Publisher | null;
+  readonly checkStyle: CheckStyle;
+  /** Lee un archivo de GitHub Actions. null si está mal escrito. */
+  readonly parseWorkflow: (source: string) => unknown;
   readonly config: Config;
   readonly agents: Agents;
   readonly repository: Repository;
@@ -134,6 +175,7 @@ export interface Lab {
   readonly checkFacts: CheckFacts;
   /** Archivos del proyecto de un caso. */
   files(name: string): Promise<string[]>;
+  contains(name: string, files: readonly string[], text: string): Promise<boolean>;
   /** Archivos que cambiaron frente al proyecto original del caso. */
   changed(name: string, cwd: string): Promise<string[]>;
   /** Corre cada comando en una copia de `cwd` que además tiene las pruebas ocultas del caso. */

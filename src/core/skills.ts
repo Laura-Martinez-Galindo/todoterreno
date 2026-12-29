@@ -3,7 +3,7 @@ import type { StepName } from './handoffs.ts';
 
 /**
  * Las skills que el programa agrega a cada paso. El agente no las elige ni puede olvidarlas.
- * Máximo tres: con cuatro o más, la mejora medida cae de 18,6 a 5,9 puntos (SkillsBench, arXiv 2602.12670, tabla 5).
+ * Máximo tres: con dos o tres, la mejora medida es de 19 puntos; con cuatro o más, de 10 (SkillsBench, arXiv 2602.12670, tabla 8).
  */
 export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
   spec: ['descubrimiento', 'requisitos'],
@@ -14,6 +14,8 @@ export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
   contracts: ['reglas-de-arquitectura'],
   build: ['construir'],
   screens: ['proponer-pantallas', 'frontend'],
+  audit: ['revisar-seguridad'],
+  pipeline: ['publicar'],
   defend: ['defensa', 'diseno-de-pruebas'],
   lesson: ['reglas-aprendidas', 'diseno-de-pruebas'],
 };

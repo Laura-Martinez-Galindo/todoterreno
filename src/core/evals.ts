@@ -3,7 +3,7 @@ import { decisionSchema, questionSchema, specSchema, ticketSchema } from './arti
 import { breachSchema } from './security.ts';
 
 /** Pasos que se pueden medir con casos. Se agrega uno cuando su agente tiene casos propios. */
-const MEASURED = ['spec', 'tickets', 'research', 'design', 'contracts', 'verify', 'tests', 'build', 'attack', 'defend'] as const;
+const MEASURED = ['spec', 'tickets', 'research', 'design', 'contracts', 'verify', 'tests', 'build', 'audit', 'defend'] as const;
 export type Measured = (typeof MEASURED)[number];
 
 /** Repeticiones de cada caso: una sola corrida buena puede ser suerte. */

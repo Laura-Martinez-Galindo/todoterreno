@@ -2,5 +2,7 @@
 - Dos o tres opciones que de verdad se distingan. Una resuelve la pregunta con lo que el proyecto ya tiene.
 - En `newPieces` pon cada servicio, dependencia, base de datos o proceso nuevo que habría que instalar o vigilar. Vacío si no hay.
 - En `failure` di qué se rompe primero y cómo se nota. En `revisit`, la señal que haría cambiar la decisión.
+- En `release` di cómo se publica esta opción y cómo se vuelve atrás. En `data`, qué pasa con los datos que ya existen y quién ve los nuevos. En `outage`, qué ve quien usa la aplicación si se cae un servicio externo y cómo se entera quien la cuida.
+- Parte de `stack`, que trae las versiones de verdad, y del tamaño que dice `charter`.
 - En `sources` pon rutas de archivos del repositorio que respaldan lo que dices.
 - Explica qué partes cambian en lenguaje que entienda quien no programa.

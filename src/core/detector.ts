@@ -1,47 +1,9 @@
-import type { Decision, Failure, Lesson, Run, Spec, Ticket } from './artifacts.ts';
+import type { Failure, Run, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
-import type { Signal } from './evals.ts';
-import type { Note } from './inbox.ts';
+import { missingPipeline, missingRelease, missingStyle, needsStyle } from './outside.ts';
 import { realRisk } from './policy.ts';
-import type { Screens } from './screens.ts';
+import { type AgentAction, forAgent, forPerson, type Pending, type PersonAction, type State, type TicketState } from './state.ts';
 
-/** Foto del proyecto. `merged` se calcula con Git: nadie tiene que anotarlo. */
-export interface State {
-  readonly config: Config;
-  readonly specs: readonly { readonly spec: Spec; readonly approved: boolean }[];
-  readonly decisions: readonly { readonly decision: Decision; readonly merged: boolean }[];
-  readonly tickets: readonly TicketState[];
-  readonly screens: readonly Screens[];
-  readonly lessons: readonly { readonly lesson: Lesson; readonly merged: boolean }[];
-  readonly signals: readonly Signal[];
-  /** Trabajo que alguien dejó para planear después. */
-  readonly notes: readonly Note[];
-}
-export interface TicketState {
-  readonly ticket: Ticket;
-  readonly approved: boolean;
-  readonly run: Run | null;
-  readonly merged: boolean;
-}
-
-export type AgentAction =
-  | { readonly kind: 'options'; readonly spec: string; readonly question: string }
-  | { readonly kind: 'integrate'; readonly spec: string }
-  | { readonly kind: 'contracts'; readonly decision: string }
-  | { readonly kind: 'tickets'; readonly spec: string; readonly requirements: readonly string[] }
-  | { readonly kind: 'replan'; readonly ticket: string }
-  | { readonly kind: 'screens'; readonly ticket: string }
-  | { readonly kind: 'run'; readonly ticket: string }
-  | { readonly kind: 'lesson'; readonly ticket: string; readonly failure: number };
-export type PersonAction = {
-  readonly kind: 'choose' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'choose-screen' | 'review-ticket' | 'review-lesson' | 'plan-note';
-  readonly id: string;
-};
-interface Pending<A = AgentAction | PersonAction> {
-  readonly who: 'agente' | 'persona';
-  readonly text: string;
-  readonly action: A;
-}
 export interface Missing {
   readonly agent: readonly Pending<AgentAction>[];
   readonly person: readonly Pending<PersonAction>[];
@@ -50,15 +12,16 @@ export interface Missing {
 }
 
 const LESSON_REVIEW_AFTER = 15;
-const forAgent = (text: string, action: AgentAction): Pending<AgentAction> => ({ who: 'agente', text, action });
-const forPerson = (text: string, kind: PersonAction['kind'], id: string): Pending<PersonAction> => ({ who: 'persona', text, action: { kind, id } });
 
 /** Lista todo lo que falta. Es una función pura: el mismo proyecto produce siempre la misma lista. */
 export function findMissing(state: State): Missing {
   const items = [
     ...state.decisions.flatMap((entry) => missingInDecision(entry)),
     ...state.specs.flatMap((entry) => missingInSpec(entry, state)),
+    ...missingStyle(state),
     ...state.tickets.flatMap((entry) => missingInTicket(entry, state)),
+    ...missingPipeline(state),
+    ...missingRelease(state),
     ...missingLessons(state),
     // Va al final: primero se termina lo empezado.
     ...state.notes.filter(({ status }) => status === 'open').map(({ id, title }) => forPerson(`Decidir si se planea: ${title}`, 'plan-note', id)),
@@ -119,10 +82,14 @@ function missingInTicket(entry: TicketState, state: State): Pending[] {
   if (merged) return [];
   if (run !== null && run.status !== 'superseded') return [missingInRun(ticket, run)];
   if (hasOpenDecisions(ticket.spec, state)) return [];
-  if (!approved) return [forPerson(`Aprobar el ticket: ${ticket.title}`, 'approve-ticket', ticket.id)];
+  return approved ? missingBeforeBuild(entry, state) : [forPerson(`Aprobar el ticket: ${ticket.title}`, 'approve-ticket', ticket.id)];
+}
+
+function missingBeforeBuild(entry: TicketState, state: State): Pending[] {
+  const { ticket } = entry;
   const screen = missingScreen(ticket, state);
   if (screen !== null) return [screen];
-  return canStart(ticket, state) ? [forAgent(`Construir ${ticket.id}: ${ticket.title}`, { kind: 'run', ticket: ticket.id })] : [];
+  return !needsStyle(entry, state) && canStart(ticket, state) ? [forAgent(`Construir ${ticket.id}: ${ticket.title}`, { kind: 'run', ticket: ticket.id })] : [];
 }
 
 /** Antes de escribir pruebas o código, la persona escoge cómo se ve. */

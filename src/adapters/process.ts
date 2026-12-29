@@ -6,6 +6,7 @@ interface ProcessOptions {
   readonly input?: string;
   readonly shell?: boolean;
   readonly timeoutMs?: number;
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 export interface ProcessResult {
@@ -17,6 +18,12 @@ export interface ProcessResult {
 // Con esta variable, un `node --test` hijo sale con código 0 aunque sus pruebas fallen.
 export const ENV = { ...process.env };
 delete ENV.NODE_TEST_CONTEXT;
+
+/** Lo que un programa necesita para arrancar. Los controles ejecutan código escrito por agentes, así que no reciben nada más. */
+const BASIC = /^(path|pathext|home|user|username|logname|shell|lang|lc_.*|term|tz|tmp|temp|tmpdir|ci|os|system(root|drive)|windir|comspec|appdata|localappdata|userprofile|home(drive|path)|program(files|data|w6432).*|commonprogram.*|public|number_of_processors|processor_.*|https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_(file|dir)|java_home|android_(home|sdk_root)|pnpm_home|nvm_.*|playwright_browsers_path|xdg_.*|display)$/i;
+
+export const cleanEnv = (extra: readonly string[], all: NodeJS.ProcessEnv = ENV): NodeJS.ProcessEnv =>
+  Object.fromEntries(Object.entries(all).filter(([name]) => BASIC.test(name) || extra.includes(name)));
 
 const GROUPS = process.platform !== 'win32';
 
@@ -38,7 +45,7 @@ export function execute(command: string, args: readonly string[], options: Proce
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
-      env: ENV,
+      env: options.env ?? ENV,
       shell: options.shell ?? false,
       // En Linux y Mac, un grupo propio permite cerrar también lo que el comando abra.
       detached: GROUPS,

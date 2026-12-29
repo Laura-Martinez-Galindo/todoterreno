@@ -1,8 +1,12 @@
 import { misuseText } from './misuse.ts';
-import type { Decision, Lesson, Run, Spec, Ticket } from './artifacts.ts';
+import type { Decision, Run, Spec, Ticket } from './artifacts.ts';
+import type { Lesson } from './lessons.ts';
 import type { Config } from './config.ts';
-import type { Missing, PersonAction, State, TicketState } from './detector.ts';
+import type { Missing } from './detector.ts';
+import { unpublished } from './outside.ts';
+import type { PersonAction, State, TicketState } from './state.ts';
 import { noteText } from './inbox.ts';
+import { lastLive, type Pipeline } from './release.ts';
 import { matches, realRisk } from './policy.ts';
 import { screensText } from './screens.ts';
 
@@ -29,6 +33,10 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
     'choose-screen': () => screensText(required(state.screens.find((entry) => entry.id === id)), previewPage(id)),
     'review-ticket': () => changeText(ticketOf(state, id), changed, config),
     'review-lesson': () => lessonText(state.lessons.find(({ lesson }) => lesson.id === id)?.lesson, changed),
+    'review-style': () => `${required(state.style.draft ?? undefined).summary}\n\nMira los colores y las letras en: ${previewPage('estilo')}\n\nDesde ahora, toda pantalla nueva lo sigue.\n\nArchivos:\n${list(changed)}`,
+    'review-pipeline': () => pipelineText(required(state.pipeline.draft ?? undefined), changed),
+    publish: () => publishText(state),
+    rollback: () => rollbackText(state, id),
     'plan-note': () => noteText(required(state.notes.find((note) => note.id === id))),
   };
   return show[kind]();
@@ -118,17 +126,58 @@ function ticketText(ticket: Ticket, config: Config): string {
   ].join('\n\n');
 }
 
+const pipelineText = ({ summary, secrets, person, rollback, thirdParty }: Pipeline, changed: readonly string[]): string =>
+  [
+    summary,
+    `Lo que solo puedes hacer tú, en orden:\n${list(person)}`,
+    `Claves que debes guardar. Nunca las escribas aquí ni en el código:\n${list(secrets.map(({ name, where, why }) => `${name}: ${why}. Dónde: ${where}`))}`,
+    `Volver atrás: ${rollback}`,
+    ...(thirdParty.length > 0 ? [`Ojo: usa acciones de terceros. Comprueba quién las mantiene:\n${list(thirdParty)}`] : []),
+    `Archivos:\n${list(changed)}`,
+  ].join('\n\n');
+
+function publishText(state: State): string {
+  const waiting = unpublished(state);
+  const items = state.tickets.filter(({ ticket }) => waiting.includes(ticket.id));
+  const delicate = items.flatMap(({ run }) => run?.notices ?? []);
+  const { url, version, rollback } = required(state.config.release?.production ?? undefined);
+  return [
+    `Llega a ${url}:\n${list(items.map(({ ticket }) => `${ticket.id}: ${ticket.title}`))}`,
+    ...(delicate.length > 0 ? [`Ojo con esto:\n${list(delicate)}`] : []),
+    version === null ? 'El programa verá si abre, pero no puede saber qué versión quedó: falta `version` en la configuración.' : 'El programa esperará a que la aplicación muestre esta misma versión.',
+    rollback === null || lastLive(state.releases) === undefined ? 'Si sale mal, la fábrica no puede volver atrás sola.' : 'Si sale mal, podrás volver a la versión anterior. Los datos que cambien no se recuperan.',
+  ].join('\n\n');
+}
+
+function rollbackText({ releases }: State, id: string): string {
+  const { detail, tickets } = required(releases.find((release) => release.id === id));
+  const previous = lastLive(releases);
+  return [detail, `Traía: ${tickets.join(', ')}`, previous === undefined ? 'No hay una versión anterior publicada por la fábrica.' : `Si aceptas, vuelve ${previous.id}. Los datos que ya cambiaron siguen como quedaron.`, 'Si prefieres dejarla, explica por qué.'].join('\n\n');
+}
+
+/** Descripción del pull request: lo mismo que se comprobó, para quien lo lea en GitHub. */
+export function pullText(ticket: Ticket, { deliveries, reports, notices, failures }: Run): string {
+  const evidence = reports.flatMap(({ criteria }) => criteria);
+  return [
+    ticket.problem,
+    `## Qué cambia\n${list(deliveries.map(({ summary }) => summary))}`,
+    `## Cómo se comprobó\n${list(ticket.criteria.map(({ id, given, when, then }) => `**${id}** ${given}. ${when}. ${then}${evidence.filter(({ criterion }) => criterion === id).map((item) => `\n  - ${item.evidence}`).join('')}`))}`,
+    ...(notices.length > 0 ? [`## Para mirar con cuidado\n${list(notices)}`] : []),
+    `Los controles devolvieron este cambio ${failures.length} vez(es) antes de quedar listo. Lo integra una persona desde la fábrica, no el botón de GitHub.`,
+  ].join('\n\n');
+}
+
 function securityText(run: Run | null): string[] {
   const { sensitive, breaches, attacks } = required<Run>(run ?? undefined);
   return [
     ...(sensitive.length > 0 ? [`Partes delicadas para la seguridad:\n${list(sensitive)}`] : []),
-    ...(breaches.length > 0 ? [`Ataques que funcionaron y ya se cerraron:\n${list(breaches.map(({ category, goal }) => `${category}: ${goal}`))}`] : []),
+    ...(breaches.length > 0 ? [`Huecos de seguridad que se confirmaron y ya se cerraron:\n${list(breaches.map(({ category, goal }) => `${category}: ${goal}`))}`] : []),
     ...(attacks.length > 0 ? [`Último intento del equipo rojo:\n${list(attacks.map(({ category, goal, result, evidence: seen }) => `${category} (${result === 'untested' ? 'no se probó' : 'resistió'}): ${goal}. ${seen}`))}`] : []),
   ];
 }
 
 function changeText({ ticket, run }: TicketState, changed: readonly string[], config: Config): string {
-  const { deliveries, reports, failures, unnoticed, notices } = required<Run>(run ?? undefined);
+  const { deliveries, reports, failures, unnoticed, notices, pull } = required<Run>(run ?? undefined);
   const critical = changed.filter((path) => matches(path, config.risk.high));
   const shots = reports.flatMap(({ criteria }) => criteria.flatMap(({ screenshots }) => screenshots)).length;
   const evidence = reports.flatMap(({ criteria }) => criteria.map((c) => `${c.criterion} (${c.method === 'app' ? 'usando la app' : 'leyendo el código'}): ${c.evidence}`));
@@ -144,7 +193,7 @@ function changeText({ ticket, run }: TicketState, changed: readonly string[], co
     `Fallos corregidos en el camino: ${failures.length}`,
     `Archivos:\n${list(changed)}`,
     ...(critical.length > 0 ? [`Lee con calma estos archivos, son de riesgo alto:\n${list(critical)}`] : []),
-    `Rama: factory/${ticket.id}`,
+    pull === null ? `Rama: factory/${ticket.id}` : `Pull request: ${pull}`,
   ].join('\n\n');
 }
 

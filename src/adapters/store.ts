@@ -2,15 +2,19 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import {
-  type Decision, decisionSchema, lessonSchema, runSchema, type Spec, specSchema, type Ticket, ticketSchema,
-} from '../core/artifacts.ts';
+import { type Decision, decisionSchema, runSchema, type Spec, specSchema, type Ticket, ticketSchema } from '../core/artifacts.ts';
+import { lessonSchema } from '../core/lessons.ts';
 import { type Config, configSchema } from '../core/config.ts';
-import type { State } from '../core/detector.ts';
+import type { State } from '../core/state.ts';
 import { signalSchema } from '../core/evals.ts';
+import { charterFor } from '../core/project.ts';
+import { pipelineSchema, releaseSchema } from '../core/release.ts';
+import { styleSchema } from '../core/style.ts';
 import { noteSchema } from '../core/inbox.ts';
 import { screensSchema } from '../core/screens.ts';
 import type { Store } from '../workflow/ports.ts';
+import { missingInGitHub } from './pipeline.ts';
+import { readStack } from './stack.ts';
 import { git, isMerged } from './git.ts';
 
 /** Las tres propuestas de cada ticket: sus datos en un archivo y sus páginas al lado. */
@@ -29,7 +33,7 @@ const screenFiles = (root: string): Pick<Store, 'saveScreens' | 'chosenScreen'> 
 });
 
 const approvalSchema = z.strictObject({ sha256: z.string(), approvedAt: z.string() });
-const FOLDERS = { S: 'specs', D: 'decisions', T: 'tickets', L: 'lessons', N: 'signals', P: 'inbox' } as const;
+const FOLDERS = { S: 'specs', D: 'decisions', T: 'tickets', L: 'lessons', N: 'signals', P: 'inbox', R: 'releases' } as const;
 
 export async function writeJson(path: string, value: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
@@ -65,15 +69,52 @@ function fingerprint(item: Spec | Ticket, decisions: readonly Decision[]): strin
   return createHash('sha256').update(JSON.stringify(content)).digest('hex');
 }
 
+const atHead = (repo: string, file: string): Promise<boolean> => git(repo, 'cat-file', '-e', `HEAD:${file}`).then(() => true, () => false);
+
+/** Lo que cada agente sabe del proyecto, leído del último commit. */
+const projectFiles = (repo: string, { charter, style }: Config): Pick<Store, 'charter' | 'stack' | 'style'> => ({
+  charter: async (step) => charterFor(charter === null ? null : await git(repo, 'show', `HEAD:${charter}`), step),
+  stack: () => readStack(repo),
+  style: async () => (style !== null && (await atHead(repo, style)) ? git(repo, 'show', `HEAD:${style}`) : null),
+});
+
+async function proposals(repo: string, root: string, config: Config): Promise<Pick<State, 'style' | 'pipeline'>> {
+  /** Una propuesta ya integrada dejó de ser propuesta. */
+  const pending = async <T extends { readonly commit: string }>(name: string, schema: z.ZodType<T>): Promise<T | null> => {
+    const draft = await readJson(join(root, `${name}.json`), schema);
+    return draft === null || (await isMerged(repo, draft.commit)) ? null : draft;
+  };
+  return {
+    style: { missing: config.style !== null && !(await atHead(repo, config.style)), draft: await pending('style', styleSchema) },
+    pipeline: { missing: await missingInGitHub(repo, config), draft: await pending('pipeline', pipelineSchema) },
+  };
+}
+
+const pathIn = (root: string, folder: string, id: string): string => join(root, folder, `${id}.json`);
+
+type Saves = Pick<Store, 'saveSpec' | 'saveDecision' | 'saveTicket' | 'saveRun' | 'saveLesson' | 'saveSignal' | 'saveNote' | 'saveStyle' | 'savePipeline' | 'saveRelease'>;
+const saves = (root: string): Saves => ({
+  saveSpec: (spec) => writeJson(pathIn(root, 'specs', spec.id), specSchema.parse(spec)),
+  saveDecision: (decision) => writeJson(pathIn(root, 'decisions', decision.id), decisionSchema.parse(decision)),
+  saveTicket: (ticket) => writeJson(pathIn(root, 'tickets', ticket.id), ticketSchema.parse(ticket)),
+  saveRun: (run) => writeJson(pathIn(root, 'runs', run.ticket), runSchema.parse(run)),
+  saveLesson: (lesson) => writeJson(pathIn(root, 'lessons', lesson.id), lessonSchema.parse(lesson)),
+  saveSignal: (signal) => writeJson(pathIn(root, 'signals', signal.id), signalSchema.parse(signal)),
+  saveStyle: (style) => writeJson(join(root, 'style.json'), styleSchema.parse(style)),
+  savePipeline: (pipeline) => writeJson(join(root, 'pipeline.json'), pipelineSchema.parse(pipeline)),
+  saveRelease: (release) => writeJson(pathIn(root, 'releases', release.id), releaseSchema.parse(release)),
+  saveNote: (note) => writeJson(pathIn(root, 'inbox', note.id), noteSchema.parse(note)),
+});
+
 export function fileStore(repo: string, skillsDir: string, config: Config): Store {
   const root = join(repo, 'factory');
-  const path = (folder: string, id: string) => join(root, folder, `${id}.json`);
+  const path = (folder: string, id: string) => pathIn(root, folder, id);
   const ids = async (folder: string): Promise<string[]> => {
     const files = await readdir(join(root, folder)).catch((error: unknown) => {
       if (isMissing(error)) return [];
       throw error;
     });
-    return files.filter((name) => /^[SDTLNP]\d+\.json$/.test(name)).map((name) => name.slice(0, -5)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+    return files.filter((name) => /^[SDTLNPR]\d+\.json$/.test(name)).map((name) => name.slice(0, -5)).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
   };
   const loadAll = async <T>(folder: string, schema: z.ZodType<T>): Promise<T[]> =>
     (await Promise.all((await ids(folder)).map((id) => readJson(path(folder, id), schema)))).filter((item) => item !== null);
@@ -97,6 +138,8 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
         }),
       ),
       screens: await loadAll('screens', screensSchema),
+      ...(await proposals(repo, root, config)),
+      releases: await loadAll('releases', releaseSchema),
       notes: await loadAll('inbox', noteSchema),
       signals: await loadAll('signals', signalSchema),
       lessons: await Promise.all(lessons.map(async (lesson) => ({ lesson, merged: await merged(lesson.commit) }))),
@@ -106,20 +149,14 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
   return {
     state,
     nextId: async (kind) => `${kind}${String(Number((await ids(FOLDERS[kind])).at(-1)?.slice(1) ?? 0) + 1).padStart(3, '0')}`,
-    saveSpec: (spec) => writeJson(path('specs', spec.id), specSchema.parse(spec)),
-    saveDecision: (decision) => writeJson(path('decisions', decision.id), decisionSchema.parse(decision)),
-    saveTicket: (ticket) => writeJson(path('tickets', ticket.id), ticketSchema.parse(ticket)),
-    saveRun: (run) => writeJson(path('runs', run.ticket), runSchema.parse(run)),
-    saveLesson: (lesson) => writeJson(path('lessons', lesson.id), lessonSchema.parse(lesson)),
-    saveSignal: (signal) => writeJson(path('signals', signal.id), signalSchema.parse(signal)),
-    saveNote: (note) => writeJson(path('inbox', note.id), noteSchema.parse(note)),
+    ...saves(root),
     ...screenFiles(join(root, 'screens')),
     approve: async (item) => {
       const sha256 = fingerprint(item, await loadAll('decisions', decisionSchema));
       await writeJson(path('approvals', item.id), { sha256, approvedAt: new Date().toISOString() });
     },
     revoke: (id) => rm(path('approvals', id), { force: true }),
-    charter: async () => (config.charter === null ? null : git(repo, 'show', `HEAD:${config.charter}`)),
+    ...projectFiles(repo, config),
     skills: (names) =>
       Promise.all(names.map((name) => (name.startsWith('factory:') ? readFile(join(skillsDir, `${name.slice(8)}.md`), 'utf8') : git(repo, 'show', `HEAD:${name}`)))),
   };

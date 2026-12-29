@@ -1,6 +1,6 @@
 import type { Decision } from '../core/artifacts.ts';
 import type { Rule } from '../core/design.ts';
-import type { State } from '../core/detector.ts';
+import type { State } from '../core/state.ts';
 import { InvalidDelivery, type Output } from '../core/handoffs.ts';
 import { failureText } from '../core/prompt.ts';
 import { outsideProblem, runGates, withWorkspace } from './gates.ts';

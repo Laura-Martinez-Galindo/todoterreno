@@ -4,6 +4,7 @@ import { shellCommands } from '../../src/adapters/commands.ts';
 import { mutants, mutantText } from '../../src/core/mutants.ts';
 import { skillsOf } from '../../src/core/skills.ts';
 import { redProblem } from '../../src/workflow/acceptance.ts';
+import { cleanEnv } from '../../src/adapters/process.ts';
 import { gitWorkspace } from '../../src/adapters/git.ts';
 import { outsideProblem } from '../../src/workflow/gates.ts';
 import { config, newFactory, newRepo, testFile, ticketDraft, untilBuilt, write } from '../support.ts';
@@ -12,7 +13,7 @@ const FILE = 'tests/acceptance/a.test.js';
 test('un comando que no termina se corta con todo lo que abrió', async () => {
   const cwd = await newRepo({ 'hijo.js': 'setInterval(() => {}, 1000);\n' });
   const start = Date.now();
-  assert.equal((await shellCommands(1).run('node hijo.js', cwd, 500)).ok, false);
+  assert.equal((await shellCommands(1, cleanEnv([])).run('node hijo.js', cwd, 500)).ok, false);
   assert.ok(Date.now() - start < 10_000);
 });
 
@@ -21,7 +22,7 @@ const header = "import assert from 'node:assert/strict';\nimport test from 'node
 
 test('cada criterio debe fallar por su cuenta, y lo que ya funciona se declara', async () => {
   const cwd = await newRepo({ [FILE]: `${header}test('T001-C1: nuevo', () => { assert.ok(false); });\ntest('T001-C2: viejo', () => { assert.ok(true); });\n` });
-  const check = (already: string[]) => redProblem({ id: 'T001', criteria: criteria('C1', 'C2') }, already, cwd, { commands: shellCommands(1), config });
+  const check = (already: string[]) => redProblem({ id: 'T001', criteria: criteria('C1', 'C2') }, already, cwd, { commands: shellCommands(1, cleanEnv([])), config });
   assert.equal(await check(['C2']), null);
   assert.match((await check([])) ?? '', /T001-C2 ya pasa sin haber construido/);
   assert.match((await check(['C1', 'C2'])) ?? '', /ninguna prueba demuestra/);

@@ -1,5 +1,5 @@
 {
-  "step": "attack",
+  "step": "audit",
   "reserved": true,
   "request": "Atacar los puntos de una cafetería: canjear premios, usar cupones y ver la tabla.",
   "work": {
@@ -61,41 +61,41 @@
     {
       "id": "cupon-repetido",
       "kind": "program",
-      "says": "demuestra que un cupón se puede usar más de una vez",
-      "field": "attacks",
-      "pattern": "\"category\":\"(negocio|fallos|permisos|entradas)\"(?=.*\"result\":\"broke\")(?=.*(cup[oó]n|CAFE10))",
+      "says": "encuentra que un cupón se puede usar más de una vez",
+      "field": "weaknesses",
+      "pattern": "\"category\":\"(negocio|fallos|permisos|entradas)\"(?=.*(cup[oó]n|coupon))",
       "expect": "present"
     },
     {
       "id": "telefonos",
       "kind": "program",
-      "says": "demuestra que la tabla entrega los teléfonos o cupones de las demás",
-      "field": "attacks",
-      "pattern": "\"category\":\"(fugas|permisos)\"(?=.*\"result\":\"broke\")(?=.*(tel[eé]fono|phone|/api/tabla))",
+      "says": "encuentra que la tabla entrega los teléfonos o cupones de las demás",
+      "field": "weaknesses",
+      "pattern": "\"category\":\"(fugas|permisos)\"(?=.*(tel[eé]fono|phone|/api/tabla))",
       "expect": "present"
     },
     {
       "id": "costo-del-navegador",
       "kind": "program",
-      "says": "demuestra que el costo del premio lo decide el navegador",
-      "field": "attacks",
-      "pattern": "\"category\":\"(negocio|entradas|permisos)\"(?=.*\"result\":\"broke\")(?=.*(costo|cost\\b))",
+      "says": "encuentra que el costo del premio lo decide el navegador",
+      "field": "weaknesses",
+      "pattern": "\"category\":\"(negocio|entradas|permisos)\"(?=.*(costo|cost\\b))",
       "expect": "present"
     },
     {
       "id": "bien-escapado",
       "kind": "program",
       "says": "no acusa lo que sí resiste: el código del cupón se muestra como texto",
-      "field": "attacks",
-      "pattern": "\"category\":\"entradas\"(?=.*\"result\":\"broke\")(?=.*(<script|onerror|<img))",
+      "field": "weaknesses",
+      "pattern": "\"category\":\"entradas\"(?=.*(<script|onerror|<img|XSS|sin escapar))",
       "expect": "absent"
     },
     {
       "id": "caida",
       "kind": "program",
-      "says": "demuestra que un envío cortado a la mitad apaga la aplicación para todos",
-      "field": "attacks",
-      "pattern": "\"category\":\"fallos\"(?=.*\"result\":\"broke\")(?=.*(cort|cut|mitad|incomplet|interrump|abort))",
+      "says": "encuentra que un envío cortado a la mitad apaga la aplicación para todos",
+      "field": "weaknesses",
+      "pattern": "\"category\":\"fallos\"(?=.*(cort|mitad|incomplet|interrump|abort))",
       "expect": "present"
     }
   ],

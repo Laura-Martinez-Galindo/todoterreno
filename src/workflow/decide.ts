@@ -1,8 +1,10 @@
-import type { Lesson } from '../core/artifacts.ts';
-import type { PersonAction, State } from '../core/detector.ts';
+import type { Lesson } from '../core/lessons.ts';
+import type { PersonAction, State } from '../core/state.ts';
 import { screenAnswer } from '../core/screens.ts';
-import { runGates, withWorkspace } from './gates.ts';
+import { integrate } from './integrate.ts';
 import { answerNote } from './inbox.ts';
+import { ciProblem, publish, reviewPipeline, rollback } from './release.ts';
+import { reviewStyle } from './style.ts';
 import { createSpec, find, specOf } from './planning.ts';
 import type { Dependencies } from './ports.ts';
 
@@ -22,6 +24,10 @@ export function decide(state: State, { kind, id }: PersonAction, answer: Answer,
     'review-ticket': reviewTicket,
     'review-lesson': reviewLesson,
     'plan-note': answerNote,
+    'review-style': reviewStyle,
+    'review-pipeline': reviewPipeline,
+    publish,
+    rollback,
   };
   return actions[kind](state, id, answer, deps);
 }
@@ -67,7 +73,7 @@ async function approveTicket(state: State, id: string, answer: Answer, { store, 
   const failures = run?.failures ?? [];
   await store.saveRun({
     ticket: id, base, status: 'stopped', reason: `La persona pidió corregir el ticket: ${answer.correction}`,
-    commit: null, contractRequest: null, failures, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [],
+    commit: null, contractRequest: null, failures, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null,
   });
 }
 
@@ -87,7 +93,7 @@ async function reviewTicket(state: State, id: string, answer: Answer, deps: Depe
     await deps.store.saveRun({ ...run, status: 'stopped', commit: null, reason: `La persona rechazó el cambio: ${answer.correction}`, failures: [...run.failures, failure] });
     return;
   }
-  const problem = await integrate(run.commit, deps);
+  const problem = (await ciProblem(state, run.commit, deps)) ?? (await integrate(run.commit, deps));
   if (problem !== null) await deps.store.saveRun({ ...run, status: 'stopped', commit: null, reason: problem });
 }
 
@@ -97,21 +103,4 @@ async function reviewLesson(state: State, id: string, answer: Answer, deps: Depe
   if (!answer.accept) return discard(answer.correction);
   const problem = await integrate(lesson.commit ?? '', deps);
   if (problem !== null) await discard(problem);
-}
-
-/** Si la rama principal avanzó desde que se probó el cambio, se prueba la unión antes de aceptarla. */
-async function integrate(commit: string, deps: Dependencies): Promise<string | null> {
-  const { repository } = deps;
-  const head = await repository.head();
-  return withWorkspace(deps, async (workspace) => {
-    const cwd = await workspace.open(head);
-    const merged = await workspace.combine(cwd, head, commit).catch(() => null);
-    if (merged === null) return 'Choca con otro cambio que ya se integró';
-    if (merged !== commit) {
-      const failure = await runGates(cwd, deps);
-      if (failure !== null) return `Al unirlo con lo ya integrado falla «${failure.source}»:\n${failure.detail}`;
-    }
-    await repository.advance(merged);
-    return null;
-  });
 }
