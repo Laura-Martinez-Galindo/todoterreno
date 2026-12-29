@@ -78,7 +78,7 @@ Escribe la prueba de cada criterio antes de que exista el código, y la regla qu
 **Nunca puede:** ver la implementación.
 
 ### tests: pruebas de aceptación
-- **Recibe:** `ticket`, `decisions`, `folders`, `e2e`
+- **Recibe:** `ticket`, `decisions`, `folders`, `e2e`, `command`
 - **Lo usa:** el programa, QA
 - **Puede:** leer el código y escribir en las carpetas de su paso
 - **Skills:** `diseno-de-pruebas`, `pruebas-de-pantalla` si hay pantalla y `casos-de-abuso` si aplica un mal uso

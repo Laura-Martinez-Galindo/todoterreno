@@ -87,3 +87,11 @@ test('preparar deja una configuración que la fábrica entiende y nunca pisa la 
   assert.match(await readFile(join(repo, 'ficha.md'), 'utf8'), /Colombia/);
   await assert.rejects(inspectProject(repo), /ya tiene factory\.config\.json/);
 });
+
+test('con Playwright, preparar separa las pruebas de la aplicación completa', () => {
+  const manifest = { scripts: { dev: 'vite', test: 'vitest run' }, dependencies: { vite: '8' }, devDependencies: { vitest: '4', '@playwright/test': '1' } };
+  const { config: raw } = prepareConfig({ manifest, files: ['package-lock.json'], githubBranch: null }, told);
+  const { acceptance } = configSchema.parse(raw);
+  assert.deepEqual(acceptance.e2e, ['tests/acceptance/e2e/**']);
+  assert.match(acceptance.run, /--exclude "tests\/acceptance\/e2e\/\*\*".*&& npx playwright test tests\/acceptance\/e2e/);
+});

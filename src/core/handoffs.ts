@@ -81,7 +81,9 @@ export const STEPS = {
   },
   tests: {
     role: 'testAuthor', tools: 'edit', artifact: 'pruebas de aceptación', usedBy: ['programa', 'qa'],
-    receives: z.strictObject({ ticket: ticketSchema, decisions, folders, e2e: z.array(z.string()) }),
+    receives: z.strictObject({ ticket: ticketSchema, decisions, folders, e2e: z.array(z.string()),
+      /** Con esto las corre el programa. */
+      command: z.string() }),
     delivers: testsSchema,
   },
   style: {

@@ -29,7 +29,7 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
     choose: () => optionsText(decisionOf(state, id)),
     'review-contracts': () => contractsText(decisionOf(state, id), changed),
     'approve-spec': () => specText(state.specs.find(({ spec }) => spec.id === id)?.spec, config),
-    'approve-ticket': () => ticketText(ticketOf(state, id).ticket, config),
+    'approve-ticket': () => `${ticketText(ticketOf(state, id).ticket, config)}${stoppedText(ticketOf(state, id).run)}`,
     'choose-screen': () => screensText(required(state.screens.find((entry) => entry.id === id)), previewPage(id)),
     'review-ticket': () => changeText(ticketOf(state, id), changed, config),
     'review-lesson': () => lessonText(state.lessons.find(({ lesson }) => lesson.id === id)?.lesson, changed),
@@ -113,6 +113,10 @@ function specText(item: Spec | undefined, config: Config): string {
     `Queda fuera:\n${list(spec.outOfScope)}`,
   ].join('\n\n');
 }
+
+/** Un ticket que vuelve una y otra vez gasta sin avanzar: la persona debe saberlo antes de aprobarlo de nuevo. */
+const stoppedText = (run: Run | null): string =>
+  run === null ? '' : `\n\nYa se detuvo ${run.round === 1 ? 'una vez' : `${run.round} veces`}. La última: ${run.reason}${run.round > 1 ? '\n\nSi el motivo se repite, no lo apruebes igual: explica qué cambiar o parte el pedido en algo más pequeño.' : ''}`;
 
 function ticketText(ticket: Ticket, config: Config): string {
   return [

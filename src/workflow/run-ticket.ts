@@ -41,7 +41,7 @@ export async function runTicket(ticket: Ticket, decisions: readonly Decision[], 
   const risk = realRisk(ticket, deps.config.risk);
   const record: Record = { failures: [...(previous?.failures ?? [])], deliveries: [], reports: [], unnoticed: [], sensitive: [], notices: [], attacks: [], breaches: [] };
   const finish = (status: Run['status'], reason: string, commit: string | null): Run => ({
-    ticket: ticket.id, base, status, reason, commit, contractRequest: null, pull: null, ...record,
+    ticket: ticket.id, base, round: (previous?.round ?? 0) + 1, status, reason, commit, contractRequest: null, pull: null, ...record,
   });
   return withWorkspace(deps, async (workspace) => {
     const job = { ticket, decisions, base, risk, workspace, screen: await deps.store.chosenScreen(ticket.id) };

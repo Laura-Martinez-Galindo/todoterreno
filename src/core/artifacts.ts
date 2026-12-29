@@ -186,6 +186,8 @@ export type Failure = z.infer<typeof failureSchema>;
 export const runSchema = z.strictObject({
   ticket: z.string(),
   base: z.string(),
+  /** Cuántas veces se ha intentado este ticket, contando esta. */
+  round: z.int().min(1).default(1),
   status: z.enum(['ready', 'stopped', 'superseded']),
   reason: z.string(),
   commit: z.string().nullable(),

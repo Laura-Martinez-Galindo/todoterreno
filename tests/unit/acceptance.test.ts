@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import test from 'node:test';
 import { shellCommands } from '../../src/adapters/commands.ts';
 import { mutants, mutantText } from '../../src/core/mutants.ts';
 import { skillsOf } from '../../src/core/skills.ts';
-import { redProblem } from '../../src/workflow/acceptance.ts';
+import { missingTool } from '../../src/core/tooling.ts';
+import { redProblem, writeTests } from '../../src/workflow/acceptance.ts';
 import { cleanEnv } from '../../src/adapters/process.ts';
 import { gitWorkspace } from '../../src/adapters/git.ts';
 import { outsideProblem } from '../../src/workflow/gates.ts';
@@ -26,7 +29,7 @@ test('cada criterio debe fallar por su cuenta, y lo que ya funciona se declara',
   assert.equal(await check(['C2']), null);
   assert.match((await check([])) ?? '', /T001-C2 ya pasa sin haber construido/);
   assert.match((await check(['C1', 'C2'])) ?? '', /ninguna prueba demuestra/);
-  assert.match((await check(['C1'])) ?? '', /C1 ya se cumple hoy, pero su prueba falla/);
+  assert.match((await check(['C1'])) ?? '', /T001-C1 ya se cumple hoy, pero su prueba falla/);
 });
 
 test('un cambio de riesgo bajo también lleva pruebas y QA', async () => {
@@ -100,4 +103,38 @@ test('los cambios a propósito caen en líneas nuevas de código y se reparten',
 test('la skill de pantallas solo se carga si el ticket tiene pantalla', () => {
   assert.deepEqual(skillsOf('tests', { ticket: ticketDraft }), ['diseno-de-pruebas']);
   assert.deepEqual(skillsOf('tests', { ticket: { ...ticketDraft, profiles: ['frontend'] } }), ['diseno-de-pruebas', 'pruebas-de-pantalla']);
+});
+
+test('unas pruebas que el proyecto no corre se devuelven con el comando, no como si ya pasaran', async () => {
+  const reasons: string[] = [];
+  const factory = await newFactory({
+    tests: async (_, cwd, call) => {
+      if (call > 0) await rm(join(cwd, 'tests/acceptance/T001.e2e.js'), { force: true });
+      await write(cwd, { [call === 0 ? 'tests/acceptance/T001.e2e.js' : 'tests/acceptance/T001.test.js']: testFile('T001-C1: suma', 'assert.equal(sum(2, 3), 5)') });
+      return { summary: 'Listas', already: [], offScreen: [], later: [] };
+    },
+  });
+  const { agents } = factory.deps;
+  const ask: typeof agents.ask = (step, input, cwd, reject, browser) => agents.ask(step, input, cwd, async (output) => {
+    const reason = (await reject?.(output)) ?? null;
+    if (reason !== null) reasons.push(reason);
+    return reason;
+  }, browser);
+  const deps = { ...factory.deps, agents: { ...agents, ask } };
+  const ticket = { ...ticketDraft, id: 'T001', spec: 'S001', after: [] };
+  const workspace = await deps.workspace();
+  const base = await deps.repository.head();
+  await assert.rejects(writeTests(ticket, [], base, workspace, deps), /no corre tests\/acceptance\/T001\.e2e\.js/);
+  assert.match(reasons[0] ?? '', /node --test/);
+  await writeTests(ticket, [], base, workspace, deps);
+  assert.equal(reasons.length, 1);
+  await workspace.close();
+});
+
+test('que falte una herramienta no demuestra que falte el cambio', () => {
+  assert.match(missingTool("Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'playwright' imported from /x/a.js") ?? '', /«playwright»/);
+  assert.match(missingTool("Cannot find module '@playwright/test' from 'a.test.ts'") ?? '', /«@playwright\/test»/);
+  assert.equal(missingTool("Cannot find module '/tmp/x/src/sum.js' imported from /tmp/x/tests/a.test.js"), null);
+  assert.equal(missingTool("Cannot find module '../src/sum' from 'a.test.ts'"), null);
+  assert.match(missingTool("sh: 1: vitest: not found") ?? '', /«vitest»/);
 });

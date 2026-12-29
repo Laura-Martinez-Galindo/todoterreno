@@ -2,6 +2,7 @@ import type { Decision, Failure, Ticket } from '../core/artifacts.ts';
 import { matches } from '../core/policy.ts';
 import { InvalidDelivery, type Output } from '../core/handoffs.ts';
 import { secretsIn, weakTests } from '../core/inspect.ts';
+import { missingTool } from '../core/tooling.ts';
 import { type Mutant, mutants, mutantText } from '../core/mutants.ts';
 import { trimOutput } from '../core/prompt.ts';
 import { outsideProblem, setup, Stop } from './gates.ts';
@@ -15,8 +16,15 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
   const cwd = await workspace.open(base);
   const { paths: folders, e2e } = deps.config.acceptance;
   const files = new Set<string>();
-  let commit = base;
+  /** Copia limpia donde se corren: solo cuenta lo que quedó guardado. */
   let checkDir: string | null = null;
+  const openCheck = async (): Promise<string> => {
+    const opened = await workspace.open(base);
+    await setup(opened, deps);
+    return opened;
+  };
+  let commit = base;
+  const seen = new Set<string>();
   deps.log('Autor de pruebas: escribe las pruebas sin ver la implementación');
   const reject = async (output: Output<'tests'>): Promise<string | null> => {
     const outside = await outsideProblem(workspace, cwd, folders);
@@ -24,24 +32,44 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
     const changed = await workspace.changed(cwd);
     for (const file of changed) files.add(file);
     if (changed.length > 0) commit = await workspace.commit(cwd, `test(${ticket.id}): criterios de aceptación`);
-    const unfit = (await missingTest(ticket, [...files], cwd, workspace)) ?? qualityProblem(await workspace.diff(base, commit)) ?? (await screenProblem(ticket, output.offScreen, [...files], cwd, workspace, deps));
+    const unfit = await unfitProblem(ticket, output, [...files], await workspace.diff(base, commit), cwd, workspace, deps);
     if (unfit !== null) return unfit;
-    // Se corren en una copia limpia: solo cuenta lo que quedó guardado.
-    if (checkDir === null) {
-      checkDir = await workspace.open(commit);
-      await setup(checkDir, deps);
-    } else await workspace.combine(checkDir, commit);
+    checkDir ??= await openCheck();
+    const idle = await idleProblem([...files].filter((file) => !seen.has(file)), checkDir, { ticket, base }, workspace, deps);
+    if (idle !== null) return idle;
+    for (const file of files) seen.add(file);
+    await workspace.combine(checkDir, commit);
     deps.log('Control: cada prueba nueva debe fallar antes de construir');
     return redProblem(ticket, output.already, checkDir, deps);
   };
   try {
-    await deps.agents.ask('tests', { ticket, decisions: [...decisions], folders, e2e: ticket.profiles.includes('frontend') ? (e2e ?? []) : [] }, cwd, reject);
+    await deps.agents.ask('tests', { ticket, decisions: [...decisions], folders, e2e: ticket.profiles.includes('frontend') ? (e2e ?? []) : [], command: deps.config.acceptance.run }, cwd, reject);
   } catch (error) {
     // Unas pruebas que no sirven son un problema del ticket: lo recibe el planificador.
     if (error instanceof InvalidDelivery) throw new Stop(error.message);
     throw error;
   }
   return commit;
+}
+
+/** Lo que está mal sin necesidad de correr nada. */
+const unfitProblem = async (ticket: Ticket, { offScreen }: Output<'tests'>, files: readonly string[], diff: string, cwd: string, workspace: Workspace, deps: Dependencies): Promise<string | null> =>
+  (await missingTest(ticket, files, cwd, workspace)) ?? qualityProblem(diff) ?? (await screenProblem(ticket, offScreen, files, cwd, workspace, deps));
+
+/**
+ * Un archivo que el comando no corre parece una prueba que siempre pasa. Para saberlo con cualquier herramienta,
+ * se deja solo y con un error a propósito: si el comando termina bien, no lo leyó.
+ */
+async function idleProblem(files: readonly string[], cwd: string, { ticket, base }: { readonly ticket: Pick<Ticket, 'id'>; readonly base: string }, workspace: Workspace, { commands, config, log }: Dependencies): Promise<string | null> {
+  if (files.length > 0) log('Control: el proyecto debe correr cada archivo de pruebas nuevo');
+  for (const file of files) {
+    await workspace.combine(cwd, base);
+    await workspace.place(cwd, file, `${ticket.id}-C0 roto a propósito (((\n`);
+    const { ok } = await commands.run(config.acceptance.run, cwd);
+    await workspace.discard(cwd, await workspace.changed(cwd));
+    if (ok) return `El comando de pruebas del proyecto no corre ${file}, así que esas pruebas no comprueban nada. Corre esto: ${config.acceptance.run}. Pásalas a un archivo con el nombre, la carpeta y la herramienta que ese comando sí lee`;
+  }
+  return null;
 }
 
 async function missingTest({ id: ticket, criteria }: Ticket, files: readonly string[], cwd: string, workspace: Workspace): Promise<string | null> {
@@ -79,6 +107,13 @@ export async function repeat(cwd: string, { commands, config, log }: Dependencie
   return { failure: null, ms: (Date.now() - start) / REPEATS };
 }
 
+function resultProblem(name: string, expected: boolean, { ok, output }: { readonly ok: boolean; readonly output: string }): string | null {
+  if (ok) return expected ? null : `La prueba de ${name} ya pasa sin haber construido nada, así que no demuestra el cambio. Si solo protege algo que ya funciona, ponlo en \`already\``;
+  const missing = missingTool(output);
+  if (missing !== null) return `La prueba de ${name} no falla porque falte el cambio, sino porque ${missing}. Usa las herramientas que el proyecto ya tiene`;
+  return expected ? `Dijiste que ${name} ya se cumple hoy, pero su prueba falla:\n${trimOutput(output)}` : null;
+}
+
 /** Una prueba que ya pasa no demuestra el cambio, salvo que su autor diga que solo protege algo que ya funciona. */
 export async function redProblem({ id: ticket, criteria }: Pick<Ticket, 'id' | 'criteria'>, already: readonly string[], cwd: string, { commands, config }: Pick<Dependencies, 'commands' | 'config'>): Promise<string | null> {
   const { run, one } = config.acceptance;
@@ -86,10 +121,8 @@ export async function redProblem({ id: ticket, criteria }: Pick<Ticket, 'id' | '
   if (one === null) return (await commands.run(run, cwd)).ok ? 'Las pruebas nuevas pasan sin haber construido nada, así que no demuestran el cambio' : null;
   for (const { id } of criteria) {
     const result = await commands.run(one.replaceAll('{name}', `${ticket}-${id}`), cwd);
-    if (result.ok === already.includes(id)) continue;
-    return result.ok
-      ? `La prueba de ${ticket}-${id} ya pasa sin haber construido nada, así que no demuestra el cambio. Si solo protege algo que ya funciona, ponlo en \`already\``
-      : `Dijiste que ${id} ya se cumple hoy, pero su prueba falla:\n${trimOutput(result.output)}`;
+    const problem = resultProblem(`${ticket}-${id}`, already.includes(id), result);
+    if (problem !== null) return problem;
   }
   return null;
 }
