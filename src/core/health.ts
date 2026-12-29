@@ -59,7 +59,7 @@ interface Flow {
 }
 
 function flowOf({ tickets }: Pick<State, 'tickets'>): Flow {
-  const runs = tickets.flatMap(({ run }) => (run === null ? [] : [run]));
+  const runs = tickets.flatMap(({ run }) => (run === null || run.status === 'cut' ? [] : [run]));
   const sources = new Map<string, number>();
   for (const { failures } of runs) for (const source of new Set(failures.map((failure) => failure.source))) sources.set(source, (sources.get(source) ?? 0) + 1);
   return { built: runs.length, firstTry: runs.filter(({ failures, status }) => failures.length === 0 && status === 'ready').length, sources: [...sources].sort((a, b) => b[1] - a[1]) };

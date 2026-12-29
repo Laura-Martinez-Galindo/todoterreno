@@ -31,7 +31,7 @@ export function unpublished({ tickets, releases }: Pick<State, 'tickets' | 'rele
 /** Lo que la persona dejó sin publicar o devolvió no se vuelve a ofrecer solo: espera a que haya algo nuevo. */
 export function missingRelease(state: State): Pending[] {
   if (state.config.release?.production == null) return [];
-  const last = state.releases.at(-1);
+  const last = state.releases.findLast(({ status }) => status !== 'skipped');
   if (last?.status === 'failed') return [forPerson(`La publicación ${last.id} no quedó bien`, 'rollback', last.id)];
   const waiting = unpublished(state);
   const seen = new Set(state.releases.flatMap(({ tickets }) => tickets));

@@ -148,9 +148,11 @@ function publishText(state: State): string {
   const waiting = unpublished(state);
   const items = state.tickets.filter(({ ticket }) => waiting.includes(ticket.id));
   const delicate = items.flatMap(({ run }) => run?.notices ?? []);
+  const returned = state.releases.filter(({ status, tickets }) => status === 'reverted' && tickets.some((id) => waiting.includes(id)));
   const { url, version, rollback } = required(state.config.release?.production ?? undefined);
   return [
     `Llega a ${url}:\n${list(items.map(({ ticket }) => `${ticket.id}: ${ticket.title}`))}`,
+    ...returned.map(({ id, tickets, detail }) => `⚠️ Esto vuelve a publicar ${tickets.join(', ')}, que ya se devolvió en ${id}: ${detail}\nSi todavía no se corrigió, no lo publiques. Pide la corrección con: factory pedir "..."`),
     ...(delicate.length > 0 ? [`Ojo con esto:\n${list(delicate)}`] : []),
     version === null ? 'El programa verá si abre, pero no puede saber qué versión quedó: falta `version` en la configuración.' : 'El programa esperará a que la aplicación muestre esta misma versión.',
     rollback === null || lastLive(state.releases) === undefined ? 'Si sale mal, la fábrica no puede volver atrás sola.' : 'Si sale mal, podrás volver a la versión anterior. Los datos que cambien no se recuperan.',

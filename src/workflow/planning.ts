@@ -134,7 +134,7 @@ function ticketProblem(ticket: Pick<Ticket, 'files' | 'profiles' | 'requirements
   if (new Set(ticket.profiles).size !== ticket.profiles.length) return 'repite un perfil';
   const invented = ticket.requirements.filter((id) => !spec.requirements.some((requirement) => requirement.id === id));
   if (invented.length > 0) return `no existe el requisito ${invented.join(', ')}`;
-  const outside = ticket.files.filter((path) => ticket.profiles.every((profile) => filesOutside([path], builderPaths(config, profile)).length > 0));
+  const outside = ticket.files.filter((path) => ticket.profiles.every((profile) => filesOutside([path], builderPaths(config, profile, ticket.files)).length > 0));
   return allProblems([outside.length === 0 ? null : `sus constructores no pueden editar ${outside.join(', ')}`, criteriaProblem(ticket)]);
 }
 

@@ -55,7 +55,7 @@ export function attackProblem(attacks: readonly Attack[], taken: readonly string
 async function judge(request: Request, cwd: string, app: OpenApp | null, deps: Tools): Promise<Result> {
   deps.log(`QA comprueba cada criterio${app === null ? '' : ' usando la aplicación'}`);
   const notes = await measured(app);
-  const results = [...request.results, ...notes.map((note) => `${note}. Es un fallo si lo causa este cambio; si ya pasaba, no lo reportes: el programa ya le avisa a la persona`)];
+  const results = [...request.results, ...notes.map((note) => `${note}. Míralo tú. Es un fallo si lo causa este cambio; si ya pasaba, no lo reportes: el programa ya le avisa a la persona`)];
   const input = { ...request, results, app: app?.url ?? null };
   const reject = async (report: Report): Promise<string | null> => reportProblem(report, request, app === null ? null : await app.screenshots());
   const report = await deps.agents.ask('verify', input, cwd, reject, app?.browser);

@@ -32,6 +32,7 @@ import { jot } from './workflow/inbox.ts';
 import { improve, settle } from './workflow/improve.ts';
 import { createSpec } from './workflow/planning.ts';
 import type { Dependencies } from './workflow/ports.ts';
+import { reject } from './workflow/release.ts';
 import { reproduce } from './workflow/signals.ts';
 
 const HELP = `Uso: factory <comando>
@@ -42,6 +43,7 @@ const HELP = `Uso: factory <comando>
   pedir "<idea>"     Empieza una función nueva. También: pedir --archivo <ruta>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
+  volver "<motivo>"  Lo último publicado está mal: te ofrece volver a la versión anterior
   anotar "<idea>"    Deja algo en la bandeja para planearlo después. No gasta
   estado             Todo lo que falta, y quién debe hacerlo
   mejorar <agente>   Mide a un agente (planificador, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
@@ -174,6 +176,10 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
   seguir: proceed,
   decidir: decidePending,
   anotar: (deps, title) => jotDown(title, deps),
+  volver: async (deps, reason) => {
+    if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué está mal en lo publicado.');
+    await reject(reason, deps);
+  },
   salud: health,
   mejorar: (deps, agent) => improveAgent(agent, deps),
   mejoras: decideImprovements,

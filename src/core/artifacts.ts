@@ -190,7 +190,10 @@ export const runSchema = z.strictObject({
   round: z.int().min(1).default(1),
   /** Se detuvo por lo mismo que la vez anterior: insistir solo gasta. Lo destraba una persona. */
   stuck: z.boolean().default(false),
-  status: z.enum(['ready', 'stopped', 'superseded']),
+  /** `cut`: la sesión se cortó por algo ajeno al ticket, como el límite del plan. Sigue donde iba. */
+  status: z.enum(['ready', 'stopped', 'superseded', 'cut']),
+  /** Lo que ya estaba hecho al cortarse. `checked` dice si a `built` ya se le encontró el fallo que está en `failures`. */
+  progress: z.strictObject({ tests: z.string(), built: z.string().nullable(), checked: z.boolean() }).nullable().default(null),
   reason: z.string(),
   commit: z.string().nullable(),
   /** Un cambio de contrato va directo al arquitecto, sin que nadie lo reinterprete. */

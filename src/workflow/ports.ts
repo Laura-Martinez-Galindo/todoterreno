@@ -64,6 +64,8 @@ export interface Workspace {
   contains(cwd: string, files: readonly string[], text: string): Promise<boolean>;
   exists(cwd: string, file: string): Promise<boolean>;
   read(cwd: string, file: string): Promise<string>;
+  /** Cómo estaba en el último commit. Vacío si no existía. */
+  before(cwd: string, file: string): Promise<string>;
   close(): Promise<void>;
 }
 

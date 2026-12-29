@@ -103,6 +103,8 @@ function missingScreen({ id, title, newScreen }: Ticket, { screens }: State): Pe
 const missingInRun = ({ id, title }: Ticket, run: Run): Pending =>
   run.status === 'ready'
     ? forPerson(`Revisar el cambio: ${title}`, 'review-ticket', id)
+    : run.status === 'cut'
+      ? forAgent(`Continuar ${id}, que se cortó: ${firstLine(run.reason)}`, { kind: 'run', ticket: id })
     : run.stuck
       ? forPerson(`${id} se detuvo ${run.round} veces: ${firstLine(run.reason)}`, 'unstick', id)
       : forAgent(`${id} se detuvo: ${firstLine(run.reason)}`, { kind: 'replan', ticket: id });

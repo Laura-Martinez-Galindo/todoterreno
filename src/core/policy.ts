@@ -1,5 +1,6 @@
 import type { Risk, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
+import { CONTROL_FILES } from './controls.ts';
 import { KNOWLEDGE } from './equip.ts';
 import { PIPELINE_PATHS } from './release.ts';
 
@@ -8,8 +9,13 @@ const ORDER: readonly Risk[] = ['low', 'medium', 'high'];
 const PROTECTED = ['factory/**', '.factory/**', 'factory.config.json', '.github/**', '.git/**', '.claude/**', `${KNOWLEDGE}/**`];
 
 /** `.github` solo se abre para el paso que prepara la publicación, que recibe exactamente esas carpetas. */
-const protectedFrom = (allowed: readonly string[]): string[] =>
-  allowed.length === PIPELINE_PATHS.length && PIPELINE_PATHS.every((pattern) => allowed.includes(pattern)) ? PROTECTED.filter((pattern) => pattern !== '.github/**') : PROTECTED;
+const protectedFrom = (allowed: readonly string[]): string[] => [
+  ...(allowed.length === PIPELINE_PATHS.length && PIPELINE_PATHS.every((pattern) => allowed.includes(pattern)) ? PROTECTED.filter((pattern) => pattern !== '.github/**') : PROTECTED),
+  // Un archivo de control solo se abre si alguien lo nombró: el ticket que aprobó la persona o los contratos del arquitecto.
+  ...CONTROL_FILES.filter((control) => !allowed.some((entry) => entry === control || (!entry.startsWith('!') && !entry.includes('**') && glob(control).test(entry)))),
+];
+
+export const controlFiles = (files: readonly string[]): string[] => files.filter((file) => matches(file, CONTROL_FILES));
 
 const escape = (text: string) => text.replace(/[.+^${}()|[\]\\?]/g, '\\$&');
 
@@ -47,9 +53,11 @@ export function editRules(folders: readonly string[]): { readonly allow: string[
   return { allow: allowed.map(rule), deny: [...excluded.map((pattern) => pattern.slice(1)), ...protectedFrom(allowed)].map(rule) };
 }
 
-/** El constructor nunca edita contratos, pruebas de aceptación ni reglas aprendidas. */
-export const builderPaths = (config: Config, profile: string): string[] => [
+/** El constructor nunca edita contratos, pruebas de aceptación ni reglas aprendidas. `named` son los archivos que nombra su ticket. */
+export const builderPaths = (config: Config, profile: string, named: readonly string[] = []): string[] => [
   ...(config.profiles[profile]?.paths ?? []),
+  ...controlFiles(named).filter((file) => matches(file, config.profiles[profile]?.paths ?? [])),
+  ...[config.charter, config.style].flatMap((file) => (file === null ? [] : [`!${file}`])),
   ...[...config.contracts, ...config.acceptance.paths, ...config.lessons.paths]
     .filter((pattern) => !pattern.startsWith('!'))
     .map((pattern) => `!${pattern}`),

@@ -67,7 +67,9 @@ test('el programa mide si la primera pantalla cabe en un celular', async (t) => 
     return opened.tooWide();
   };
   assert.equal(await measure('margin:0'), null);
-  assert.match(await measure('width:600px') ?? '', /no cabe: «Pedido de Iván, abonó cero»/);
+  assert.match(await measure('width:600px') ?? '', /mide 6\d\d de ancho/);
+  assert.match(await measure('width:120px;overflow:hidden;white-space:nowrap') ?? '', /Pedido de Iván/);
+  for (const fine of ['width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis', 'width:120px;overflow-x:auto;white-space:nowrap', 'position:absolute;width:1px;height:1px;overflow:hidden']) assert.equal(await measure(fine), null, fine);
 });
 
 test('la aplicación se abre, guarda solo las capturas citadas y se cierra por completo', async () => {

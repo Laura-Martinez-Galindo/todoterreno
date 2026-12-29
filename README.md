@@ -100,6 +100,7 @@ Salvo `ficha.md` y `DESIGN.md`, todo va en `factory.config.json`. Cada campo est
 | Comando | Para qué |
 | --- | --- |
 | `factory anotar "..."` | Dejar algo para planearlo después. No gasta |
+| `factory volver "..."` | Decir qué está mal en lo publicado y volver a la versión anterior |
 | `factory salud` | Ver dónde se traba, cuánto cuesta y cuánto contexto no es código |
 | `factory mejorar qa` | Medir a un agente y proponer cambios a sus instrucciones |
 | `factory mejoras` | Ver esas propuestas con sus resultados y decidir |

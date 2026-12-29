@@ -120,6 +120,15 @@ async function requireReady(state: State, commit: string, deps: Dependencies): P
   if (failed !== null) throw new Error(failed);
 }
 
+/** La persona ve después que lo publicado está mal, aunque el programa lo dio por bueno. */
+export async function reject(reason: string, { store, config, log }: Dependencies): Promise<void> {
+  const { releases } = await store.state(config);
+  const live = lastLive(releases);
+  if (live === undefined) throw new Error('La fábrica no ha publicado ninguna versión que siga activa.');
+  await store.saveRelease({ ...live, status: 'failed', detail: `La persona la rechazó: ${reason}` });
+  log(`${live.id} quedó marcada. Para volver a la anterior: factory decidir`);
+}
+
 export async function rollback(state: State, id: string, answer: Answer, { publisher, store, log }: Dependencies): Promise<void> {
   const release = state.releases.find((item) => item.id === id);
   const previous = lastLive(state.releases);
@@ -128,6 +137,6 @@ export async function rollback(state: State, id: string, answer: Answer, { publi
   if (previous === undefined || publisher === null) throw new Error('No hay una versión anterior que la fábrica haya publicado.');
   const problem = await publisher.rollback(previous.commit);
   if (problem !== null) throw new Error(problem);
-  await store.saveRelease({ ...release, status: 'reverted', detail: `Se volvió a ${previous.id}. Los datos que cambió esta versión siguen como quedaron` });
+  await store.saveRelease({ ...release, status: 'reverted', detail: `${release.detail}. Se volvió a ${previous.id}. Los datos que cambió esta versión siguen como quedaron` });
   log(`Quedó otra vez ${previous.id}`);
 }

@@ -14,9 +14,10 @@ export async function integrate(commit: string, deps: Dependencies): Promise<str
       const failure = await runGates(cwd, deps);
       if (failure !== null) return `Al unirlo con lo ya integrado falla «${failure.source}»:\n${failure.detail}`;
     }
-    await repository.advance(merged);
+    // Primero GitHub: si rechaza la subida, aquí no puede quedar como unido.
     // GitHub da por unido el pull request cuando su rama principal contiene ese commit: queda justo lo que se probó.
     await remote?.push(merged);
+    await repository.advance(merged);
     return null;
   });
 }

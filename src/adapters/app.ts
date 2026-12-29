@@ -93,8 +93,8 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string, env
     url: app.url,
     browser: session.browser,
     attacker: session.attacker,
-    // Es una ayuda para QA: si la medición falla, la revisión sigue.
-    tooWide: () => tooWide(app.url, app.browser, hosts).catch(() => null),
+    // Es una ayuda para QA: si la medición falla, la revisión sigue y se dice.
+    tooWide: () => tooWide(app.url, app.browser, hosts).catch(() => 'No se pudo medir si la primera pantalla cabe en un celular'),
     screenshots: async () => (await readdir(session.output)).filter((name) => /\.(png|jpe?g|txt)$/i.test(name)),
     async keep(name, files) {
       const target = join(evidence, name);

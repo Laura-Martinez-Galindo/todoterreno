@@ -74,7 +74,7 @@ async function approveTicket(state: State, id: string, answer: Answer, { store, 
   const failures = run?.failures ?? [];
   await store.saveRun({
     ticket: id, base, round: 1, stuck: false, status: 'stopped', reason: `La persona pidió corregir el ticket: ${answer.correction}`,
-    commit: null, contractRequest: null, failures, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null,
+    commit: null, contractRequest: null, progress: null, failures, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null,
   });
 }
 

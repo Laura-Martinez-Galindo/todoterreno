@@ -31,7 +31,8 @@ export const gitRepository = (repo: string): Repository => ({
   },
 });
 
-const files: Pick<Workspace, 'place' | 'read'> = {
+const files: Pick<Workspace, 'place' | 'read' | 'before'> = {
+  before: async (cwd, file) => (await execute('git', ['show', `HEAD:${file}`], { cwd })).stdout,
   read: (cwd, file) => readFile(join(cwd, file), 'utf8'),
   async place(cwd, file, text) {
     await mkdir(dirname(join(cwd, file)), { recursive: true });

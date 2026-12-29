@@ -38,6 +38,10 @@ Los controles y la aplicación no reciben las variables de este computador, salv
 
 Cuando QA o una persona encuentra algo que los controles no vieron, el autor de pruebas propone una regla. El programa exige que detecte el fallo original, acepte su corrección y no moleste en otros trabajos. Tú decides si queda.
 
+Si la sesión se corta por el límite del plan, el gasto o el tiempo, `seguir` continúa ese ticket donde iba: no repite las pruebas ni lo ya construido, y recuerda el último fallo.
+
+El constructor no puede tocar los archivos que deciden los controles, como `tsconfig.json` o la configuración de las pruebas, salvo que tú apruebes un ticket que los nombre. En `package.json` puede agregar comandos, no cambiar los que ya existen.
+
 Si un ticket se detiene dos veces por lo mismo, o cuatro veces en total, la fábrica deja de gastar y te pregunta en `decidir`. Lo que respondas le llega al planificador.
 
 ## Cómo mejoran los agentes
@@ -119,7 +123,7 @@ Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de de
 2. QA usa la aplicación criterio por criterio. Solo puede hacer lo que haría una persona: no ejecuta código en la página ni sube archivos.
 3. El navegador solo llega a la aplicación y a los sitios de `allowedHosts`. Lo demás lo bloquea `src/adapters/proxy.ts`.
 4. `src/workflow/review.ts` devuelve el informe si falta un criterio, si no usó la aplicación o si cita una captura que no existe.
-5. Las capturas citadas quedan en `.factory/evidence/<ticket>`. En riesgo alto, otra sesión sin memoria de la primera intenta romper el cambio.
+5. Las capturas citadas quedan en `.factory/evidence/<ticket>`.
 
 ## Carpetas
 
