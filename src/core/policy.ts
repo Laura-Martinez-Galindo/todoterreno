@@ -21,11 +21,12 @@ export function matches(path: string, patterns: readonly string[]): boolean {
   return included.some((pattern) => glob(pattern).test(path)) && !excluded.some((pattern) => glob(pattern).test(path));
 }
 
+/** `**` + `/` también vale por ninguna carpeta: `**` + `/auth/**` incluye `auth/` en la raíz, como en Git. */
 function glob(pattern: string): RegExp {
   const body = pattern
-    .split('**')
-    .map((part) => part.split('*').map(escape).join('[^/]*'))
-    .join('.*');
+    .split(/(\*\*\/|\*\*|\*)/)
+    .map((part) => (part === '**/' ? '(?:.*/)?' : part === '**' ? '.*' : part === '*' ? '[^/]*' : escape(part)))
+    .join('');
   return new RegExp(`^${body}$`, 'i');
 }
 

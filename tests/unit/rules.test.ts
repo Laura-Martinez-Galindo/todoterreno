@@ -26,6 +26,8 @@ test('los patrones no dejan salir de la carpeta permitida', () => {
   assert.equal(matches('src/../package.json', ['src/**']), false);
   assert.equal(matches('src2/a.ts', ['src/**']), false);
   assert.equal(matches('a/b.ts', ['*.ts']), false);
+  for (const [path, pattern] of [['auth/a.ts', '**/auth/**'], ['src/auth/a.ts', '**/auth/**'], ['middleware.ts', '**/middleware.*'], ['tests/a.e2e.js', 'tests/**/*.e2e.js'], ['tests/x/y/a.e2e.js', 'tests/**/*.e2e.js']] as const) assert.equal(matches(path, [pattern]), true, pattern);
+  assert.equal(matches('oauth/a.ts', ['**/auth/**']), false);
   assert.equal(matches('lib/a.test.ts', ['lib/**', '!**/*.test.ts']), false);
 });
 
@@ -76,7 +78,7 @@ test('un artefacto de más o de menos detiene el paso', () => {
 });
 
 const run = (ticket: string, source: string): Run => ({
-  ticket, base: 'a', round: 1, status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null, failures: [{ source, detail: '', commit: 'b' }],
+  ticket, base: 'a', round: 1, stuck: false, status: 'superseded', reason: '', commit: null, contractRequest: null, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null, failures: [{ source, detail: '', commit: 'b' }],
 });
 const entry = (id: string, source: string): State['tickets'][number] => ({
   ticket: { ...ticketDraft, id, spec: 'S001', after: [] }, approved: true, merged: true, run: run(id, source),

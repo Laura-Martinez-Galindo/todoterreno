@@ -138,3 +138,21 @@ test('que falte una herramienta no demuestra que falte el cambio', () => {
   assert.equal(missingTool("Cannot find module '../src/sum' from 'a.test.ts'"), null);
   assert.match(missingTool("sh: 1: vitest: not found") ?? '', /«vitest»/);
 });
+
+test('si un ticket se detiene dos veces por lo mismo, deja de gastar y te pregunta', async () => {
+  const factory = await newFactory({
+    build: () => ({ summary: 'Nada', doubts: [], contractChange: null, blocked: null, later: [] }),
+    replan: ({ ticket: { criteria, misuse, title, problem, requirements, interfaces, outOfScope, files, profiles, risk } }) => ({ ticket: { criteria, misuse, title, problem, requirements, interfaces, outOfScope, files, profiles, risk }, question: null }),
+  }, { risk: { high: [], medium: [] } });
+  await factory.request();
+  await factory.advance();
+  await factory.answer('approve-ticket');
+  await factory.advance();
+  await factory.answer('approve-ticket');
+  const missing = await factory.advance();
+  assert.deepEqual(missing.person.map(({ action }) => action.kind), ['unstick']);
+  assert.equal(factory.calls.filter(({ step }) => step === 'replan').length, 1);
+  await factory.answer('unstick', { accept: false, correction: 'Usa src/sum.js' });
+  await factory.advance();
+  assert.match(factory.calls.findLast(({ step }) => step === 'replan')?.text ?? '', /La persona dice: Usa src\/sum\.js/);
+});

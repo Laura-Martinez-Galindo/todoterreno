@@ -188,6 +188,8 @@ export const runSchema = z.strictObject({
   base: z.string(),
   /** Cuántas veces se ha intentado este ticket, contando esta. */
   round: z.int().min(1).default(1),
+  /** Se detuvo por lo mismo que la vez anterior: insistir solo gasta. Lo destraba una persona. */
+  stuck: z.boolean().default(false),
   status: z.enum(['ready', 'stopped', 'superseded']),
   reason: z.string(),
   commit: z.string().nullable(),

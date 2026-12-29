@@ -37,6 +37,7 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
     'review-pipeline': () => pipelineText(required(state.pipeline.draft ?? undefined), changed),
     publish: () => publishText(state),
     rollback: () => rollbackText(state, id),
+    unstick: () => unstickText(ticketOf(state, id)),
     'plan-note': () => noteText(required(state.notes.find((note) => note.id === id))),
   };
   return show[kind]();
@@ -113,6 +114,9 @@ function specText(item: Spec | undefined, config: Config): string {
     `Queda fuera:\n${list(spec.outOfScope)}`,
   ].join('\n\n');
 }
+
+const unstickText = ({ ticket, run }: TicketState): string =>
+  `${ticket.id}: ${ticket.title}\n\n${stoppedText(run).trim()}\n\nNo sigo gastando hasta que decidas. Puedes explicar qué cambiar, o aceptar para intentarlo otra vez si ya arreglaste la causa, como una herramienta que faltaba o la configuración.`;
 
 /** Un ticket que vuelve una y otra vez gasta sin avanzar: la persona debe saberlo antes de aprobarlo de nuevo. */
 const stoppedText = (run: Run | null): string =>

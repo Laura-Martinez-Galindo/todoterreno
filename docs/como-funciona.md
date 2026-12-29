@@ -36,6 +36,8 @@ Los controles y la aplicación no reciben las variables de este computador, salv
 
 Cuando QA o una persona encuentra algo que los controles no vieron, el autor de pruebas propone una regla. El programa exige que detecte el fallo original, acepte su corrección y no moleste en otros trabajos. Tú decides si queda.
 
+Si un ticket se detiene dos veces por lo mismo, o cuatro veces en total, la fábrica deja de gastar y te pregunta en `decidir`. Lo que respondas le llega al planificador.
+
 ## Cómo mejoran los agentes
 
 `mejorar <agente>` hace esto con el planificador, el investigador, el arquitecto, QA, el autor de pruebas, el constructor y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:

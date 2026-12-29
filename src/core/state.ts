@@ -43,7 +43,7 @@ export type AgentAction =
   | { readonly kind: 'run'; readonly ticket: string }
   | { readonly kind: 'lesson'; readonly ticket: string; readonly failure: number };
 export type PersonAction = {
-  readonly kind: 'choose' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'choose-screen' | 'review-ticket' | 'review-lesson' | 'plan-note' | 'review-style' | 'review-pipeline' | 'publish' | 'rollback';
+  readonly kind: 'choose' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'choose-screen' | 'review-ticket' | 'review-lesson' | 'plan-note' | 'unstick' | 'review-style' | 'review-pipeline' | 'publish' | 'rollback';
   readonly id: string;
 };
 export interface Pending<A = AgentAction | PersonAction> {

@@ -35,13 +35,17 @@ interface Record {
   readonly breaches: Breach[];
 }
 
+const MAX_ROUNDS = 4;
+const gist = (reason: string): string => reason.replace(/\d+/g, '').slice(0, 160);
+const isStuck = (previous: Run | null, reason: string): boolean => previous !== null && (gist(previous.reason) === gist(reason) || previous.round + 1 >= MAX_ROUNDS);
+
 /** Lleva un ticket aprobado hasta una rama comprobada. Nunca integra: eso lo decide una persona. */
 export async function runTicket(ticket: Ticket, decisions: readonly Decision[], previous: Run | null, deps: Dependencies): Promise<Run> {
   const base = await deps.repository.head();
   const risk = realRisk(ticket, deps.config.risk);
   const record: Record = { failures: [...(previous?.failures ?? [])], deliveries: [], reports: [], unnoticed: [], sensitive: [], notices: [], attacks: [], breaches: [] };
   const finish = (status: Run['status'], reason: string, commit: string | null): Run => ({
-    ticket: ticket.id, base, round: (previous?.round ?? 0) + 1, status, reason, commit, contractRequest: null, pull: null, ...record,
+    ticket: ticket.id, base, round: (previous?.round ?? 0) + 1, stuck: status === 'stopped' && isStuck(previous, reason), status, reason, commit, contractRequest: null, pull: null, ...record,
   });
   return withWorkspace(deps, async (workspace) => {
     const job = { ticket, decisions, base, risk, workspace, screen: await deps.store.chosenScreen(ticket.id) };

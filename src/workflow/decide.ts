@@ -24,6 +24,7 @@ export function decide(state: State, { kind, id }: PersonAction, answer: Answer,
     'review-ticket': reviewTicket,
     'review-lesson': reviewLesson,
     'plan-note': answerNote,
+    unstick,
     'review-style': reviewStyle,
     'review-pipeline': reviewPipeline,
     publish,
@@ -72,9 +73,16 @@ async function approveTicket(state: State, id: string, answer: Answer, { store, 
   const base = await repository.head();
   const failures = run?.failures ?? [];
   await store.saveRun({
-    ticket: id, base, round: 1, status: 'stopped', reason: `La persona pidió corregir el ticket: ${answer.correction}`,
+    ticket: id, base, round: 1, stuck: false, status: 'stopped', reason: `La persona pidió corregir el ticket: ${answer.correction}`,
     commit: null, contractRequest: null, failures, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null,
   });
+}
+
+/** Lo que diga la persona llega al planificador junto con el motivo. */
+async function unstick(state: State, id: string, answer: Answer, { store }: Dependencies): Promise<void> {
+  const { run } = find(state.tickets, ({ ticket }) => ticket.id === id, id);
+  if (run === null) throw new Error(`${id} no está detenido.`);
+  await store.saveRun({ ...run, stuck: false, round: 1, reason: answer.accept ? run.reason : `La persona dice: ${answer.correction}\nSe había detenido por esto: ${run.reason}` });
 }
 
 async function chooseScreen(state: State, id: string, answer: Answer, { store }: Dependencies): Promise<void> {
