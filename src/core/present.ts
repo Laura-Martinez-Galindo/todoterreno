@@ -1,3 +1,4 @@
+import { misuseText } from './misuse.ts';
 import type { Decision, Lesson, Run, Spec, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
 import type { Missing, PersonAction, State, TicketState } from './detector.ts';
@@ -108,6 +109,7 @@ function ticketText(ticket: Ticket, config: Config): string {
     `${ticket.id}: ${ticket.title} (riesgo ${RISK[realRisk(ticket, config.risk)]}; construye: ${ticket.profiles.join(' y ')})`,
     ticket.problem,
     `Criterios:\n${list(ticket.criteria.map(({ id, given, when, then }) => `${id}: ${given}. ${when}. ${then}`))}`,
+    ...(ticket.misuse.length > 0 ? [`Si alguien lo usa mal:\n${list(misuseText(ticket))}`] : []),
     `Queda fuera:\n${list(ticket.outOfScope)}`,
     ...(ticket.newScreen === null ? [] : [`Vas a escoger entre tres pantallas antes de construir: ${ticket.newScreen}`]),
     ...(ticket.after.length > 0 ? [`Después de: ${ticket.after.join(', ')}`] : []),

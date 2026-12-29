@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { file, screenshots, text } from './fields.ts';
+import { misuseSchema } from './misuse.ts';
 import { factSchema } from './sources.ts';
 import { attackSchema, breachSchema } from './security.ts';
 
@@ -101,7 +102,9 @@ const ticketDraftSchema = z.strictObject({
   title: text(100),
   problem: text(1500),
   requirements: z.array(z.string().regex(/^R\d+$/)).min(1),
-  criteria: z.array(z.strictObject({ id: z.string().regex(/^C\d+$/), given: text(300), when: text(300), then: text(400) })).min(1).max(5),
+  criteria: z.array(z.strictObject({ id: z.string().regex(/^C\d+$/), given: text(300), when: text(300), then: text(400) })).min(1).max(9),
+  /** Lo que alguien haría mal con este cambio, y qué criterio lo prueba. Un ticket viejo puede no tenerlo. */
+  misuse: z.array(misuseSchema).max(6).default([]),
   interfaces: z.array(z.string().max(500)).max(10),
   outOfScope: z.array(z.string().max(300)).max(8),
   files: z.array(file).min(1).max(12),

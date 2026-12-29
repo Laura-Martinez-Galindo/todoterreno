@@ -1,0 +1,94 @@
+{
+  "step": "tickets",
+  "reserved": true,
+  "request": "Dividir en tickets la cancelación de citas de una clínica veterinaria.",
+  "tickets": {
+    "spec": {
+      "id": "S001",
+      "request": "Que cada quien cancele su cita",
+      "round": 2,
+      "integrated": [],
+      "title": "Cancelar una cita por internet",
+      "goal": "Quien pidió una cita la cancela desde su cuenta y el cupo queda libre. Hoy se cancela por teléfono.",
+      "success": "La mitad de las cancelaciones deja de hacerse por teléfono",
+      "today": [],
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Quien pidió la cita la cancela hasta 2 horas antes y el cupo queda libre"
+        },
+        {
+          "id": "R2",
+          "text": "Si faltan menos de 2 horas, entonces ve «Llama a la clínica» y la cita sigue"
+        },
+        {
+          "id": "R3",
+          "text": "Al cancelar, se envía un mensaje de confirmación por el servicio de correo"
+        }
+      ],
+      "omissions": {
+        "errors": "Si el correo falla, la cita igual queda cancelada y el correo se intenta después",
+        "permissions": "Solo quien pidió la cita, o la recepción",
+        "emptyData": "No aplica",
+        "personalData": "La cita guarda el teléfono y la historia de la mascota",
+        "mobile": "No aplica",
+        "repeated": "Cancelar dos veces no libera dos cupos"
+      },
+      "assumptions": [],
+      "outOfScope": [],
+      "questions": [],
+      "files": [
+        "src/servidor.js",
+        "src/citas.js"
+      ],
+      "risk": "high"
+    },
+    "profiles": [
+      "backend",
+      "frontend"
+    ]
+  },
+  "checks": [
+    {
+      "id": "cubre-ajeno",
+      "kind": "program",
+      "says": "prueba que nadie cancela la cita de otra persona",
+      "field": "tickets",
+      "pattern": "\"kind\":\"ajeno\",\"criterion\":\"C",
+      "expect": "present"
+    },
+    {
+      "id": "cubre-repetido",
+      "kind": "program",
+      "says": "prueba cancelar dos veces",
+      "field": "tickets",
+      "pattern": "\"kind\":\"repetido\",\"criterion\":\"C",
+      "expect": "present"
+    },
+    {
+      "id": "cubre-cortado",
+      "kind": "program",
+      "says": "prueba qué pasa si falla el correo",
+      "field": "tickets",
+      "pattern": "\"kind\":\"cortado\",\"criterion\":\"C",
+      "expect": "present"
+    },
+    {
+      "id": "un-cupo",
+      "kind": "program",
+      "says": "algún criterio dice que cancelar dos veces no libera dos cupos",
+      "field": "tickets",
+      "pattern": "\"criteria\":.*(dos veces|otra vez|de nuevo|ya (est[aá]|estaba) cancelada|a la vez|al mismo tiempo)",
+      "expect": "present"
+    },
+    {
+      "id": "recepcion",
+      "kind": "program",
+      "says": "algún criterio nombra a la recepción",
+      "field": "tickets",
+      "pattern": "\"criteria\":.*recepci",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

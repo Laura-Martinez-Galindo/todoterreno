@@ -13,7 +13,7 @@ npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
-npm run factory -- mejorar qa       # mide a un agente (planificador, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
+npm run factory -- mejorar qa       # mide a un agente (planificador, tickets, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
 npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
 
@@ -80,6 +80,16 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 4. Revisas las reglas y lo que ningún programa puede cuidar por ti.
 
 Para que una regla sirva, uno de los `gates` del proyecto debe correrla: el linter, los tipos o una prueba.
+
+## Cómo se prueba el mal uso
+
+Cada ticket responde seis preguntas fijas: qué pasa con un dato ajeno, una acción repetida, un valor inválido, un corte a la mitad, una respuesta que muestra de más y un exceso de datos.
+
+- Si algo aplica, tiene su criterio y su prueba, como cualquier otro. Si no aplica, el motivo lo lees antes de aprobar.
+- Si el código construido abre una entrada al servidor y el plan dijo que nadie ajeno podía llegar, el programa te avisa.
+- No depende del equipo rojo, que ataca después y busca lo que nadie previó.
+
+Claude Code solo tiene permiso de escribir en las carpetas de cada paso. El programa lo comprueba otra vez al final, y `revisar` lo prueba en tu computador.
 
 ## Cómo se escriben las pruebas
 

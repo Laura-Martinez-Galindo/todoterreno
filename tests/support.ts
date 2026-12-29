@@ -84,6 +84,7 @@ export const ticketDraft: TicketDraft = {
   problem: 'Hace falta una función que sume.',
   requirements: ['R1'],
   criteria: [{ id: 'C1', given: 'Dos números', when: 'Se llama a sum(2, 3)', then: 'Devuelve 5' }],
+  misuse: (['ajeno', 'repetido', 'invalido', 'cortado', 'expuesto', 'exceso'] as const).map((kind) => ({ kind, criterion: null, why: 'Solo es un cálculo' })),
   interfaces: ['src/sum.js exporta sum(a, b)'],
   outOfScope: [],
   files: ['src/sum.js'],

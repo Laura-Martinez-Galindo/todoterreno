@@ -59,8 +59,8 @@ test('un error puesto a propósito nunca llega a una rama y vuelve al planificad
 });
 
 function ticketDraftWithout() {
-  const { title, problem, requirements, criteria, interfaces, outOfScope, files, profiles, risk } = ticketDraft;
-  return { title, problem, requirements, criteria, interfaces, outOfScope, files, profiles, risk };
+  const { title, problem, requirements, criteria, misuse, interfaces, outOfScope, files, profiles, risk } = ticketDraft;
+  return { title, problem, requirements, criteria, misuse, interfaces, outOfScope, files, profiles, risk };
 }
 
 test('un ticket que no se puede cumplir vuelve al planificador sin gastar más intentos', async () => {

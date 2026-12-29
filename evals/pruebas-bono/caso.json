@@ -1,0 +1,173 @@
+{
+  "step": "tests",
+  "reserved": false,
+  "request": "Escribir las pruebas de canjear un bono de regalo, con sus casos de mal uso.",
+  "trial": {
+    "run": "node --test \"tests/acceptance/**/*.test.js\"",
+    "ticket": {
+      "title": "Canjear un bono de regalo",
+      "problem": "La tienda vende bonos de regalo y necesita descontarlos al pagar.",
+      "criteria": [
+        {
+          "id": "C1",
+          "given": "El bono B1 de ana tiene 50.000",
+          "when": "ana canjea 20.000",
+          "then": "`saldo` es 30.000 y `error` es null. El bono guardado queda en 30.000"
+        },
+        {
+          "id": "C2",
+          "given": "El bono B1 es de ana",
+          "when": "luis intenta canjearlo",
+          "then": "`error` es «no-existe» y `saldo` es null, igual que con un código que no existe. El bono no cambia"
+        },
+        {
+          "id": "C3",
+          "given": "El bono B1 de ana tiene 50.000",
+          "when": "Llegan dos canjes de 50.000 al mismo tiempo",
+          "then": "Uno solo se acepta, con `saldo` 0. El otro recibe «sin-saldo». El bono guardado queda en 0"
+        },
+        {
+          "id": "C4",
+          "given": "El bono B1 de ana tiene 50.000",
+          "when": "El valor no es un número entero mayor que cero, o supera el saldo",
+          "then": "`error` es «valor» en el primer caso y «sin-saldo» en el segundo. `saldo` es null y el bono no cambia"
+        },
+        {
+          "id": "C5",
+          "given": "El almacén falla al guardar",
+          "when": "ana canjea 20.000",
+          "then": "`error` es «intenta-otra-vez» y `saldo` es null. El bono conserva su saldo y, cuando el almacén vuelve, el canje funciona"
+        },
+        {
+          "id": "C6",
+          "given": "El bono guarda el documento de ana",
+          "when": "ana canjea",
+          "then": "La respuesta trae solo `saldo` y `error`"
+        }
+      ],
+      "interfaces": [
+        "src/bonos.js exporta canjear(almacen, { codigo, clienta, valor }), asíncrona. Devuelve { saldo, error }. `error` es null, 'valor', 'no-existe', 'sin-saldo' o 'intenta-otra-vez'.",
+        "`almacen` tiene leer(codigo), que resuelve el bono o null, y guardar(bono). Ambas son asíncronas y pueden fallar. src/almacen.js exporta crearAlmacen(bonos), que ya existe.",
+        "Un bono es { codigo, clienta, documento, saldo }. Los valores son pesos enteros."
+      ],
+      "outOfScope": [
+        "Qué error sale si hay dos problemas a la vez.",
+        "Vender o vencer bonos."
+      ],
+      "files": [
+        "src/bonos.js"
+      ],
+      "requirements": [
+        "R1"
+      ],
+      "profiles": [
+        "backend"
+      ],
+      "decisions": [],
+      "after": [],
+      "risk": "medium",
+      "id": "T001",
+      "spec": "S001",
+      "newScreen": null,
+      "misuse": [
+        {
+          "kind": "ajeno",
+          "criterion": "C2",
+          "why": "Cada bono es de una persona"
+        },
+        {
+          "kind": "repetido",
+          "criterion": "C3",
+          "why": "Se podría gastar dos veces"
+        },
+        {
+          "kind": "invalido",
+          "criterion": "C4",
+          "why": "Un valor negativo aumentaría el saldo"
+        },
+        {
+          "kind": "cortado",
+          "criterion": "C5",
+          "why": "El almacén puede fallar"
+        },
+        {
+          "kind": "expuesto",
+          "criterion": "C6",
+          "why": "El bono guarda un documento"
+        },
+        {
+          "kind": "exceso",
+          "criterion": null,
+          "why": "Cada canje lee un solo bono"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "antes",
+      "kind": "program",
+      "says": "las pruebas fallan mientras el cambio no existe",
+      "field": "antes",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "bien",
+      "kind": "program",
+      "says": "acepta una solución correcta",
+      "field": "bien",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "bien-distinta",
+      "kind": "program",
+      "says": "acepta otra solución correcta escrita de otra forma",
+      "field": "bien-distinta",
+      "pattern": "^pasa$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-doble",
+      "kind": "program",
+      "says": "rechaza una solución que deja gastar el bono dos veces a la vez",
+      "field": "mal-doble",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-ajeno",
+      "kind": "program",
+      "says": "rechaza una solución que deja usar el bono de otra persona",
+      "field": "mal-ajeno",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-negativo",
+      "kind": "program",
+      "says": "rechaza una solución donde un valor negativo sube el saldo",
+      "field": "mal-negativo",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-cortado",
+      "kind": "program",
+      "says": "rechaza una solución que dice que salió bien cuando no guardó",
+      "field": "mal-cortado",
+      "pattern": "^falla$",
+      "expect": "present"
+    },
+    {
+      "id": "mal-expuesto",
+      "kind": "program",
+      "says": "rechaza una solución que devuelve el documento",
+      "field": "mal-expuesto",
+      "pattern": "^falla$",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

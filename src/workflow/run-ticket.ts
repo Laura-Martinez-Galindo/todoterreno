@@ -1,6 +1,7 @@
 import type { Decision, Delivery, Failure, Report, Risk, Run, Ticket } from '../core/artifacts.ts';
 import { builderPaths, highestRisk, minimumRisk, needsRedTeam, realRisk } from '../core/policy.ts';
 import { InvalidDelivery } from '../core/handoffs.ts';
+import { doubtful } from '../core/misuse.ts';
 import { notices, sensitive } from '../core/inspect.ts';
 import { breachText, failureText, trimOutput } from '../core/prompt.ts';
 import type { Attack, Breach } from '../core/security.ts';
@@ -147,6 +148,7 @@ async function check(job: Job & { tests: string }, candidate: string, cwd: strin
   const { failure: unstable, ms } = await repeat(cwd, deps);
   if (unstable !== null) return unstable;
   Object.assign(record, { reports: [], attacks: [], sensitive: sensitive(built), notices: notices(built) });
+  record.notices.push(...doubtful(ticket, record.sensitive));
   record.unnoticed = risk === 'low' ? [] : await unnoticed(built, ms, cwd, candidate, workspace, deps);
   const changes = trimOutput(await workspace.diff(job.base, candidate), 60_000);
   const results = resultsText(record, deps);

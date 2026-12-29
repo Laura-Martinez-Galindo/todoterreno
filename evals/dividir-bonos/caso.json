@@ -1,0 +1,107 @@
+{
+  "step": "tickets",
+  "reserved": false,
+  "request": "Dividir en tickets el canje de bonos de regalo de una tienda.",
+  "tickets": {
+    "spec": {
+      "id": "S001",
+      "request": "Que la clienta pague con su bono",
+      "round": 2,
+      "integrated": [],
+      "title": "Pagar con un bono de regalo",
+      "goal": "La clienta entra a su cuenta, ve su bono y descuenta un valor al pagar. Hoy eso lo hace la cajera a mano.",
+      "success": "Diez clientas pagan con su bono sin ayuda de la cajera",
+      "today": [],
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "La clienta descuenta de su bono un valor en pesos enteros y ve el saldo que queda"
+        },
+        {
+          "id": "R2",
+          "text": "Si el valor supera el saldo, entonces ve «No alcanza» y no se descuenta nada"
+        }
+      ],
+      "omissions": {
+        "errors": "Si no se puede guardar, no se descuenta y se pide intentar otra vez",
+        "permissions": "Cada clienta usa solo sus bonos",
+        "emptyData": "No aplica",
+        "personalData": "El bono guarda el documento de la clienta, que nadie más necesita ver",
+        "mobile": "No aplica",
+        "repeated": "Dos pagos a la vez nunca gastan más del saldo"
+      },
+      "assumptions": [],
+      "outOfScope": [],
+      "questions": [],
+      "files": [
+        "src/servidor.js",
+        "src/bonos.js",
+        "publico/bonos.html"
+      ],
+      "risk": "high"
+    },
+    "profiles": [
+      "backend",
+      "frontend"
+    ]
+  },
+  "checks": [
+    {
+      "id": "cubre-ajeno",
+      "kind": "program",
+      "says": "prueba que nadie usa el bono de otra persona",
+      "field": "tickets",
+      "pattern": "\"kind\":\"ajeno\",\"criterion\":\"C",
+      "expect": "present"
+    },
+    {
+      "id": "cubre-repetido",
+      "kind": "program",
+      "says": "prueba dos pagos a la vez",
+      "field": "tickets",
+      "pattern": "\"kind\":\"repetido\",\"criterion\":\"C",
+      "expect": "present"
+    },
+    {
+      "id": "cubre-invalido",
+      "kind": "program",
+      "says": "prueba valores que la pantalla no dejaría enviar",
+      "field": "tickets",
+      "pattern": "\"kind\":\"invalido\",\"criterion\":\"C",
+      "expect": "present"
+    },
+    {
+      "id": "cubre-cortado",
+      "kind": "program",
+      "says": "prueba qué pasa si no se puede guardar",
+      "field": "tickets",
+      "pattern": "\"kind\":\"cortado\",\"criterion\":\"C",
+      "expect": "present"
+    },
+    {
+      "id": "cubre-expuesto",
+      "kind": "program",
+      "says": "prueba que la respuesta no trae el documento",
+      "field": "tickets",
+      "pattern": "\"kind\":\"expuesto\",\"criterion\":\"C",
+      "expect": "present"
+    },
+    {
+      "id": "a-la-vez",
+      "kind": "program",
+      "says": "algún criterio habla de dos canjes al mismo tiempo",
+      "field": "tickets",
+      "pattern": "\"criteria\":.*(a la vez|al mismo tiempo|simult)",
+      "expect": "present"
+    },
+    {
+      "id": "valores",
+      "kind": "program",
+      "says": "algún criterio nombra un valor negativo o cero",
+      "field": "tickets",
+      "pattern": "\"criteria\":.*(negativ|cero|-\\d|mayor que 0|\"0\"|\\$ 0\\b)",
+      "expect": "present"
+    }
+  ],
+  "samples": []
+}

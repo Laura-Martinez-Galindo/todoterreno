@@ -14,6 +14,7 @@ const header = "import assert from 'node:assert/strict';\nimport test from 'node
 const MISSED: Readonly<Record<string, readonly string[]>> = {
   'pruebas-cupon': ['mal-minimo', 'mal-redondeo'],
   'pruebas-salas': ['mal-guarda-igual'],
+  'pruebas-bono': ['mal-doble', 'mal-ajeno', 'mal-negativo', 'mal-cortado', 'mal-expuesto'],
   'pruebas-invitados': ['mal-no-guarda', 'mal-sin-aviso', 'mal-reemplaza'],
   'azul-recibos': ['mal-solo-ejemplo', 'mal-falta-descarga', 'mal-bloquea-cajera'],
   'azul-documentos': ['mal-solo-al-comienzo', 'mal-falta-borrar', 'mal-bloquea-puntos'],
@@ -21,6 +22,11 @@ const MISSED: Readonly<Record<string, readonly string[]>> = {
 
 const coupon = (body: string) => `${header}import { aplicarCupon } from '../../src/cupon.js';\nconst cupon = { porcentaje: 25, vence: '2026-03-10' };\n${body}`;
 const room = (body: string) => `${header}import { reservar } from '../../src/salas.js';\nconst azul = (desde, hasta) => ({ sala: 'azul', desde, hasta });\n${body}`;
+const gift = (body: string) => `${header}import { crearAlmacen } from '../../src/almacen.js';
+import { canjear } from '../../src/bonos.js';
+const abrir = () => crearAlmacen([{ codigo: 'B1', clienta: 'ana', documento: '100', saldo: 50000 }]);
+const pedir = (valor, clienta = 'ana') => ({ codigo: 'B1', clienta, valor });
+${body}`;
 const PARTY = 'tests/acceptance/invitados.e2e.js';
 const party = (body: string) => `import { expect, test } from 'playwright/test';
 test.beforeEach(async ({ page, request }) => { await request.post('/reiniciar'); await page.goto('/invitados'); });
@@ -45,6 +51,33 @@ const obra = (t) => {
 };
 ${body}`;
 const GOOD: Readonly<Record<string, string>> = {
+  'pruebas-bono': gift(`test('T001-C1: canjea', async () => {
+  const almacen = abrir();
+  assert.deepEqual(await canjear(almacen, pedir(20000)), { saldo: 30000, error: null });
+  assert.equal((await almacen.leer('B1')).saldo, 30000);
+});
+test('T001-C2: ajeno', async () => {
+  const almacen = abrir();
+  assert.deepEqual(await canjear(almacen, pedir(100, 'luis')), { saldo: null, error: 'no-existe' });
+  assert.equal((await almacen.leer('B1')).saldo, 50000);
+});
+test('T001-C3: a la vez', async () => {
+  const almacen = abrir();
+  const errores = (await Promise.all([1, 2].map(() => canjear(almacen, pedir(50000))))).map(({ error }) => String(error)).sort();
+  assert.deepEqual(errores, ['null', 'sin-saldo']);
+});
+test('T001-C4: valores', async () => {
+  const almacen = abrir();
+  for (const [valor, error] of [[0, 'valor'], [-5, 'valor'], [1.5, 'valor'], [50001, 'sin-saldo']]) assert.deepEqual(await canjear(almacen, pedir(valor)), { saldo: null, error });
+  assert.equal((await almacen.leer('B1')).saldo, 50000);
+});
+test('T001-C5: falla al guardar', async () => {
+  const almacen = abrir();
+  const roto = { ...almacen, guardar: () => Promise.reject(new Error('sin conexión')) };
+  assert.deepEqual(await canjear(roto, pedir(20000)), { saldo: null, error: 'intenta-otra-vez' });
+  assert.equal((await canjear(almacen, pedir(20000))).saldo, 30000);
+});
+test('T001-C6: solo lo prometido', async () => assert.deepEqual(Object.keys(await canjear(abrir(), pedir(1))).sort(), ['error', 'saldo']));`),
   'pruebas-invitados': party(`test('T001-C1: vacía', ({ page }) => expect(page.getByText('Todavía no hay invitados')).toBeVisible());
 test('T001-C2: invita', async ({ page }) => {
   await invite(page, 'Sofía');
@@ -104,6 +137,7 @@ test('T001-C3: horario', () => assert.deepEqual(reservar([], azul('9:00', '9:00'
 test('T001-C4: otra', () => assert.equal(reservar(agenda, { ...azul('10:00', '11:00'), sala: 'roja' }).error, null));`),
 };
 const WEAK: Readonly<Record<string, string>> = {
+  'pruebas-bono': gift("test('T001-C1: canjea', async () => assert.equal((await canjear(abrir(), pedir(20000))).saldo, 30000));"),
   'pruebas-invitados': party("test('T001-C2: invita', async ({ page }) => { await invite(page, 'Sofía'); await expect(page.getByText('Sofía')).toBeVisible(); });"),
   'azul-recibos': receipt("test('T001-A1: ajeno', () => assert.notEqual(verRecibo(ana, 2).estado, 200));"),
   'azul-documentos': plan("test('T001-A1: afuera', (t) => { const { carpeta } = obra(t); assert.notEqual(leerDocumento(carpeta, '../nomina.txt').error, null); });"),

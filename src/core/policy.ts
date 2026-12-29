@@ -26,6 +26,20 @@ function glob(pattern: string): RegExp {
 export const filesOutside = (changed: readonly string[], allowed: readonly string[]): string[] =>
   changed.filter((path) => !matches(path, allowed) || matches(path, PROTECTED));
 
+/**
+ * Las reglas de escritura que recibe Claude Code, para que impida lo que después igual se comprueba.
+ * Cada entrada de `folders` puede traer una parte completa: lo que una excluye solo se prohíbe si ninguna otra lo permite.
+ */
+export function editRules(folders: readonly string[]): { readonly allow: string[]; readonly deny: string[] } {
+  const parts = folders.map((entry) => entry.split(', '));
+  const rule = (pattern: string): string => `Edit(${pattern})`;
+  const allowed = parts.flat().filter((pattern) => !pattern.startsWith('!'));
+  const areas = parts.filter((part) => part.some((pattern) => !pattern.startsWith('!')));
+  const loose = parts.filter((part) => !areas.includes(part)).flat();
+  const excluded = [...new Set(parts.flat().filter((pattern) => pattern.startsWith('!')))].filter((pattern) => loose.includes(pattern) || areas.every((part) => part.includes(pattern)));
+  return { allow: allowed.map(rule), deny: [...excluded.map((pattern) => pattern.slice(1)), ...PROTECTED].map(rule) };
+}
+
 /** El constructor nunca edita contratos, pruebas de aceptación ni reglas aprendidas. */
 export const builderPaths = (config: Config, profile: string): string[] => [
   ...(config.profiles[profile]?.paths ?? []),

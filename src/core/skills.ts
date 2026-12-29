@@ -29,11 +29,13 @@ const exploring = (app: unknown): readonly string[] => (typeof app === 'string' 
 export function skillsOf(step: StepName, { app, ticket }: Situation = {}): readonly string[] {
   if (step === 'verify') return ['revision-con-evidencia', ...exploring(app)];
   if (step === 'attack') return ['ataque', ...exploring(app)];
-  if (step === 'tests') return ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : [])];
+  if (step === 'tests') return ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : []), ...(hasMisuse(ticket) ? ['casos-de-abuso'] : [])];
   return STEP_SKILLS[step] ?? [];
 }
 
 const hasScreen = (ticket: unknown): boolean => (ticket as Partial<Ticket> | undefined)?.profiles?.includes('frontend') ?? false;
+
+const hasMisuse = (ticket: unknown): boolean => (ticket as Partial<Ticket> | undefined)?.misuse?.some(({ criterion }) => criterion !== null) ?? false;
 
 /** Las fuentes son para quien mantiene la skill; el agente no las necesita. */
 export const withoutSources = (skill: string): string => skill.split(/^## Fuentes$/m)[0]?.trim() ?? '';

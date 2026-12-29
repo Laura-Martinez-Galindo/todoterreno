@@ -1,4 +1,5 @@
 import type { Spec, SpecDraft, Ticket } from './artifacts.ts';
+import { misuseProblem } from './misuse.ts';
 
 /** Después de estas rondas de preguntas, lo que falte se decide como suposición visible. */
 export const MAX_ROUNDS = 3;
@@ -39,5 +40,5 @@ export function specProblem(draft: SpecDraft, previous: Spec | null): string | n
   ]);
 }
 
-export const criteriaProblem = ({ criteria }: Pick<Ticket, 'criteria'>): string | null =>
-  firstProblem([repeatedId(criteria), ...criteria.map(({ id, then }) => vagueProblem(id, then))]);
+export const criteriaProblem = ({ criteria, misuse }: Pick<Ticket, 'criteria' | 'misuse'>): string | null =>
+  firstProblem([repeatedId(criteria), ...criteria.map(({ id, then }) => vagueProblem(id, then)), misuseProblem({ criteria, misuse })]);

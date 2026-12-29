@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { Config } from '../core/config.ts';
 import { InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../core/handoffs.ts';
+import { editRules } from '../core/policy.ts';
 import { assertBudget, retryText } from '../core/prompt.ts';
 import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Agents, Browser } from '../workflow/ports.ts';
@@ -19,15 +20,18 @@ const envelope = z.object({
 });
 
 /** Ningún rol recibe terminal: los comandos conocidos los ejecuta el programa. */
-export function claudeArguments(step: StepName, instructions: string, config: Config, browser?: Browser): string[] {
+export function claudeArguments(step: StepName, instructions: string, config: Config, browser?: Browser, folders: readonly string[] = []): string[] {
   const { role, tools, delivers } = STEPS[step];
   const names = TOOLS[tools].join(',');
-  const allowed = browser === undefined ? names : [names, ...browser.tools].join(',');
+  const edits = editRules(folders);
+  // Editar no se permite a secas: solo en las carpetas de este paso.
+  const allowed = [...(tools === 'edit' ? [...READ, ...edits.allow] : TOOLS[tools]), ...(browser?.tools ?? [])].join(',');
   return [
     '--print', '--output-format', 'json', '--no-session-persistence',
     '--restricted', '--strict-mcp-config', '--permission-prompts', 'none',
-    '--permission-mode', 'acceptEdits',
+    '--permission-mode', 'default',
     '--tools', names, '--allowedTools', allowed,
+    ...(tools === 'edit' ? ['--disallowedTools', edits.deny.join(',')] : []),
     ...(browser === undefined ? [] : ['--mcp-config', browser.configFile]),
     '--model', config.agents[role].model,
     '--max-budget-usd', String(config.agents[role].maxUsd),
@@ -59,8 +63,8 @@ interface Meter {
 }
 
 export function claudeAgents(config: Config, engine: string, log: (message: string) => void, changes?: ReadonlyMap<string, string>, meter: Meter = { usd: 0 }): Agents {
-  async function call(step: StepName, instructions: string, task: string, cwd: string, browser?: Browser): Promise<unknown> {
-    const result = await execute(config.claude, claudeArguments(step, instructions, config, browser), {
+  async function call(step: StepName, instructions: string, task: string, cwd: string, folders: readonly string[], browser?: Browser): Promise<unknown> {
+    const result = await execute(config.claude, claudeArguments(step, instructions, config, browser, folders), {
       cwd,
       input: task,
       timeoutMs: config.limits.minutes * 60_000,
@@ -78,11 +82,12 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
       const task = inputText(step, input);
       assertBudget(`Instrucciones de ${step}`, instructions, config.limits.instructionChars);
       assertBudget(`Entrada de ${step}`, task, config.limits.inputChars);
+      const folders = 'folders' in input ? input.folders : [];
       let prompt = task;
       let problem = '';
       // Una entrega inválida se devuelve una vez con el motivo; la segunda detiene el paso.
       for (let attempt = 1; attempt <= 2; attempt++) {
-        const reply = await call(step, instructions, prompt, cwd, browser);
+        const reply = await call(step, instructions, prompt, cwd, folders, browser);
         const parsed = STEPS[step].delivers.safeParse(reply);
         const output = parsed.data as Output<typeof step>;
         const reason = parsed.success ? ((await reject?.(output)) ?? null) : z.prettifyError(parsed.error);

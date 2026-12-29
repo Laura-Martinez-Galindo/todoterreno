@@ -9,13 +9,13 @@ const RULE = testFile('L001: rechaza textos', "assert.throws(() => sum('2', 3))"
 
 /** Un cambio que la persona rechaza, se corrige y se integra. */
 async function rejectedThenFixed(script: Script): Promise<Factory> {
-  const { title, problem, requirements, criteria, interfaces, outOfScope, files, profiles, risk } = ticketDraft;
+  const { title, problem, requirements, criteria, misuse, interfaces, outOfScope, files, profiles, risk } = ticketDraft;
   const factory = await newFactory({
     build: async (_, cwd, call) => {
       await write(cwd, { 'src/sum.js': call === 0 ? CONCATENATES : VALIDATES });
       return delivery;
     },
-    replan: () => ({ ticket: { title, problem, requirements, criteria, interfaces, outOfScope, files, profiles, risk }, question: null }),
+    replan: () => ({ ticket: { title, problem, requirements, criteria, misuse, interfaces, outOfScope, files, profiles, risk }, question: null }),
     ...script,
   });
   await untilBuilt(factory);

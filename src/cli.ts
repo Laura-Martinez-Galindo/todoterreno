@@ -100,11 +100,11 @@ async function decidePending(deps: Context): Promise<void> {
 
 const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
 
-const STEP_OF: ReadonlyMap<string, Measured> = new Map([['planificador', 'spec'], ['investigador', 'research'], ['arquitecto', 'design'], ['reglas', 'contracts'], ['qa', 'verify'], ['pruebas', 'tests'], ['constructor', 'build'], ['rojo', 'attack'], ['azul', 'defend']]);
+const STEP_OF: ReadonlyMap<string, Measured> = new Map([['planificador', 'spec'], ['tickets', 'tickets'], ['investigador', 'research'], ['arquitecto', 'design'], ['reglas', 'contracts'], ['qa', 'verify'], ['pruebas', 'tests'], ['constructor', 'build'], ['rojo', 'attack'], ['azul', 'defend']]);
 
 async function improveAgent(agent: string | undefined, deps: Context): Promise<void> {
   const step = STEP_OF.get(agent ?? '');
-  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul.');
+  if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, tickets, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul.');
   await requireDoctor(deps.repo, deps.config);
   const bench = benchOf(deps);
   if ((await bench.lab.improvements()).some(({ accepted }) => accepted === null)) throw new Error('Hay una mejora esperando tu decisión: npm run factory -- mejoras');

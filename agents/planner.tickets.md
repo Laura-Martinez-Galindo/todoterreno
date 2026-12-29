@@ -6,3 +6,11 @@
 - En `profiles` pon las partes que toca el ticket. Un solo constructor las hace todas. Pon servidor y pantalla juntos cuando por separado no sirven; si sirven, son dos tickets.
 - En `newScreen` di qué pantalla nueva, o qué cambio grande de una que existe, debe escoger la persona viendo tres opciones. Usa null si basta con seguir lo que ya hay, como un campo más en un formulario.
 - En `decisions` pon las decisiones de las que depende cada ticket.
+- En `misuse` responde los seis tipos, uno por uno, pensando en quien usa mal el cambio a propósito o sin querer:
+  - `ajeno`: sin sesión, sin permiso o con el dato de otra persona.
+  - `repetido`: la misma acción dos veces, seguidas o al mismo tiempo.
+  - `invalido`: un valor que la pantalla no dejaría enviar, o un precio calculado por quien lo envía.
+  - `cortado`: algo falla a la mitad o un servicio no responde.
+  - `expuesto`: la respuesta o el error muestra más de lo necesario.
+  - `exceso`: muchos datos o muchas peticiones.
+  Si aplica, escribe su criterio con el resultado exacto y pon su número en `criterion`. Un criterio puede cubrir dos tipos. Si no aplica, `criterion` va en null y `why` dice por qué en este cambio. Estos criterios no cuentan en el tope de cinco.

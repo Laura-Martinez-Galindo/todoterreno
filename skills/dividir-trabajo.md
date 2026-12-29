@@ -8,7 +8,7 @@
 - Incluye el criterio del camino que falla, no solo el que sale bien.
 - Un cambio que atraviesa todo el proyecto, como renombrar un dato, va en tres pasos: agregar lo nuevo junto a lo viejo, mover los usos por partes y borrar lo viejo.
 
-Es demasiado grande si necesita «y» en el título, toca dos zonas sin relación o no cabe en cinco criterios. Es demasiado pequeño si nadie rechazaría uno y aprobaría el otro: júntalos.
+Es demasiado grande si necesita «y» en el título, toca dos zonas sin relación o no cabe en cinco criterios, sin contar los de mal uso. Es demasiado pequeño si nadie rechazaría uno y aprobaría el otro: júntalos.
 
 ## Fuentes
 - Bill Wake, INVEST: https://xp123.com/articles/invest-in-good-stories-and-smart-tasks/

@@ -3,7 +3,7 @@ import type { EvalCase } from '../core/evals.ts';
 import { designProblem } from '../core/design.ts';
 import { InvalidDelivery } from '../core/handoffs.ts';
 import { filesOutside } from '../core/policy.ts';
-import { specProblem } from '../core/plan-check.ts';
+import { criteriaProblem, specProblem } from '../core/plan-check.ts';
 import type { Agents, Lab } from './ports.ts';
 import { research } from './research.ts';
 import { attack, review } from './review.ts';
@@ -70,6 +70,10 @@ async function protect(name: string, { decision, spec, run, folders }: NonNullab
 }
 
 type Work = (cwd: string) => Promise<Delivery>;
+const divide = ({ spec, profiles }: NonNullable<EvalCase['tickets']>, cwd: string, agents: Agents): Promise<Delivery> =>
+  agents.ask('tickets', { spec, decisions: [], requirements: spec.requirements.map(({ id }) => id), profiles, repeatedFailures: [] }, cwd, ({ tickets }) =>
+    tickets.map((ticket, index) => ({ index, problem: criteriaProblem(ticket) })).flatMap(({ index, problem }) => (problem === null ? [] : [`Ticket ${index + 1}: ${problem}`]))[0] ?? null);
+
 /** Además de la entrega, dice si cada frase citada está en su página. Una página cerrada no cuenta en contra. */
 async function investigate(question: NonNullable<EvalCase['research']>, cwd: string, agents: Agents, { lab, log }: Bench): Promise<Delivery> {
   const { proposal, unproven } = await research(question, cwd, { agents, log, checkFacts: lab.checkFacts });
@@ -78,7 +82,8 @@ async function investigate(question: NonNullable<EvalCase['research']>, cwd: str
 
 function workOf(item: EvalCase, agents: Agents, bench: Bench): Work {
   const { name, design, contracts } = item;
-  const { research: question } = item;
+  const { research: question, tickets } = item;
+  if (tickets !== null) return (cwd) => divide(tickets, cwd, agents);
   if (question !== null) return (cwd) => investigate(question, cwd, agents, bench);
   if (design !== null) return (cwd) => compare(name, design, cwd, agents, bench.lab);
   if (contracts !== null) return (cwd) => protect(name, contracts, cwd, agents, bench.lab);
