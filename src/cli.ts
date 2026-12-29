@@ -18,6 +18,7 @@ import { fileLab } from './adapters/lab.ts';
 import { previewer } from './adapters/previews.ts';
 import { loadSessions, saveSession } from './adapters/sessions.ts';
 import { fileStore, loadConfig } from './adapters/store.ts';
+import { factoryVersion } from './adapters/version.ts';
 import { findMissing } from './core/detector.ts';
 import type { PersonAction } from './core/state.ts';
 import { improvementText, type Measured } from './core/evals.ts';
@@ -189,6 +190,10 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { archivo: { type: 'string' } } });
   const [command = '', argument] = positionals;
+  if (command === 'version') {
+    log(await factoryVersion(engine));
+    return;
+  }
   if (command === 'preparar') return prepare(log);
   if (command === 'pedir') return request(argument, values.archivo);
   const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
