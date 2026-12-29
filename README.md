@@ -1,14 +1,18 @@
+<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/portada-oscuro.svg">
   <img src="docs/img/portada-claro.svg" width="100%" alt="Todoterreno. Tú decides el camino. Diez agentes lo recorren.">
 </picture>
+</p>
 
 **Todoterreno convierte una idea en software probado, dentro de tu propio repositorio.** Corre en tu computador con [Claude Code](https://code.claude.com/docs) y sirve para distintos proyectos: lo particular de cada uno se guarda en ese proyecto, no aquí.
 
+<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/camino-oscuro.svg">
   <img src="docs/img/camino-claro.svg" width="100%" alt="El camino: 1, cuentas tu idea. 2, los agentes arman el plan: investigan y te dan opciones. 3, escoges y apruebas. 4, los agentes construyen y prueban, y corrigen lo que falle. 5, decides si sale, con la evidencia a la vista.">
 </picture>
+</p>
 
 ## Por qué confiar en el resultado
 
