@@ -12,7 +12,7 @@ Los agentes son los mismos en todos lados. Lo que cambia está en el repositorio
 
 ## Qué entra en el contexto
 
-Las especificaciones, decisiones y tickets se guardan en `factory/`, en el repositorio del proyecto. Ningún agente puede abrir esa carpeta: el programa le da solo lo de su paso, y de una decisión, solo lo que escogiste. `salud` muestra qué parte del contexto de cada agente fueron instrucciones y papeles, y cuál lo que fue a leer.
+Las especificaciones, decisiones y tickets se guardan en `factory/`, en la carpeta del proyecto. Guárdala en Git cuando `decidir` te lo recuerde: así no se pierde y otra persona puede seguir. Ningún agente puede abrir esa carpeta: el programa le da solo lo de su paso, y de una decisión, solo lo que escogiste. `salud` muestra qué parte del contexto de cada agente fueron instrucciones y papeles, y cuál lo que fue a leer.
 
 ## La bandeja
 
@@ -89,7 +89,7 @@ Cuando el constructor cree que terminó, el programa corre los controles que él
 ## Cómo se escriben las pruebas
 
 1. El autor de pruebas lee el ticket y el código de hoy. No ve la implementación, y el constructor no ve las pruebas.
-2. El programa corre la prueba de cada criterio antes de construir. Todas deben fallar, menos las que su autor declare en `already`. Si algo no cuadra, se las devuelve una vez con el motivo.
+2. El programa comprueba que tu comando de pruebas corra cada archivo nuevo, y que ninguna falle por una herramienta que el proyecto no tiene. Después corre la prueba de cada criterio antes de construir. Todas deben fallar, menos las que su autor declare en `already`. Si algo no cuadra, se las devuelve una vez con el motivo.
 3. Cuando el cambio pasa, el programa repite las pruebas dos veces. Si alguna falla sin cambiar nada, el resultado es inestable y vuelve al constructor.
 4. Luego rompe hasta seis líneas nuevas a propósito (`src/core/mutants.ts`). Las que ninguna prueba nota llegan a QA y a ti. En riesgo bajo no lo hace.
 

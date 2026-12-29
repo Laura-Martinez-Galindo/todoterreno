@@ -114,7 +114,8 @@ async function decidePending(deps: Context): Promise<void> {
   } finally {
     terminal.close();
   }
-  log('\nNo hay más decisiones por ahora. Continúa con: factory seguir');
+  const loose = await git(deps.repo, 'status', '--porcelain', '--', 'factory');
+  log(`\nNo hay más decisiones por ahora. Continúa con: factory seguir${loose === '' ? '' : '\n\nLa carpeta factory guarda tus especificaciones y decisiones. Tiene cambios sin guardar en Git.'}`);
 }
 
 const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
