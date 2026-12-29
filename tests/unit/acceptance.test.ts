@@ -131,6 +131,28 @@ test('unas pruebas que el proyecto no corre se devuelven con el comando, no como
   await workspace.close();
 });
 
+test('un archivo de ayuda no es una prueba, y uno que el autor ya borró no se vuelve a reclamar', async () => {
+  const reasons: (string | null)[] = [];
+  const factory = await newFactory();
+  const deliver = async (cwd: string, files: Record<string, string>, reject: ((output: object) => Promise<string | null>)): Promise<void> => {
+    await write(cwd, files);
+    reasons.push(await reject({ summary: 'Listas', already: [], offScreen: [], later: [] }));
+  };
+  const ask = async (_: string, __: unknown, cwd: string, reject: (output: object) => Promise<string | null>): Promise<object> => {
+    const good = testFile('T001-C1: suma', 'assert.equal(sum(two, 3), 5)').replace('import test', "import { two } from './ayuda.js';\nimport test");
+    await deliver(cwd, { 'tests/acceptance/T001.js': good }, reject);
+    await rm(join(cwd, 'tests/acceptance/T001.js'));
+    await deliver(cwd, { 'tests/acceptance/T001.test.js': good, 'tests/acceptance/ayuda.js': 'export const two = 2;\n' }, reject);
+    return {};
+  };
+  const deps = { ...factory.deps, agents: { ...factory.deps.agents, ask: ask as unknown as typeof factory.deps.agents.ask } };
+  const workspace = await deps.workspace();
+  await writeTests({ ...ticketDraft, id: 'T001', spec: 'S001', after: [] }, [], await deps.repository.head(), workspace, deps);
+  await workspace.close();
+  assert.match(reasons[0] ?? '', /no corre tests\/acceptance\/T001\.js/);
+  assert.equal(reasons[1], null);
+});
+
 test('que falte una herramienta no demuestra que falte el cambio', () => {
   assert.match(missingTool("Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'playwright' imported from /x/a.js") ?? '', /«playwright»/);
   assert.match(missingTool("Cannot find module '@playwright/test' from 'a.test.ts'") ?? '', /«@playwright\/test»/);

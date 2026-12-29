@@ -35,7 +35,7 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
     const unfit = await unfitProblem(ticket, output, [...files], await workspace.diff(base, commit), cwd, workspace, deps);
     if (unfit !== null) return unfit;
     checkDir ??= await openCheck();
-    const idle = await idleProblem([...files].filter((file) => !seen.has(file)), checkDir, { ticket, base }, workspace, deps);
+    const idle = await idleProblem(await withTests(ticket, [...files].filter((file) => !seen.has(file)), cwd, workspace), checkDir, { ticket, base }, workspace, deps);
     if (idle !== null) return idle;
     for (const file of files) seen.add(file);
     await workspace.combine(checkDir, commit);
@@ -55,6 +55,12 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
 /** Lo que está mal sin necesidad de correr nada. */
 const unfitProblem = async (ticket: Ticket, { offScreen }: Output<'tests'>, files: readonly string[], diff: string, cwd: string, workspace: Workspace, deps: Dependencies): Promise<string | null> =>
   (await missingTest(ticket, files, cwd, workspace)) ?? qualityProblem(diff) ?? (await screenProblem(ticket, offScreen, files, cwd, workspace, deps));
+
+/** Los que nombran un criterio. Los demás son ayudas que las pruebas importan, o archivos que el autor ya borró. */
+async function withTests({ id }: Ticket, files: readonly string[], cwd: string, workspace: Workspace): Promise<string[]> {
+  const named = await Promise.all(files.map((file) => workspace.contains(cwd, [file], `${id}-`)));
+  return files.filter((_, index) => named[index]);
+}
 
 /**
  * Un archivo que el comando no corre parece una prueba que siempre pasa. Para saberlo con cualquier herramienta,
