@@ -12,6 +12,7 @@ import { configSchema } from '../../src/core/config.ts';
 import { findMissing } from '../../src/core/detector.ts';
 import { filesOutside } from '../../src/core/policy.ts';
 import { decisionText } from '../../src/core/present.ts';
+import { withoutFolders } from '../../src/core/private.ts';
 import { checksState, PIPELINE_PATHS, workflowProblem } from '../../src/core/release.ts';
 import { config, newFactory, type Script, ticketDraft, untilBuilt, write } from '../support.ts';
 import type { Dependencies, Remote } from '../../src/workflow/ports.ts';
@@ -190,4 +191,9 @@ test('publicar no termina hasta que la aplicación muestra la versión aprobada'
   assert.match((await publisher({ ...production, run: null, waitSeconds: 0.1 }, commands, '.', 20).publish(SHA)) ?? '', /no muestra la versión aaaaaaa/);
   assert.match((await publisher(production, { run: () => Promise.resolve({ ok: false, output: 'sin permiso' }) }, '.', 20).publish(SHA)) ?? '', /sin permiso/);
   assert.match((await publisher(production, commands, '.').rollback(SHA)) ?? '', /no tiene un comando/);
+});
+
+test('lo que sale en un pull request no lleva carpetas de este computador', () => {
+  const folders = ['C:\\Users\\Ana', 'C:\\Users\\Ana\\Desktop\\tienda', '/'];
+  assert.equal(withoutFolders('Abrí C:\\Users\\Ana\\Desktop\\tienda\\a.js y c:/users/ana/b.js en /pedidos', folders), 'Abrí …\\a.js y …/b.js en /pedidos');
 });

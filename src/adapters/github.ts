@@ -1,4 +1,6 @@
+import { homedir, tmpdir } from 'node:os';
 import { z } from 'zod';
+import { withoutFolders } from '../core/private.ts';
 import { trimOutput } from '../core/prompt.ts';
 import { checksState, type ReleaseConfig } from '../core/release.ts';
 import type { Remote } from '../workflow/ports.ts';
@@ -41,7 +43,8 @@ export function gitHub(repo: string, { remote, branch }: Pick<ReleaseConfig, 're
     async push(commit) {
       await git(repo, 'push', '--quiet', remote, `${commit}:refs/heads/${branch}`);
     },
-    async openPull(id, commit, title, body) {
+    async openPull(id, commit, title, evidence) {
+      const body = withoutFolders(evidence, [repo, tmpdir(), homedir()]);
       const head = `factory/${id}`;
       // Esa rama es de la fábrica: cada intento nuevo reemplaza al anterior.
       await git(repo, 'push', '--quiet', remote, `+${commit}:refs/heads/${head}`);
