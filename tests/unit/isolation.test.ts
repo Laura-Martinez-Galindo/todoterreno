@@ -28,6 +28,10 @@ test('la imagen trae el mismo Playwright que el proyecto', () => {
   assert.equal(imageFor(null), 'node:22-bookworm');
 });
 
+test('si Docker no responde, se corta el trabajo en lugar de culpar al cambio', async () => {
+  await assert.rejects(projectCommands({ isolation: { image: 'no-existe-para-pruebas:1' }, env: [] }, 1).run('true', tmpdir()), /Docker|docker/);
+});
+
 const IMAGE = 'node:22-bookworm-slim';
 const hasImage = (): boolean => {
   try {

@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import type { AppConfig, Config } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
 import type { Browser, OpenApp } from '../workflow/ports.ts';
-import { callFor } from './container.ts';
+import { callFor, requireContainer } from './container.ts';
 import { tooWide } from './phone.ts';
 import { cleanEnv, killTree } from './process.ts';
 import { allowOnly } from './proxy.ts';
@@ -89,6 +89,7 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string, con
   while (!(await answers(app.url))) {
     if (Date.now() > deadline || child.exitCode !== null) {
       await stop();
+      await requireContainer(contained.isolation);
       return { problem: `«${app.start}» no abrió ${app.url} en ${app.waitSeconds} segundos o se cerró antes.\n${trimOutput(log)}` };
     }
     await pause(300);
