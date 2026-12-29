@@ -101,7 +101,7 @@ test('si la versión nueva no abre, la persona decide volver a la anterior', asy
     await write(cwd, { 'src/sum.js': `export const sum = (a, b) => a + b;\n// ${call}\n` });
     return { summary: 'Hecho', doubts: [], contractChange: null, blocked: null };
   }, tests: async ({ ticket: { id } }, cwd) => {
-    await write(cwd, { [`tests/acceptance/${id}.test.js`]: `import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { readFileSync } from 'node:fs';\ntest('${id}-C1: suma', () => assert.match(readFileSync('src/sum.js', 'utf8'), /${id === 'T001' ? 'a \\+ b' : '// [1-9]'}/));\n` });
+    await write(cwd, { [`tests/acceptance/${id}.test.js`]: `import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { readFileSync } from 'node:fs';\ntest('${id}-C1: suma', () => assert.match(readFileSync('src/sum.js', 'utf8'), /${id === 'T001' ? 'a \\+ b' : '[1-9]'}/));\n` });
     return { summary: 'Pruebas', already: [], offScreen: [] };
   } }, { remote, publisher: { publish: () => Promise.resolve(works ? null : 'no abre'), rollback: (commit) => Promise.resolve((back.push(commit), null)) } });
   await untilBuilt(factory);

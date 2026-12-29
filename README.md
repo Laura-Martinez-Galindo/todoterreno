@@ -4,15 +4,18 @@ El código controla el flujo. Los agentes proponen y construyen dentro de sus l�
 
 ## Uso
 
-Necesitas Node 22.18 o superior, Git y [Claude Code](https://code.claude.com/docs) 2.1.316 o superior con la sesión iniciada. En la carpeta del proyecto debe existir un `factory.config.json` guardado en Git.
+Necesitas Node 22.18 o superior, Git y [Claude Code](https://code.claude.com/docs) 2.1.316 o superior con la sesión iniciada. La configuración del proyecto va en `factory.config.json`, guardado en Git: la crea `preparar`. Para abrir pull requests necesitas también [GitHub CLI](https://cli.github.com) con la sesión iniciada.
 
 ```bash
 npm ci
+npm run factory -- preparar         # la primera vez en un proyecto: lee sus tecnologías y te hace seis preguntas
 npm run factory -- revisar          # una vez: comprueba que los agentes no salgan de su carpeta
 npm run factory -- pedir "Quiero ..."
 npm run factory -- decidir          # eliges, apruebas, corriges o integras
 npm run factory -- seguir           # los agentes avanzan hasta tu siguiente decisión
 npm run factory -- estado           # todo lo que falta y quién debe hacerlo
+npm run factory -- anotar "..."     # deja algo en la bandeja para planearlo después. No gasta
+npm run factory -- salud            # dónde se traba la fábrica y qué conviene mejorar
 npm run factory -- mejorar qa       # mide a un agente (planificador, tickets, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul) y propone cambios a sus instrucciones
 npm run factory -- mejoras          # ves esos cambios con sus resultados y decides
 ```
@@ -26,8 +29,9 @@ npm run factory -- mejoras          # ves esos cambios con sus resultados y deci
 | Arquitecto | Una pregunta, la especificación y el código | Opciones; tras tu elección, contratos y reglas en código | Tú, autor de pruebas y constructor |
 | Autor de pruebas | El ticket y los contratos | Pruebas que fallan hasta que el cambio exista | El programa y QA |
 | Constructor | El ticket, los contratos y las skills de las partes que toca | Código y nota de entrega, o un pedido de cambio de contrato | El programa y tú |
-| Equipo rojo | El ticket, el cambio, sus partes delicadas y la aplicación abierta | Un intento por categoría: logrado, resistió o sin probar | El programa, el equipo azul y tú |
-| Equipo azul | Los ataques que funcionaron y el código con el hueco | Una prueba que repite cada ataque, su causa y la defensa | El programa, el constructor y tú |
+| Encargado de publicación | Los controles del proyecto, sus tecnologías y las decisiones de arquitectura | Archivos de GitHub Actions, claves que faltan y cómo volver atrás. Nunca publica ni ve claves | El programa y tú |
+| Equipo rojo | El ticket, el cambio y sus partes delicadas | Huecos de seguridad con su archivo, su línea y la prueba que los confirmaría | El programa, el equipo azul y tú |
+| Equipo azul | Los huecos que señaló el equipo rojo y el código | Una prueba que confirma cada uno, su causa y la defensa, o por qué era falso | El programa, el constructor y tú |
 | Evaluador | Entregas de otros agentes, sin saber qué versión las produjo | Respuestas con cita, casos de prueba y cambios de instrucciones | El programa y tú |
 | QA | El ticket, el código, los resultados de los controles y la aplicación abierta | Un resultado con evidencia y capturas por criterio | El programa y tú |
 
@@ -37,7 +41,37 @@ Si un ticket pide una pantalla nueva, el constructor primero dibuja tres. El pro
 
 Si el constructor encuentra dos criterios que se contradicen, lo dice en `blocked` y el ticket vuelve al planificador.
 
+La primera pantalla que escoges fija el estilo del proyecto: el constructor lo escribe en `DESIGN.md`, el programa revisa que los colores se lean y tú lo apruebas una vez. Desde ahí lo recibe quien haga una pantalla.
+
 Un solo constructor hace todo el ticket, con las skills de servidor y de pantalla si toca ambos. En 18 corridas de dos casos pequeños, uno solo pasó todas las comprobaciones y gastó menos que dos separados.
+
+## Cómo se adapta a cada proyecto
+
+Los agentes son los mismos en todos lados. Lo que cambia está en el repositorio de cada proyecto:
+
+- **`ficha.md`** (`charter`): negocio, tamaño, datos delicados, reglas y publicación. Cada agente recibe solo sus secciones. El investigador, que tiene internet, no recibe datos delicados ni reglas.
+- **Tecnologías:** el programa lee las versiones instaladas. El constructor recibe además la documentación que traen las librerías en `node_modules`.
+- **`DESIGN.md`** (`style`) y **reglas de arquitectura** (`contracts`): los aprueba la persona; las reglas las hace cumplir el programa.
+
+## Qué entra en el contexto
+
+Las especificaciones, decisiones y tickets se guardan en `factory/`, en el repositorio del proyecto. Ningún agente puede abrir esa carpeta: el programa le da solo lo de su paso. `salud` muestra qué parte del contexto de cada agente fueron instrucciones y papeles, y cuál lo que fue a leer.
+
+## La bandeja
+
+Si un agente ve algo que arreglar fuera de su paso, lo deja en `later`. El programa quita repetidos y te lo muestra en `decidir`, después de lo demás. Si aceptas, pasa al planificador como cualquier idea. Si no, guarda tu motivo y no lo vuelve a preguntar.
+
+## Pull requests y publicación
+
+Con `release` en la configuración:
+
+1. Si GitHub no corre los mismos controles que este computador, el encargado de publicación escribe los archivos. El programa fija cada acción a su commit y rechaza los que den claves a código sin aprobar. Tú los revisas.
+2. Cada ticket listo abre un pull request con su evidencia. No se une si GitHub no terminó o falló.
+3. Al aprobarlo en `decidir`, el programa sube a la rama principal justo el commit que se probó.
+4. `decidir` te ofrece publicar. El programa espera a que `production.url` abra y a que `production.version` muestre ese commit.
+5. Si no queda bien, decides si vuelve a la versión anterior. Los datos que cambiaron no se recuperan.
+
+Los controles y la aplicación no reciben las variables de este computador, salvo las básicas y las que nombre `env`. Solo el comando de publicar las recibe.
 
 ## Lo que falta y lo que aprende
 
@@ -106,10 +140,10 @@ Para medirlo, cada caso de `evals/pruebas-*` trae soluciones correctas y equivoc
 
 - **Claves:** si una línea nueva trae una clave conocida, el cambio vuelve al constructor. El informe dice dónde, nunca el valor.
 - **Partes delicadas:** una entrada nueva al servidor, permisos, sesiones, HTML sin limpiar o comandos llaman al equipo rojo, aunque el riesgo sea bajo.
-- **Equipo rojo:** entra después de QA si el riesgo es alto o hay partes delicadas. Ataca solo la copia local y debe decir qué pasó en cada categoría.
-- **Equipo azul:** entra solo si un ataque funcionó. Escribe una prueba que lo repite y otra del uso normal. El programa exige que hoy la primera falle y la segunda pase.
-- Claude puede negarse a probar ataques por su filtro de seguridad. La fábrica no insiste: te avisa al revisar que la seguridad de ese cambio quedó sin probar.
-- El constructor corrige, el programa corre esas pruebas y el equipo rojo vuelve a atacar. Las pruebas quedan en el proyecto.
+- **Equipo rojo:** entra después de QA si el riesgo es alto o hay partes delicadas. Lee el código y señala qué protección falta y cómo comprobarlo.
+- **Equipo azul:** comprueba cada sospecha con una prueba que la repite y otra del uso normal. El programa exige que hoy la primera falle y la segunda pase. Si no se confirma, no detiene el cambio.
+- **`liveAttack`:** además, el equipo rojo ataca la copia local abierta. Está apagado porque el filtro de seguridad de Claude suele frenarlo. Si lo frena, te avisa.
+- El constructor corrige, el programa corre esas pruebas y el equipo rojo vuelve a revisar. Las pruebas quedan en el proyecto.
 - **Avisos para ti:** dependencias nuevas y pruebas quitadas.
 
 Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de dependencias (`npm audit --audit-level=high`), gitleaks y semgrep. Ninguno de ellos detecta bien quién puede hacer qué: para eso está el equipo rojo.

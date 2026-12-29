@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
+import { readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import test from 'node:test';
+import { inspectProject, saveProject } from '../../src/adapters/prepare.ts';
+import { configSchema } from '../../src/core/config.ts';
+import { builderPaths, filesOutside } from '../../src/core/policy.ts';
+import { charterText, prepareConfig } from '../../src/core/prepare.ts';
 import { cleanEnv } from '../../src/adapters/process.ts';
 import { charterFor, docsOf, nodeStack } from '../../src/core/project.ts';
 import { tells } from '../../src/core/style.ts';
-import { asking, design, newFactory, research } from '../support.ts';
+import { asking, design, newFactory, newRepo, research } from '../support.ts';
 
 const CHARTER = '# Ficha\n\n## Negocio\nFloristería en Colombia\n\n## Tamaño\n200 pedidos al mes\n\n## Datos delicados\nDirecciones\n\n## Reglas\nNunca se cobra dos veces\n';
 
@@ -52,4 +58,32 @@ test('un control no recibe las claves de este computador, salvo las que el proye
 test('las señales de plantilla se reconocen sin molestar a una pantalla sobria', () => {
   assert.deepEqual(tells('<h2>Pedidos</h2><style>p{text-transform:uppercase}</style>'), []);
   assert.equal(tells('<h2>🚀 Pedidos</h2><style>h1{background-clip:text}b{background:linear-gradient(90deg,#667eea,#764ba2)}</style>').length, 3);
+});
+
+const told = { business: 'Floristería en Colombia', size: '', delicate: 'Direcciones', rules: '', pulls: true, url: 'https://flor.test' };
+
+test('preparar un proyecto usa los controles que ya tiene y dice lo que falta', () => {
+  const manifest = { scripts: { dev: 'next dev', lint: 'eslint .', test: 'vitest run' }, dependencies: { next: '16' }, devDependencies: { vitest: '4', typescript: '5' } };
+  const { config: raw, gaps } = prepareConfig({ manifest, files: ['pnpm-lock.yaml', 'eslint.config.mjs'], githubBranch: 'main' }, told);
+  const made = configSchema.parse(raw);
+  assert.deepEqual(made.gates.map(({ run }) => run), ['pnpm run lint', 'pnpm run test']);
+  assert.deepEqual([made.setup, made.app?.url, made.style, made.release?.production?.url], ['pnpm install --frozen-lockfile', 'http://localhost:3000/', 'DESIGN.md', 'https://flor.test']);
+  assert.ok(made.contracts.includes('eslint.config.mjs'));
+  assert.match(gaps.join('\n'), /«tipos»[^]*rollback/);
+  assert.deepEqual(filesOutside(['src/app/page.tsx'], builderPaths(made, 'backend')), ['src/app/page.tsx']);
+  assert.deepEqual(filesOutside(['src/app/page.tsx'], builderPaths(made, 'frontend')), []);
+  assert.deepEqual(filesOutside(['src/app/api/route.ts', '.env.local'], builderPaths(made, 'backend')), ['.env.local']);
+  assert.equal(charterText(told), '## Negocio\nFloristería en Colombia\n\n## Datos delicados\nDirecciones\n');
+});
+
+test('un proyecto sin ningún control no se puede preparar', () => {
+  assert.throws(() => prepareConfig({ manifest: { scripts: { test: 'echo "Error: no test specified" && exit 1' }, dependencies: {}, devDependencies: {} }, files: [], githubBranch: null }, told), /ningún control/);
+});
+
+test('preparar deja una configuración que la fábrica entiende y nunca pisa la que existe', async () => {
+  const repo = await newRepo({ 'package.json': '{"scripts":{"test":"node --test"}}' });
+  await rm(join(repo, 'factory.config.json'), { force: true });
+  await saveProject(repo, await inspectProject(repo), told);
+  assert.match(await readFile(join(repo, 'ficha.md'), 'utf8'), /Colombia/);
+  await assert.rejects(inspectProject(repo), /ya tiene factory\.config\.json/);
 });

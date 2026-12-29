@@ -23,7 +23,8 @@ import type { PersonAction } from './core/state.ts';
 import { improvementText, type Measured } from './core/evals.ts';
 import { healthText } from './core/health.ts';
 import { decisionText, missingText } from './core/present.ts';
-import { askApproval, askPerson } from './terminal.ts';
+import { inspectProject, saveProject } from './adapters/prepare.ts';
+import { askApproval, askPerson, askProject } from './terminal.ts';
 import { advance } from './workflow/advance.ts';
 import { decide } from './workflow/decide.ts';
 import type { Bench } from './workflow/attempt.ts';
@@ -35,7 +36,8 @@ import { reproduce } from './workflow/signals.ts';
 
 const HELP = `Uso: npm run factory -- <comando>
 
-  revisar            Comprueba que los agentes no salgan de su carpeta. Es el primer paso
+  preparar           Configura la fábrica en un proyecto: lee sus tecnologías y te hace seis preguntas
+  revisar            Comprueba que los agentes no salgan de su carpeta
   pedir "<idea>"     Empieza una función nueva. También: pedir --archivo <ruta>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
@@ -45,9 +47,7 @@ const HELP = `Uso: npm run factory -- <comando>
   salud              Dónde se traba la fábrica: qué se devuelve, cuánto cuesta y cuánto contexto es texto
   mejoras            Te muestra esos cambios con sus resultados para que los aceptes o no`;
 
-const log = (message: string) => {
-  console.log(message);
-};
+const log = (message: string) => { console.log(message); };
 const engine = join(import.meta.dirname, '..');
 
 interface Context extends Dependencies {
@@ -187,9 +187,23 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
   },
 };
 
+async function prepare(): Promise<void> {
+  requirePerson();
+  const repo = (await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim();
+  const found = await inspectProject(repo);
+  const terminal = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const gaps = await saveProject(repo, found, await askProject(terminal, found));
+    log(`\nCreé factory.config.json y ficha.md. Léelos.${gaps.length > 0 ? `\n\nPara completar:\n${gaps.map((gap) => `- ${gap}`).join('\n')}` : ''}\n\nCuando estén bien, guárdalos en Git y sigue con: npm run factory -- revisar`);
+  } finally {
+    terminal.close();
+  }
+}
+
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { archivo: { type: 'string' } } });
   const [command = '', argument] = positionals;
+  if (command === 'preparar') return prepare();
   if (command === 'pedir') return request(argument, values.archivo);
   const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
   if (run === undefined) {
