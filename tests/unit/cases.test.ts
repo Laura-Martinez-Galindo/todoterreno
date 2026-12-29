@@ -162,12 +162,16 @@ async function passed(item: (typeof all)[number], text: string): Promise<string[
 
 test('cada caso distingue unas buenas pruebas de unas débiles', async (t) => {
   assert.deepEqual(all.map(({ name }) => name).sort(), Object.keys(MISSED).sort());
-  await Promise.all(all.map((item) => t.test(item.name, async () => {
+  const check = (item: (typeof all)[number]) => t.test(item.name, async () => {
     assert.deepEqual(await passed(item, GOOD[item.name] ?? ''), item.checks.map(({ id }) => id));
     const weak = await passed(item, WEAK[item.name] ?? '');
     assert.ok(weak !== null && weak.includes('bien'), weak?.join());
     for (const id of MISSED[item.name] ?? []) assert.ok(!weak.includes(id), id);
-  })));
+  });
+  // El caso con navegador va solo: en un computador ocupado, abrir varios a la vez lo hace fallar por lento.
+  const usesBrowser = ({ name }: { name: string }) => name === 'pruebas-invitados';
+  await Promise.all(all.filter((item) => !usesBrowser(item)).map(check));
+  for (const item of all.filter(usesBrowser)) await check(item);
 });
 
 test('una corrida sin pruebas no cuenta como buena', async () => {
