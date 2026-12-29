@@ -95,13 +95,15 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
       const folders = 'folders' in input ? input.folders : [];
       let prompt = task;
       let problem = '';
-      // Una entrega inválida se devuelve una vez con el motivo; la segunda detiene el paso.
-      for (let attempt = 1; attempt <= 2; attempt++) {
+      // Una entrega inválida se devuelve con el motivo. La tercera oportunidad es solo para quien corrigió lo anterior y falló en otra cosa.
+      for (let attempt = 1; attempt <= 3; attempt++) {
         const reply = await call(step, instructions, prompt, attempt, cwd, folders, browser);
         const parsed = STEPS[step].delivers.safeParse(reply);
         const output = parsed.data as Output<typeof step>;
         const reason = parsed.success ? ((await reject?.(output)) ?? null) : z.prettifyError(parsed.error);
         if (reason === null) return output;
+        log(`  devuelta: ${reason}`);
+        if (reason === problem) break;
         problem = reason;
         prompt = retryText(task, reply, problem);
       }

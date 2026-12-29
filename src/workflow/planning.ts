@@ -4,7 +4,7 @@ import { designProblem } from '../core/design.ts';
 import { repeatedFailures } from '../core/detector.ts';
 import type { State } from '../core/state.ts';
 import type { Output } from '../core/handoffs.ts';
-import { criteriaProblem, specProblem } from '../core/plan-check.ts';
+import { allProblems, criteriaProblem, specProblem } from '../core/plan-check.ts';
 import { withWorkspace } from './gates.ts';
 import type { Dependencies } from './ports.ts';
 import { research } from './research.ts';
@@ -112,13 +112,11 @@ function planProblem({ tickets }: Output<'tickets'>, spec: Spec, input: { requir
   const uncovered = input.requirements.filter((id) => !tickets.some((ticket) => ticket.requirements.includes(id)));
   if (uncovered.length > 0) return `Ningún ticket cubre ${uncovered.join(', ')}`;
   const allowed = highestRisk(spec.risk, realRisk(spec, deps.config.risk));
-  for (const [index, ticket] of tickets.entries()) {
-    const problem = ticketProblem(ticket, spec, deps) ?? orderProblem(ticket.after, index) ?? riskProblem(ticket, allowed, deps);
-    if (problem !== null) return `Ticket ${index + 1}: ${problem}`;
+  return allProblems(tickets.map((ticket, index) => {
     const unknown = ticket.decisions.filter((id) => !input.decisions.some((decision) => decision.id === id));
-    if (unknown.length > 0) return `Ticket ${index + 1}: no existe la decisión ${unknown.join(', ')}`;
-  }
-  return null;
+    const problem = allProblems([ticketProblem(ticket, spec, deps), orderProblem(ticket.after, index), riskProblem(ticket, allowed, deps), unknown.length > 0 ? `no existe la decisión ${unknown.join(', ')}` : null]);
+    return problem === null ? null : `Ticket ${index + 1}: ${problem}`;
+  }));
 }
 
 const orderProblem = (after: readonly number[], index: number): string | null =>
@@ -136,7 +134,7 @@ function ticketProblem(ticket: Pick<Ticket, 'files' | 'profiles' | 'requirements
   const invented = ticket.requirements.filter((id) => !spec.requirements.some((requirement) => requirement.id === id));
   if (invented.length > 0) return `no existe el requisito ${invented.join(', ')}`;
   const outside = ticket.files.filter((path) => ticket.profiles.every((profile) => filesOutside([path], builderPaths(config, profile)).length > 0));
-  return outside.length === 0 ? criteriaProblem(ticket) : `sus constructores no pueden editar ${outside.join(', ')}`;
+  return allProblems([outside.length === 0 ? null : `sus constructores no pueden editar ${outside.join(', ')}`, criteriaProblem(ticket)]);
 }
 
 /** Un ticket detenido vuelve al planificador. Siempre necesita una aprobación nueva, aunque el texto no cambie. */

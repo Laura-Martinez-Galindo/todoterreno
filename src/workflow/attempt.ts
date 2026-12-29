@@ -4,7 +4,7 @@ import { designProblem } from '../core/design.ts';
 import { auditProblem } from './assault.ts';
 import { InvalidDelivery } from '../core/handoffs.ts';
 import { filesOutside } from '../core/policy.ts';
-import { criteriaProblem, specProblem } from '../core/plan-check.ts';
+import { allProblems, criteriaProblem, specProblem } from '../core/plan-check.ts';
 import type { Agents, Lab } from './ports.ts';
 import { research } from './research.ts';
 import { review } from './review.ts';
@@ -71,7 +71,7 @@ async function protect(name: string, { decision, spec, run, folders }: NonNullab
 type Work = (cwd: string) => Promise<Delivery>;
 const divide = ({ spec, profiles }: NonNullable<EvalCase['tickets']>, cwd: string, agents: Agents): Promise<Delivery> =>
   agents.ask('tickets', { spec, decisions: [], requirements: spec.requirements.map(({ id }) => id), profiles, repeatedFailures: [] }, cwd, ({ tickets }) =>
-    tickets.map((ticket, index) => ({ index, problem: criteriaProblem(ticket) })).flatMap(({ index, problem }) => (problem === null ? [] : [`Ticket ${index + 1}: ${problem}`]))[0] ?? null);
+    allProblems(tickets.map((ticket, index) => ({ index, problem: criteriaProblem(ticket) })).map(({ index, problem }) => (problem === null ? null : `Ticket ${index + 1}: ${problem}`))));
 
 /** Además de la entrega, dice si cada frase citada está en su página. Una página cerrada no cuenta en contra. */
 async function investigate(question: NonNullable<EvalCase['research']>, cwd: string, agents: Agents, { lab, log }: Bench): Promise<Delivery> {

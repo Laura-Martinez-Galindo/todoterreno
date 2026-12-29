@@ -15,8 +15,8 @@ const vagueProblem = (name: string, text: string): string | null => {
   return word === null ? null : `${name} usa «${word}», que no se puede comprobar. Cámbialo por un número, un tiempo o una acción`;
 };
 
-const firstProblem = (problems: readonly (string | null)[]): string | null => problems.find((problem) => problem !== null) ?? null;
-
+/** Todo junto: una entrega devuelta por partes gasta una sesión por cada parte. */
+export const allProblems = (problems: readonly (string | null)[]): string | null => problems.filter((problem) => problem !== null).join('\n') || null;
 const repeatedId = (items: readonly { readonly id: string }[]): string | null => {
   const ids = items.map(({ id }) => id);
   const repeated = ids.find((id, index) => ids.indexOf(id) !== index);
@@ -29,7 +29,7 @@ const handlesFailure = ({ omissions, requirements }: SpecDraft): boolean =>
 
 /** Lo que una spec debe cumplir y un programa puede comprobar sin opinar. */
 export function specProblem(draft: SpecDraft, previous: Spec | null): string | null {
-  return firstProblem([
+  return allProblems([
     repeatedId(draft.requirements),
     ...draft.requirements.map(({ id, text }) => vagueProblem(id, text)),
     vagueProblem('success', draft.success),
@@ -41,4 +41,4 @@ export function specProblem(draft: SpecDraft, previous: Spec | null): string | n
 }
 
 export const criteriaProblem = ({ criteria, misuse }: Pick<Ticket, 'criteria' | 'misuse'>): string | null =>
-  firstProblem([repeatedId(criteria), ...criteria.map(({ id, then }) => vagueProblem(id, then)), misuseProblem({ criteria, misuse })]);
+  allProblems([repeatedId(criteria), ...criteria.map(({ id, then }) => vagueProblem(id, then)), misuseProblem({ criteria, misuse })]);

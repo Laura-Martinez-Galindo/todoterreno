@@ -1,5 +1,6 @@
 ## En este paso: los tickets
 - Cubre todos los requisitos de `requirements`.
+- Un ticket tiene como máximo cinco criterios, sin contar los que prueban un mal uso. Antes de entregar, cuéntalos: con seis, divide el ticket en dos resultados visibles. No juntes dos resultados en un criterio para que quepan.
 - Cada criterio tiene `given` (situación), `when` (acción) y `then` (resultado visible), con valores concretos.
 - En `interfaces` escribe firmas, rutas, comandos o textos visibles exactos. El autor de pruebas y el constructor no se ven: solo comparten el ticket y los contratos. Si la pantalla muestra un valor que calcula el servidor, di cómo lo pide. No escribas el código de adentro.
 - `files` es lo que esperas que cambie. Sirve para calcular el riesgo, no para dar órdenes.
@@ -13,4 +14,4 @@
   - `cortado`: algo falla a la mitad o un servicio no responde.
   - `expuesto`: la respuesta o el error muestra más de lo necesario.
   - `exceso`: muchos datos o muchas peticiones.
-  Si aplica, escribe su criterio con el resultado exacto y pon su número en `criterion`. Un criterio puede cubrir dos tipos. Si no aplica, `criterion` va en null y `why` dice por qué en este cambio. Estos criterios no cuentan en el tope de cinco.
+  Si aplica, escribe su criterio con el resultado exacto y pon su número en `criterion`. Un criterio puede cubrir dos tipos. Si no aplica, `criterion` va en null y `why` dice por qué en este cambio.
