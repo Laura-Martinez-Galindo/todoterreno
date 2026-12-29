@@ -10,14 +10,18 @@ export async function findKnowledge(deps: Dependencies): Promise<Equip> {
   if (charter === null) throw new Error('Primero cuenta en la ficha del proyecto qué negocio es. Sin eso solo encontraría consejos para cualquiera.');
   log('Investigador: busca lo que hay que saber de este negocio');
   let documents: Document[] = [];
+  let returned = false;
   const input = { charter, stack: await store.stack(), known: config.resources.map(({ where, about }) => `${where}: ${about}`) };
   const found = await withWorkspace(deps, async (workspace) =>
     agents.ask('equip', input, await workspace.empty(), async (output) => {
       const facts = output.documents.flatMap((document) => document.facts);
       const proofs = await checkFacts(facts);
       documents = provenOnly(output.documents, new Map(facts.map((fact, index) => [fact, proofs[index] ?? 'broken'])));
-      // Con un documento comprobado basta para seguir: lo que falte no se escribe, y la persona no pierde lo demás.
-      return documents.length > 0 || facts.length === 0 ? null : quotesProblem(facts, proofs);
+      const wrong = quotesProblem(facts, proofs);
+      if (wrong === null || (returned && documents.length > 0)) return null;
+      // Se devuelve una vez para que corrija la cita o busque otra página. Lo que siga sin comprobarse no se escribe.
+      returned = true;
+      return wrong;
     }),
   );
   const written = (list: readonly Document[]): number => list.reduce((total, { facts }) => total + facts.length, 0);

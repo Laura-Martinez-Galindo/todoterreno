@@ -1,3 +1,5 @@
+import { readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { z } from 'zod';
 import { shellCommands } from '../adapters/commands.ts';
@@ -29,10 +31,22 @@ export async function selfCheck(cwd: string, { gates, env, minutes }: z.infer<ty
   }
 }
 
+/** La nota queda en la carpeta interna de Git: ni ensucia el cambio ni la puede leer el agente. */
+const notePath = async (cwd: string): Promise<string> => join((await git(cwd, 'rev-parse', '--absolute-git-dir')).trim(), 'autocontrol');
+
+/** Qué pasó con el autocontrol de esa carpeta, para el registro. Borra la nota al leerla. */
+export async function selfCheckNote(cwd: string): Promise<string> {
+  const path = await notePath(cwd);
+  const note = await readFile(path, 'utf8').catch(() => 'no corrió antes de entregar');
+  await rm(path, { force: true });
+  return note;
+}
+
 if (import.meta.main) {
   const event = eventSchema.parse(JSON.parse(await text(process.stdin)));
   // Una sola vuelta: si vuelve a fallar, el programa lo comprueba después y gasta un intento.
   const problem = event.stop_hook_active ? null : await selfCheck(event.cwd, planSchema.parse(JSON.parse(process.argv[2] ?? '')));
+  if (!event.stop_hook_active) await writeFile(await notePath(event.cwd), problem === null ? 'pasó antes de entregar' : `devolvió el trabajo en la misma sesión: ${problem.split('\n')[0] ?? ''}`);
   if (problem !== null) {
     console.error(problem);
     process.exitCode = 2;

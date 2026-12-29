@@ -8,6 +8,7 @@ import { resourcesText } from '../core/equipment.ts';
 import { assertBudget, retryText } from '../core/prompt.ts';
 import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Agents, Browser } from '../workflow/ports.ts';
+import { selfCheckNote } from '../hooks/self-check.ts';
 import { claudeArguments } from './arguments.ts';
 import { execute } from './process.ts';
 import { failureReason, readChars, resultOf } from './stream.ts';
@@ -65,6 +66,7 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
     const reply = resultOf(result.stdout);
     if (reply === undefined) throw new Error(`El paso ${step} no devolvió una respuesta válida: ${failureReason(result.stdout, result.stderr)}`);
     meter.usd += reply.total_cost_usd;
+    if (step === 'build') log(`  autocontrol: ${await selfCheckNote(cwd).catch(() => 'sin datos')}`);
     log(`  costo: ${reply.total_cost_usd.toFixed(2)} USD`);
     await record?.({
       at: new Date().toISOString(), step, role: STEPS[step].role, attempt, usd: reply.total_cost_usd,

@@ -13,8 +13,10 @@ import { resourcesText, serversFor } from '../../src/core/equipment.ts';
 import { inputText } from '../../src/core/handoffs.ts';
 import { sensitive } from '../../src/core/inspect.ts';
 import { scaleProblem, strangeColors } from '../../src/core/style.ts';
-import { selfCheck } from '../../src/hooks/self-check.ts';
-import { config, newRepo, question, research, ticketDraft, write } from '../support.ts';
+import { execute } from '../../src/adapters/process.ts';
+import { selfCheck, selfCheckNote } from '../../src/hooks/self-check.ts';
+import { findKnowledge } from '../../src/workflow/equip.ts';
+import { config, newFactory, newRepo, question, research, ticketDraft, write } from '../support.ts';
 
 const decision: Decision = { id: 'D001', spec: 'S001', question: question('business'), proposal: research('https://uno.test'), unproven: [], choice: 'Opción A', contracts: null, correction: null };
 const ticket = { ...ticketDraft, id: 'T001', spec: 'S001', after: [] };
@@ -83,6 +85,33 @@ test('antes de entregar, el constructor recibe el control que falla y su carpeta
   await assert.rejects(access(`${repo}/basura.txt`));
   assert.ok(claudeArguments('build', '', config).includes('--settings'));
   assert.ok(!claudeArguments('tests', '', config).includes('--settings'));
+});
+
+test('queda registrado si el autocontrol corrió', async () => {
+  const repo = await newRepo();
+  const hook = join(import.meta.dirname, '..', '..', 'src', 'hooks', 'self-check.ts');
+  const run = (command: string, active: boolean) => execute(process.execPath, [hook, JSON.stringify({ gates: [{ name: 'tipos', run: command }], env: [], minutes: 1 })], { cwd: repo, input: JSON.stringify({ cwd: repo, stop_hook_active: active }) });
+  assert.equal(await selfCheckNote(repo), 'no corrió antes de entregar');
+  const failed = await run('exit 1', false);
+  assert.equal(failed.code, 2);
+  assert.match(failed.stderr, /«tipos»/);
+  assert.equal((await run('exit 1', true)).code, 0);
+  assert.match(await selfCheckNote(repo), /devolvió/);
+  assert.equal((await run('exit 0', false)).code, 0);
+  assert.match(await selfCheckNote(repo), /pasó/);
+});
+
+test('equipar devuelve una vez las citas falsas y después las quita', async () => {
+  const fact = (quote: string) => ({ claim: 'Algo', url: 'https://a.test', quote, date: '2026' });
+  const document = (...quotes: string[]) => ({ title: 'Facturas', about: 'Antes de cobrar', agents: ['builder' as const], facts: quotes.map(fact) });
+  const factory = await newFactory({ equip: () => ({ documents: [document('cierta', 'cierta', 'falsa')], pages: [], tools: [], missing: [] }) }, { charter: 'ficha.md' }, { 'ficha.md': '## Negocio\nLavandería\n\n## Datos delicados\nTeléfonos\n' });
+  const reasons: (string | null)[] = [];
+  const { agents } = factory.deps;
+  const deps = { ...factory.deps, checkFacts: (facts: readonly { quote: string }[]) => Promise.resolve(facts.map(({ quote }) => (quote === 'falsa' ? 'missing' as const : 'found' as const))), agents: { ...agents, ask: ((step, input, cwd, reject) => agents.ask(step, input, cwd, async (output) => { const reason = (await reject?.(output)) ?? (await reject?.(output)) ?? null; reasons.push(reason); return null; })) as typeof agents.ask } };
+  const { documents } = await findKnowledge(deps);
+  assert.equal(documents[0]?.facts.length, 2);
+  assert.match(reasons[0] ?? '', /falsa/);
+  assert.doesNotMatch(factory.calls[0]?.text ?? '', /Teléfonos/);
 });
 
 const diffOf = (file: string, line: string) => `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1,0 +1 @@\n+${line}\n`;
