@@ -94,7 +94,7 @@ Sus instrucciones, herramientas, permisos y skills, paso por paso: [los agentes]
 - Un cambio aprobado pasó pocos casos, tres veces cada uno: reduce los errores conocidos, no garantiza los demás.
 - Si integras una rama con *squash*, la fábrica no la reconoce como integrada.
 - El equipo rojo entra cuando el riesgo es alto o el programa reconoce una parte delicada. Reconocerla depende de patrones: marca en `risk` lo que mueva dinero o datos ajenos.
-- Todavía no se ha probado con un repositorio y una publicación reales.
+- Se ha probado con agentes de verdad en dos ideas sobre una aplicación inventada, en Windows. Los pull requests y la publicación, solo con un GitHub de mentira.
 
 ## De dónde sale
 
