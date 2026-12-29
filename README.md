@@ -98,4 +98,4 @@ Sus instrucciones, herramientas, permisos y skills, paso por paso: [los agentes]
 
 ## De dónde sale
 
-Las instrucciones y skills adaptan ideas de proyectos con licencia MIT o Apache 2.0: ECC, Superpowers, BMAD Method, OpenSpec, gstack y las skills de Matt Pocock, Addy Osmani y Anthropic. Cada archivo de `skills` nombra sus fuentes.
+Las instrucciones y skills adaptan ideas de proyectos con licencia MIT o Apache 2.0: ECC, Superpowers, BMAD Method, OpenSpec, gstack y las skills de Matt Pocock, Addy Osmani y Anthropic. Cada archivo de `skills` nombra sus fuentes, y las licencias están en [avisos](AVISOS.md).
