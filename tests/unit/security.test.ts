@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { claudeArguments, loadInstructions } from '../../src/adapters/claude.ts';
 import { git, gitWorkspace } from '../../src/adapters/git.ts';
-import type { Input, Output } from '../../src/core/handoffs.ts';
+import { type Input, InvalidDelivery, type Output } from '../../src/core/handoffs.ts';
 import { decisionText } from '../../src/core/present.ts';
 import type { Attack } from '../../src/core/security.ts';
 import { skillsOf } from '../../src/core/skills.ts';
@@ -57,6 +57,19 @@ test('rojo abre el hueco, azul lo vuelve prueba, el constructor lo cierra y rojo
   assert.match(decisionText(state, { kind: 'review-ticket', id: 'T001' }, []), /Ataques que funcionaron y ya se cerraron:\n- negocio: Cobrar[\s\S]*permisos \(resistió\)/);
 });
 
+test('si el equipo rojo no pudo atacar, no se insiste y la persona lo ve antes de aprobar', async () => {
+  const blocked = { attacks: assault().attacks.map((item) => ({ ...item, result: 'untested' as const })) };
+  for (const attack of [() => blocked, () => { throw new InvalidDelivery('No respondió'); }]) {
+    const factory = await newFactory(risky({ attack }));
+    await untilBuilt(factory);
+    const { run } = await factory.ticket();
+    assert.equal(run.status, 'ready', run.reason);
+    assert.equal(factory.calls.filter(({ step }) => step === 'attack').length, 1);
+    const state = await factory.deps.store.state(factory.deps.config);
+    assert.match(decisionText(state, { kind: 'review-ticket', id: 'T001' }, []), /NO PROBÓ NINGÚN ATAQUE[^]*está sin revisar/);
+  }
+});
+
 test('un arreglo que no cierra el hueco no llega a QA: lo detiene la prueba del equipo azul', async () => {
   const factory = await newFactory(risky({
     defend: async (_, cwd) => {
@@ -107,7 +120,6 @@ test('el equipo rojo no puede callar una categoría ni inventar una captura', ()
   const { attacks } = assault();
   assert.equal(attackProblem(attacks, null), null);
   assert.match(attackProblem(attacks.slice(1), null) ?? '', /Falta decir qué pasó con: permisos/);
-  assert.match(attackProblem(attacks.map((item) => ({ ...item, result: 'untested' as const })), null) ?? '', /ningún ataque/);
   assert.match(attackProblem(assault(negative).attacks, ['a.png']) ?? '', /no trae una captura/);
   assert.match(attackProblem(assault({ ...negative, screenshots: ['b.png'] }).attacks, ['a.png']) ?? '', /b\.png no existe/);
 });

@@ -44,7 +44,6 @@ async function withApp<T>(cwd: string, deps: Tools, work: (app: OpenApp | null) 
 export function attackProblem(attacks: readonly Attack[], taken: readonly string[] | null): string | null {
   const missing = ATTACKS.filter((category) => !attacks.some((item) => item.category === category));
   if (missing.length > 0) return `Falta decir qué pasó con: ${missing.join(', ')}. Si no aplica, usa \`untested\` y explica por qué`;
-  if (attacks.every(({ result }) => result === 'untested')) return 'No intentaste ningún ataque';
   if (taken === null) return null;
   const unproven = attacks.find(({ result, screenshots }) => result === 'broke' && screenshots.length === 0);
   if (unproven !== undefined) return `«${unproven.goal}» no trae una captura que lo demuestre`;

@@ -157,8 +157,21 @@ async function check(job: Job & { tests: string }, candidate: string, cwd: strin
   return needsRedTeam(risk, [...record.sensitive, ...record.breaches.map(({ id }) => id)]) ? assault(job, changes, cwd, record, deps) : null;
 }
 
+const NOT_ATTACKED = 'EL EQUIPO ROJO NO PROBÓ NINGÚN ATAQUE. La seguridad de este cambio está sin revisar: que la mire una persona que sepa antes de aprobarlo';
+const notDelivered = (error: unknown): null => {
+  if (error instanceof InvalidDelivery) return null;
+  throw error;
+};
+
 async function assault({ ticket, decisions }: Job, changes: string, cwd: string, record: Record, deps: Dependencies): Promise<Found | null> {
-  const result = await attack({ ticket, decisions: [...decisions], changes, sensitive: record.sensitive, previous: record.breaches }, cwd, deps);
+  const result = await attack({ ticket, decisions: [...decisions], changes, sensitive: record.sensitive, previous: record.breaches }, cwd, deps).catch(notDelivered);
+  // Claude puede negarse a probar ataques. No se insiste ni se da por seguro: lo ve la persona al revisar.
+  if (result === null || ('attacks' in result && result.attacks.every(({ result: outcome }) => outcome === 'untested'))) {
+    deps.log('Equipo rojo: no pudo atacar. Queda escrito para tu revisión');
+    record.notices.push(NOT_ATTACKED);
+    record.attacks = result === null ? [] : result.attacks;
+    return null;
+  }
   if ('problem' in result) return { source: 'abrir la aplicación', detail: result.problem };
   record.attacks = result.attacks;
   const breaches = result.attacks.filter((item) => item.result === 'broke').map((item, index) => ({ ...item, id: `A${record.breaches.length + index + 1}` }));

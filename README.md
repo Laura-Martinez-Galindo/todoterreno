@@ -98,6 +98,7 @@ Para medirlo, cada caso de `evals/pruebas-*` trae soluciones correctas y equivoc
 - **Partes delicadas:** una entrada nueva al servidor, permisos, sesiones, HTML sin limpiar o comandos llaman al equipo rojo, aunque el riesgo sea bajo.
 - **Equipo rojo:** entra después de QA si el riesgo es alto o hay partes delicadas. Ataca solo la copia local y debe decir qué pasó en cada categoría.
 - **Equipo azul:** entra solo si un ataque funcionó. Escribe una prueba que lo repite y otra del uso normal. El programa exige que hoy la primera falle y la segunda pase.
+- Claude puede negarse a probar ataques por su filtro de seguridad. La fábrica no insiste: te avisa al revisar que la seguridad de ese cambio quedó sin probar.
 - El constructor corrige, el programa corre esas pruebas y el equipo rojo vuelve a atacar. Las pruebas quedan en el proyecto.
 - **Avisos para ti:** dependencias nuevas y pruebas quitadas.
 
