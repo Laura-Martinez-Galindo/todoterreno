@@ -5,9 +5,9 @@ import { type Browser, chromium } from 'playwright';
 import type { AppConfig } from '../core/config.ts';
 import { alikeProblem, htmlProblem, type Places } from '../core/screens.ts';
 import type { Preview, ScreenPage } from '../workflow/ports.ts';
+import { PHONE } from './phone.ts';
 
-const PHONE = 360;
-const SIZES = [{ name: 'celular', width: PHONE, height: 740 }, { name: 'computador', width: 1280, height: 800 }];
+const SIZES = [{ name: 'celular', ...PHONE }, { name: 'computador', width: 1280, height: 800 }];
 
 /** Corre dentro de la página: devuelve dónde quedó cada texto visible. */
 const READ_PLACES = `(() => {
@@ -41,7 +41,7 @@ async function look(browser: Browser, file: string, target: string, name: string
 }
 
 const board = (names: readonly string[]): string => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Escoge una pantalla</title>
-<style>body{margin:0;padding:24px;font:16px/1.5 system-ui;background:#eceff1;color:#1b2327}main{display:flex;flex-wrap:wrap;gap:32px}h2{margin:0 0 8px}iframe{border:1px solid #90a0a8;background:#fff}.ancha iframe{width:min(1280px,94vw);height:760px}section>iframe{width:${PHONE}px;height:740px}</style></head>
+<style>body{margin:0;padding:24px;font:16px/1.5 system-ui;background:#eceff1;color:#1b2327}main{display:flex;flex-wrap:wrap;gap:32px}h2{margin:0 0 8px}iframe{border:1px solid #90a0a8;background:#fff}.ancha iframe{width:min(1280px,94vw);height:760px}section>iframe{width:${PHONE.width}px;height:${PHONE.height}px}</style></head>
 <body><h1>Escoge una pantalla</h1><p>En la terminal, escribe el número. Puedes agregar un ajuste, como «2, con el botón arriba».</p>
 <main>${names.map((name, index) => `<section><h2>${index + 1}</h2><iframe src="${name}" sandbox="allow-scripts" title="Opción ${index + 1} en celular"></iframe></section>`).join('')}</main>
 ${names.map((name, index) => `<div class="ancha"><h2>${index + 1}, en computador</h2><iframe src="${name}" sandbox="allow-scripts" title="Opción ${index + 1} en computador"></iframe></div>`).join('')}</body></html>`;

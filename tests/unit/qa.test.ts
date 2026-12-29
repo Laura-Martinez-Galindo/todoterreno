@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { access, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, get } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { freePort, openApp } from '../../src/adapters/app.ts';
@@ -55,6 +56,18 @@ test('el navegador solo recibe acciones de persona, nunca ejecutar código ni su
   assert.doesNotMatch(allowed, /evaluate|run_code|file_upload|browser_drop|install/);
   assert.ok(args.includes('--strict-mcp-config') && args.includes(opened.browser.configFile));
   assert.ok(!claudeArguments('verify', '', config).includes('--mcp-config'));
+});
+
+test('el programa mide si la primera pantalla cabe en un celular', async (t) => {
+  const page = (style: string): string => `import { createServer } from 'node:http'; createServer((_, r) => r.setHeader('content-type', 'text/html; charset=utf-8').end('<meta name=viewport content="width=device-width"><p style="${style}">Pedido de Iván, abonó cero</p>')).listen(Number(process.argv[2]), '127.0.0.1')`;
+  const measure = async (style: string): Promise<string | null> => {
+    const opened = await openApp(appOn(await freePort()), await newRepo({ 'server.js': page(style) }), tmpdir());
+    assert.ok('url' in opened);
+    t.after(() => opened.close());
+    return opened.tooWide();
+  };
+  assert.equal(await measure('margin:0'), null);
+  assert.match(await measure('width:600px') ?? '', /no cabe: «Pedido de Iván, abonó cero»/);
 });
 
 test('la aplicación se abre, guarda solo las capturas citadas y se cierra por completo', async () => {

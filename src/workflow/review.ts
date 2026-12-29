@@ -9,13 +9,15 @@ type Tools = Pick<Dependencies, 'agents' | 'openApp' | 'log'>;
 type Assault = Omit<Input<'attack'>, 'app'>;
 interface Result {
   readonly report: Report | null;
+  /** Medidas de la aplicación que la persona debe conocer. */
+  readonly notes: readonly string[];
   readonly failure: Omit<Failure, 'commit'> | null;
 }
 
 /** Una sesión de QA. */
 export async function review(request: Request, cwd: string, deps: Tools): Promise<Result> {
   const result = await withApp(cwd, deps, (app) => judge(request, cwd, app, deps));
-  return 'problem' in result ? { report: null, failure: { source: 'abrir la aplicación', detail: result.problem } } : result;
+  return 'problem' in result ? { report: null, notes: [], failure: { source: 'abrir la aplicación', detail: result.problem } } : result;
 }
 
 /** Una sesión del equipo rojo, contra la copia local y nada más. */
@@ -52,12 +54,20 @@ export function attackProblem(attacks: readonly Attack[], taken: readonly string
 
 async function judge(request: Request, cwd: string, app: OpenApp | null, deps: Tools): Promise<Result> {
   deps.log(`QA comprueba cada criterio${app === null ? '' : ' usando la aplicación'}`);
-  const input = { ...request, app: app === null ? null : app.url };
+  const notes = await measured(app);
+  const results = [...request.results, ...notes.map((note) => `${note}. Es un fallo si lo causa este cambio; si ya pasaba, no lo reportes: el programa ya le avisa a la persona`)];
+  const input = { ...request, results, app: app?.url ?? null };
   const reject = async (report: Report): Promise<string | null> => reportProblem(report, request, app === null ? null : await app.screenshots());
   const report = await deps.agents.ask('verify', input, cwd, reject, app?.browser);
   await app?.keep(request.ticket.id, cited(report));
   const detail = reportFailure(report);
-  return { report, failure: detail === null ? null : { source: 'QA', detail } };
+  return { report, notes, failure: detail === null ? null : { source: 'QA', detail } };
+}
+
+/** Lo que el programa puede medir en la aplicación sin gastar un agente. */
+async function measured(app: OpenApp | null): Promise<string[]> {
+  const wide = await app?.tooWide() ?? null;
+  return wide === null ? [] : [wide];
 }
 
 /** El navegador muestra la ruta completa; solo cuenta el nombre. */

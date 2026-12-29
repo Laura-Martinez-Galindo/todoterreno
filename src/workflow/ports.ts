@@ -25,6 +25,8 @@ export interface OpenApp {
   readonly browser: Browser;
   /** Navegador y peticiones directas, para el equipo rojo. */
   readonly attacker: Browser;
+  /** Qué no cabe en un celular en la primera pantalla, medido por el programa, o null. */
+  tooWide(): Promise<string | null>;
   /** Capturas y peticiones guardadas que de verdad existen. */
   screenshots(): Promise<string[]>;
   /** Guarda las capturas para la persona y devuelve la carpeta. */

@@ -175,7 +175,8 @@ async function check(job: Job & { tests: string }, candidate: string, cwd: strin
   record.unnoticed = risk === 'low' ? [] : await unnoticed(built, ms, cwd, candidate, workspace, deps);
   const changes = trimOutput(await workspace.diff(job.base, candidate), 60_000);
   const results = resultsText(record, deps);
-  const { report, failure: found } = await review({ ticket, decisions: [...decisions], changes, results, screen: job.screen }, cwd, deps);
+  const { report, notes, failure: found } = await review({ ticket, decisions: [...decisions], changes, results, screen: job.screen }, cwd, deps);
+  record.notices.push(...notes);
   if (report !== null) record.reports = [report];
   if (found !== null) return found;
   // Un hueco que ya se abrió se vuelve a intentar siempre.

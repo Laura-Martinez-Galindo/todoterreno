@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import type { AppConfig } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
 import type { Browser, OpenApp } from '../workflow/ports.ts';
+import { tooWide } from './phone.ts';
 import { cleanEnv, killTree } from './process.ts';
 import { allowOnly } from './proxy.ts';
 import { writeJson } from './store.ts';
@@ -86,11 +87,14 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string, env
     }
     await pause(300);
   }
-  const session = await browserSession(app.browser, [new URL(app.url).host, ...app.allowedHosts]);
+  const hosts = [new URL(app.url).host, ...app.allowedHosts];
+  const session = await browserSession(app.browser, hosts);
   return {
     url: app.url,
     browser: session.browser,
     attacker: session.attacker,
+    // Es una ayuda para QA: si la medición falla, la revisión sigue.
+    tooWide: () => tooWide(app.url, app.browser, hosts).catch(() => null),
     screenshots: async () => (await readdir(session.output)).filter((name) => /\.(png|jpe?g|txt)$/i.test(name)),
     async keep(name, files) {
       const target = join(evidence, name);
