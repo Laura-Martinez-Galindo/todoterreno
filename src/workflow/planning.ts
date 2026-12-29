@@ -96,7 +96,8 @@ async function propose(state: State, spec: Spec, question: Question, deps: Depen
 export async function createTickets(state: State, specId: string, requirements: readonly string[], deps: Dependencies): Promise<void> {
   const spec = specOf(state, specId);
   const decisions = decisionsOf(state, specId);
-  const profiles = Object.keys(deps.config.profiles);
+  // Con las carpetas de cada parte, el planificador no nombra archivos que nadie puede tocar.
+  const profiles = Object.keys(deps.config.profiles).map((name) => `${name}: ${builderPaths(deps.config, name).join(', ')}`);
   const input = { spec, decisions, requirements: [...requirements], profiles, repeatedFailures: repeatedFailures(state.tickets) };
   deps.log('Planificador: divide la especificación en tickets');
   const { tickets } = await inProject(deps, (cwd) => deps.agents.ask('tickets', input, cwd, (plan) => planProblem(plan, spec, input, deps)));

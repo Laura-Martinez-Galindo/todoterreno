@@ -18,7 +18,7 @@ test('una pregunta de negocio va al investigador, con sus fuentes comprobadas, y
   await factory.advance();
   await factory.answer('approve-spec');
   await factory.advance();
-  assert.match(factory.calls.find(({ step }) => step === 'tickets')?.text ?? '', /"choice": "Opción A"/);
+  assert.match(factory.calls.find(({ step }) => step === 'tickets')?.text ?? '', /choice: Opción A/);
 });
 
 test('el investigador debe dar direcciones y el arquitecto archivos que existan', async () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { brief, plain } from './brief.ts';
 import type { Role } from './config.ts';
 import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
 import { decisionSchema, deliverySchema, designSchema, failureSchema, planSchema, questionSchema, reportSchema, researchSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema } from './artifacts.ts';
@@ -7,6 +8,7 @@ import { contractsDraftSchema } from './design.ts';
 import { screensDraftSchema } from './screens.ts';
 import { auditSchema } from './audit.ts';
 import { pipelineDraftSchema, releaseConfigSchema } from './release.ts';
+import { equipSchema } from './equip.ts';
 import { styleDraftSchema } from './style.ts';
 import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
 
@@ -48,6 +50,11 @@ export const STEPS = {
     role: 'researcher', tools: 'web', artifact: 'opciones comparadas', usedBy: ['persona', 'planner'],
     receives: z.strictObject({ question: questionSchema, charter, stack }),
     delivers: researchSchema,
+  },
+  equip: {
+    role: 'researcher', tools: 'web', artifact: 'conocimiento del negocio', usedBy: ['persona', 'programa'],
+    receives: z.strictObject({ charter: z.string(), stack, known: z.array(z.string()) }),
+    delivers: equipSchema,
   },
   design: {
     role: 'architect', tools: 'read', artifact: 'opciones de arquitectura', usedBy: ['persona', 'planner'],
@@ -174,8 +181,8 @@ export type Output<S extends StepName> = z.infer<(typeof STEPS)[S]['delivers']>;
 /** Convierte la entrada validada en el único texto que ve el agente. */
 export function inputText(step: StepName, input: unknown): string {
   const checked: Record<string, unknown> = STEPS[step].receives.parse(input);
-  return Object.entries(checked)
+  return Object.entries(brief(step, checked))
     .filter(([, value]) => value !== null && !(Array.isArray(value) && value.length === 0))
-    .map(([name, value]) => `## ${name}\n${typeof value === 'string' ? value : JSON.stringify(value, null, 1)}`)
+    .map(([name, value]) => `## ${name}\n${plain(value)}`)
     .join('\n\n');
 }

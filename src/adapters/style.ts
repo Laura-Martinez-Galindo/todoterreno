@@ -1,10 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type DesignSystemState, lint } from '@google/design.md/linter';
-import { MAX_STYLE } from '../core/style.ts';
+import { MAX_STYLE, scaleProblem } from '../core/style.ts';
 import type { CheckStyle } from '../workflow/ports.ts';
 
 const clean = (value: string): string => value.replace(/[&<>"';{}]/g, '');
+
+type Size = NonNullable<ReturnType<DesignSystemState['spacing']['get']>>;
+const pixels = (size: Size | undefined): number | null => (size?.unit === 'px' ? size.value : size?.unit === 'rem' ? size.value * 16 : null);
 
 /** Una muestra que la persona entiende sin leer el archivo: colores, letras y los componentes con sus colores reales. */
 function sample({ colors, typography, rounded }: DesignSystemState): string {
@@ -24,6 +27,9 @@ export const styleChecker = (folder: string): CheckStyle => async (markdown) => 
   const wrong = findings.filter(({ severity, rule }) => severity === 'error' || rule === 'contrast-ratio');
   if (wrong.length > 0) return wrong.map(({ path = '', message }) => `${path} ${message}`.trim()).join('\n');
   if (designSystem.colors.size === 0 || designSystem.typography.size === 0) return 'le faltan los colores o las letras al comienzo, entre las líneas ---';
+  const { spacing, typography } = designSystem;
+  const scale = scaleProblem([...spacing.values()].map(pixels).filter((value) => value !== null), [...typography.values()].map(({ fontSize }) => pixels(fontSize)).filter((value) => value !== null));
+  if (scale !== null) return scale;
   await mkdir(folder, { recursive: true });
   await writeFile(join(folder, 'index.html'), sample(designSystem));
   return null;

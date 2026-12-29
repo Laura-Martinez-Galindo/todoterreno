@@ -1,0 +1,26 @@
+# Configuración
+
+`factory.config.json` se lee del último commit, así que un cambio debe estar guardado en Git para tener efecto.
+
+- **`gates`**: controles propios del proyecto, en orden.
+- **`profiles`**: las partes del proyecto: qué carpetas permite cada una y qué skills carga el constructor. `factory:backend` usa la del motor; otra ruta se busca en el proyecto.
+- **`contracts`**: archivos que solo cambia el arquitecto, con tu aprobación.
+- **`risk`**: rutas de riesgo medio y alto. El riesgo decide qué apruebas y cuántas veces revisa QA.
+- **`acceptance`**: `run` corre todas las pruebas de aceptación y `one` solo las que contienen `{name}`, por ejemplo `npx vitest run tests/acceptance -t "{name}"`. Sin `one`, el programa solo comprueba que falle el conjunto.
+- **`acceptance.e2e`**: dónde van las pruebas de la aplicación completa, por ejemplo `["tests/acceptance/e2e/**"]`. Con este campo, cada criterio que se ve en pantalla debe tener la suya. `acceptance.run` debe correrlas también.
+- **`app`**: cómo abrir la aplicación para que QA la use, por ejemplo `{ "start": "npm run dev", "url": "http://localhost:3000/" }`. Acepta `browser` (`chrome` o `msedge`), `waitSeconds` y `allowedHosts`. Sin este campo, QA solo lee el código y lo dice en su informe.
+- **`resources`**: lo que un agente debe conocer de este proyecto. El investigador solo recibe páginas, y los demás solo archivos:
+
+  ```json
+  [{ "where": "docs/conocimiento/iva.md", "about": "Cómo se redondea el IVA. Ábrelo si calculas un cobro", "agents": ["builder", "testAuthor"] }]
+  ```
+
+- **`mcp`**: servidores MCP y quién los usa. `env` lleva nombres de variables, nunca valores. Lo que no esté en `tools` se niega. Un servidor corre con tus permisos: agrega solo los que conozcas y, si se puede, de solo lectura.
+
+  ```json
+  { "pagos": { "command": "npx", "args": ["-y", "servidor-de-pagos@1.2.3"], "env": ["PAGOS_SOLO_LECTURA"], "tools": ["buscar_pago"], "agents": ["architect"] } }
+  ```
+
+- **`limits`**: intentos, revisiones abiertas, tamaños y gasto por sesión.
+
+Un patrón que empieza con `!` excluye archivos. Las aprobaciones, la configuración y `.github` están protegidas siempre.

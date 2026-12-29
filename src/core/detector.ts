@@ -158,7 +158,7 @@ function notices(state: State): string[] {
   return [
     ...repeatedFailures(tickets).map((text) => `Error repetido: ${text}`),
     ...idle.map(({ lesson }) => `${lesson.id} no se ha disparado en ${LESSON_REVIEW_AFTER} cambios. Considera borrarla: ${lesson.title}`),
-    ...(corrected > 0 ? [`Corregiste a un agente ${corrected} vez(es). Para que aprenda de eso: npm run factory -- mejorar planificador`] : []),
+    ...(corrected > 0 ? [`Corregiste a un agente ${corrected} vez(es). Para que aprenda de eso: factory mejorar planificador`] : []),
     ...(openReviews(state) >= config.limits.openReviews ? ['Hay demasiados cambios esperando tu revisión. No se construye otro hasta que revises.'] : []),
   ];
 }

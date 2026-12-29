@@ -45,7 +45,7 @@ export const weakTests = (diff: string): string[] =>
 
 /** Lo que más se equivocan los agentes de código es quién puede hacer qué, y ningún analizador lo ve: se manda a una sesión de ataque. */
 const SENSITIVE: readonly Rule[] = [
-  [/\b(app|router|fastify|server)\.(get|post|put|patch|delete)\(|export (async )?function (GET|POST|PUT|PATCH|DELETE)\b|@(Get|Post|Put|Patch|Delete)(Mapping)?\(|['"]use server['"]/, 'abre una entrada al servidor'],
+  [/\b(app|router|fastify|server)\.(get|post|put|patch|delete)\(|export (async )?function (GET|POST|PUT|PATCH|DELETE)\b|@(Get|Post|Put|Patch|Delete)(Mapping)?\(|['"]use server['"]|(?<!method:\s*)['"`](POST|PUT|PATCH|DELETE)(\s+\/[^'"`]*)?['"`]|@\w+\.route\(|\bHandleFunc\(/, 'abre una entrada al servidor'],
   [/(create|alter|drop) policy|row level security|security definer|service_role|\bgrant \w+/i, 'cambia permisos de la base de datos'],
   [/\b(jwt|jsonwebtoken|bcrypt|argon2|set-cookie|signIn\w*|signUp\w*|resetPassword\w*)\b/i, 'cambia sesiones o contraseñas'],
   [/dangerouslySetInnerHTML|\.innerHTML\s*=|insertAdjacentHTML|v-html|\{@html/, 'muestra HTML sin limpiar'],

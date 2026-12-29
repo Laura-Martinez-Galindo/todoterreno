@@ -10,6 +10,7 @@ export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
   tickets: ['dividir-trabajo', 'requisitos'],
   replan: ['dividir-trabajo', 'requisitos'],
   research: ['investigar'],
+  equip: ['investigar'],
   design: ['decidir-arquitectura'],
   contracts: ['reglas-de-arquitectura'],
   build: ['construir'],

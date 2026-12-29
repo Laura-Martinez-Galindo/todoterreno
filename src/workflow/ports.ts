@@ -108,7 +108,7 @@ export interface Store {
 }
 
 /** Busca cada frase en la página que se cita. */
-type CheckFacts = (facts: readonly Fact[]) => Promise<Proof[]>;
+type CheckFacts = (facts: readonly Pick<Fact, 'url' | 'quote'>[]) => Promise<Proof[]>;
 
 /** Abre las propuestas en un navegador vacío y las deja juntas en una página, o dice qué está mal. */
 export type Preview = (id: string, folder: string, files: readonly string[]) => Promise<{ readonly pages: readonly ScreenPage[] } | { readonly problem: string }>;

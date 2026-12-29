@@ -55,7 +55,7 @@ export function researchProblem(options: readonly { readonly name: string; reado
   return sites.size < 2 ? 'Todo sale de un mismo sitio. Confirma con otra fuente que no dependa de esa' : null;
 }
 
-export const quotesProblem = (facts: readonly Fact[], proofs: readonly Proof[]): string | null => {
+export const quotesProblem = (facts: readonly Pick<Fact, 'url' | 'quote'>[], proofs: readonly Proof[]): string | null => {
   const wrong = facts.flatMap(({ url, quote }, index) => {
     if (proofs[index] === 'missing') return [`${url} no contiene «${quote}»`];
     return proofs[index] === 'broken' ? [`${url} no abre`] : [];

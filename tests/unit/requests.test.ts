@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import test, { type TestContext } from 'node:test';
 import { freePort, openApp } from '../../src/adapters/app.ts';
-import { claudeArguments } from '../../src/adapters/claude.ts';
+import { claudeArguments } from '../../src/adapters/arguments.ts';
 import { appSchema } from '../../src/core/config.ts';
 import { retryText } from '../../src/core/prompt.ts';
 import { config } from '../support.ts';

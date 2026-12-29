@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import test from 'node:test';
-import { claudeArguments, loadInstructions } from '../../src/adapters/claude.ts';
+import { claudeArguments } from '../../src/adapters/arguments.ts';
+import { loadInstructions } from '../../src/adapters/claude.ts';
 import { git, gitWorkspace } from '../../src/adapters/git.ts';
 import { type Input, InvalidDelivery, type Output } from '../../src/core/handoffs.ts';
 import { decisionText } from '../../src/core/present.ts';
@@ -51,7 +52,7 @@ test('rojo abre el hueco, azul lo vuelve prueba, el constructor lo cierra y rojo
   assert.equal(run.failures[0]?.source, 'equipo rojo');
   const retry = factory.calls.filter(({ step }) => step === 'build')[1]?.text ?? '';
   assert.match(retry, /charge\(-5\)[\s\S]*Defensa propuesta: Rechazar valores negativos[\s\S]*src\/sum\.js/);
-  assert.match(factory.calls.at(-1)?.text ?? '', /## previous[\s\S]*"id": "A1"/);
+  assert.match(factory.calls.at(-1)?.text ?? '', /## previous[\s\S]*id: A1/);
   assert.match(await git(factory.repo, 'show', `factory/T001:${TESTS}`), /T001-A1/);
   assert.equal(await git(factory.repo, 'show', 'factory/T001:src/pagos/cobro.js'), CLOSED);
   const state = await factory.deps.store.state(factory.deps.config);

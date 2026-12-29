@@ -64,7 +64,7 @@ export function prepareConfig({ manifest, files, githubBranch }: Found, told: To
     },
     app,
     release: releaseOf(githubBranch, told),
-    risk: { high: ['**/auth/**', '**/*auth*', '**/*pago*', '**/*payment*', '**/*billing*', '**/migrations/**', '**/middleware.*'], medium: ['**'] },
+    risk: { high: ['**/auth/**', '**/*auth*', '**/*pago*', '**/*cobr*', '**/*factura*', '**/*checkout*', '**/*payment*', '**/*billing*', '**/migrations/**', '**/middleware.*'], medium: ['**'] },
     limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 120_000, minutes: 20, usdPerSession: 10 },
     agents: Object.fromEntries((['researcher', 'planner', 'architect', 'testAuthor', 'builder', 'qa'] as const).map((role) => [role, { model: role === 'builder' ? 'sonnet' : 'opus', maxUsd: 3 }])),
   };

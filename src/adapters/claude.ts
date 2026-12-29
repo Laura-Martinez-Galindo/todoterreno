@@ -4,40 +4,16 @@ import { z } from 'zod';
 import type { Config } from '../core/config.ts';
 import type { Session } from '../core/health.ts';
 import { InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../core/handoffs.ts';
-import { editRules } from '../core/policy.ts';
+import { resourcesText } from '../core/equipment.ts';
 import { assertBudget, retryText } from '../core/prompt.ts';
 import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Agents, Browser } from '../workflow/ports.ts';
+import { claudeArguments } from './arguments.ts';
 import { execute } from './process.ts';
 import { failureReason, readChars, resultOf } from './stream.ts';
 
-const READ = ['Read', 'Glob', 'Grep'];
-const TOOLS = { web: ['WebSearch', 'WebFetch'], read: READ, edit: [...READ, 'Edit', 'Write'] } as const;
-
-/** Los papeles de la fábrica no se leen solos: cada paso ya recibe los que le tocan. Así no llenan el contexto. */
-const PAPERS = ['factory/**', '.factory/**'].map((folder) => `Read(${folder})`);
-
-/** Ningún rol recibe terminal: los comandos conocidos los ejecuta el programa. */
-export function claudeArguments(step: StepName, instructions: string, config: Config, browser?: Browser, folders: readonly string[] = []): string[] {
-  const { role, tools, delivers } = STEPS[step];
-  const names = TOOLS[tools].join(',');
-  const edits = editRules(folders);
-  // Editar no se permite a secas: solo en las carpetas de este paso.
-  const allowed = [...(tools === 'edit' ? [...READ, ...edits.allow] : TOOLS[tools]), ...(browser?.tools ?? [])].join(',');
-  return [
-    '--print', '--output-format', 'stream-json', '--verbose', '--no-session-persistence',
-    '--restricted', '--strict-mcp-config', '--permission-prompts', 'none',
-    '--permission-mode', 'default',
-    '--tools', names, '--allowedTools', allowed,
-    '--disallowedTools', [...PAPERS, ...(tools === 'edit' ? edits.deny : [])].join(','),
-    ...(browser === undefined ? [] : ['--mcp-config', browser.configFile]),
-    '--model', config.agents[role].model,
-    '--max-budget-usd', String(config.agents[role].maxUsd),
-    '--append-system-prompt', instructions,
-    '--json-schema', JSON.stringify(z.toJSONSchema(delivers, { target: 'draft-7' })),
-  ];
-}
-
+/** El cambio y el dibujo escogido los entrega la fábrica, pero son código: no cuentan como papeles. */
+const codeIn = (input: object): number => [...('changes' in input ? [input.changes] : []), ...('screen' in input ? [input.screen] : [])].reduce<number>((total, part) => total + (typeof part === 'string' ? part.length : 0), 0);
 /**
  * Lo propio del rol, del paso y sus skills, y al final las reglas de todos.
  * `changes` reemplaza archivos en memoria para medir unas instrucciones antes de guardarlas.
@@ -67,11 +43,23 @@ interface Options {
   readonly record?: (session: Session) => Promise<void>;
 }
 
+interface Call {
+  readonly step: StepName;
+  readonly instructions: string;
+  readonly prompt: string;
+  /** Cuántos caracteres del pedido son código. */
+  readonly code: number;
+  readonly attempt: number;
+  readonly cwd: string;
+  readonly folders: readonly string[];
+  readonly browser: Browser | undefined;
+}
+
 export function claudeAgents(config: Config, engine: string, log: (message: string) => void, { changes, meter = { usd: 0 }, record }: Options = {}): Agents {
-  async function call(step: StepName, instructions: string, task: string, attempt: number, cwd: string, folders: readonly string[], browser?: Browser): Promise<unknown> {
+  async function call({ step, instructions, prompt, code, attempt, cwd, folders, browser }: Call): Promise<unknown> {
     const result = await execute(config.claude, claudeArguments(step, instructions, config, browser, folders), {
       cwd,
-      input: task,
+      input: prompt,
       timeoutMs: config.limits.minutes * 60_000,
     });
     const reply = resultOf(result.stdout);
@@ -80,7 +68,7 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
     log(`  costo: ${reply.total_cost_usd.toFixed(2)} USD`);
     await record?.({
       at: new Date().toISOString(), step, role: STEPS[step].role, attempt, usd: reply.total_cost_usd,
-      seconds: Math.round(reply.duration_ms / 1000), given: instructions.length + task.length, read: readChars(result.stdout),
+      seconds: Math.round(reply.duration_ms / 1000), given: instructions.length + prompt.length - code, read: readChars(result.stdout) + code,
     });
     if (result.code !== 0 || reply.is_error) throw new Error(`El paso ${step} falló: ${reply.result ?? 'sin detalle'}`);
     return reply.structured_output;
@@ -89,7 +77,7 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
     spentUsd: () => meter.usd,
     async ask(step, input, cwd, reject, browser) {
       const instructions = await loadInstructions(engine, step, changes, input);
-      const task = inputText(step, input);
+      const task = [inputText(step, input), resourcesText(config, STEPS[step].role)].filter((part) => part !== null).join('\n\n');
       assertBudget(`Instrucciones de ${step}`, instructions, config.limits.instructionChars);
       assertBudget(`Entrada de ${step}`, task, config.limits.inputChars);
       const folders = 'folders' in input ? input.folders : [];
@@ -97,7 +85,7 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
       let problem = '';
       // Una entrega inválida se devuelve con el motivo. La tercera oportunidad es solo para quien corrigió lo anterior y falló en otra cosa.
       for (let attempt = 1; attempt <= 3; attempt++) {
-        const reply = await call(step, instructions, prompt, attempt, cwd, folders, browser);
+        const reply = await call({ step, instructions, prompt, code: codeIn(input), attempt, cwd, folders, browser });
         const parsed = STEPS[step].delivers.safeParse(reply);
         const output = parsed.data as Output<typeof step>;
         const reason = parsed.success ? ((await reject?.(output)) ?? null) : z.prettifyError(parsed.error);

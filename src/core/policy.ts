@@ -1,10 +1,11 @@
 import type { Risk, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
+import { KNOWLEDGE } from './equip.ts';
 import { PIPELINE_PATHS } from './release.ts';
 
 const ORDER: readonly Risk[] = ['low', 'medium', 'high'];
 /** Ningún agente toca esto, aunque la configuración del proyecto lo permita. */
-const PROTECTED = ['factory/**', '.factory/**', 'factory.config.json', '.github/**', '.git/**', '.claude/**'];
+const PROTECTED = ['factory/**', '.factory/**', 'factory.config.json', '.github/**', '.git/**', '.claude/**', `${KNOWLEDGE}/**`];
 
 /** `.github` solo se abre para el paso que prepara la publicación, que recibe exactamente esas carpetas. */
 const protectedFrom = (allowed: readonly string[]): string[] =>

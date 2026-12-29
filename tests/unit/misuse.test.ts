@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import test from 'node:test';
-import { claudeArguments } from '../../src/adapters/claude.ts';
+import { claudeArguments } from '../../src/adapters/arguments.ts';
 import { fileLab } from '../../src/adapters/lab.ts';
 import { passesProgram } from '../../src/core/evals.ts';
 import { doubtful, misuseProblem } from '../../src/core/misuse.ts';

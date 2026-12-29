@@ -2,8 +2,8 @@ import type { StepName } from './handoffs.ts';
 
 /** Secciones de la ficha del proyecto y qué paso lee cada una. Lo que no tenga una de estas secciones llega a planificador y arquitecto. */
 const READERS: Readonly<Record<string, readonly StepName[]>> = {
-  negocio: ['spec', 'research', 'design', 'style'],
-  tamaño: ['spec', 'research', 'design'],
+  negocio: ['spec', 'research', 'equip', 'design', 'style'],
+  tamaño: ['spec', 'research', 'equip', 'design'],
   'datos delicados': ['spec', 'design', 'audit'],
   publicación: ['design', 'pipeline'],
 };

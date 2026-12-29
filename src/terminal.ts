@@ -1,4 +1,5 @@
 import type { Interface } from 'node:readline/promises';
+import { documentPreview, type Document, type Equip } from './core/equip.ts';
 import type { PersonAction, State } from './core/state.ts';
 import type { Found, Told } from './core/prepare.ts';
 import { chosenText } from './core/present.ts';
@@ -45,4 +46,17 @@ export async function askProject(terminal: Interface, { githubBranch }: Found): 
   const pulls = githubBranch !== null && /^s/i.test(await ask('¿Quieres que la fábrica suba los cambios a GitHub y abra pull requests? (sí o no)'));
   const url = pulls ? await ask('¿En qué dirección https:// la ven tus usuarios? Enter si todavía no está publicada') : '';
   return { business, size, delicate, rules, pulls, url };
+}
+
+/** La persona lee cada documento antes de que un agente lo dé por cierto. */
+export async function askKnowledge(terminal: Interface, { documents, pages }: Equip): Promise<{ documents: Document[]; pages: Equip['pages'] }> {
+  const yes = async (question: string): Promise<boolean> => /^s/i.test((await terminal.question(`\n${question} (sí o no)\n> `)).trim());
+  const kept: Document[] = [];
+  for (const document of documents) if (await yes(`${documentPreview(document)}\n\n¿Lo guardo?`)) kept.push(document);
+  const list = pages.map(({ url, about }) => `- ${url}: ${about}`).join('\n');
+  return { documents: kept, pages: pages.length > 0 && (await yes(`Sitios donde empezaría a buscar el investigador:\n${list}\n\n¿Los guardo?`)) ? pages : [] };
+}
+
+export function requirePerson(): void {
+  if (!process.stdin.isTTY) throw new Error('Solo una persona puede decidir, desde una terminal interactiva.');
 }

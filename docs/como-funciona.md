@@ -1,0 +1,129 @@
+# Cómo funciona
+
+## Cómo se adapta a cada proyecto
+
+Los agentes son los mismos en todos lados. Lo que cambia está en el repositorio de cada proyecto:
+
+- **`ficha.md`** (`charter`): negocio, tamaño, datos delicados, reglas y publicación. Cada agente recibe solo sus secciones. El investigador, que tiene internet, no recibe datos delicados ni reglas.
+- **Tecnologías:** el programa lee las versiones instaladas. El constructor recibe además la documentación que traen las librerías en `node_modules`.
+- **Recursos** (`resources`): normas, manuales o cálculos del negocio. Cada agente ve una línea por recurso que diga cuándo abrirlo, y lo lee solo si su tarea lo pide. `equipar` propone los primeros: el investigador busca, el programa borra lo que no encuentra en la página citada y tú lees cada documento antes de que quede.
+- **Servidores MCP** (`mcp`): vacío por defecto. QA ya trae su navegador, y la documentación de las librerías se lee de `node_modules`. Agrega uno solo si da algo que no está en el código, como los datos de un servicio externo. El investigador no puede tener ninguno: juntaría datos tuyos con internet.
+- **`DESIGN.md`** (`style`) y **reglas de arquitectura** (`contracts`): los aprueba la persona; las reglas las hace cumplir el programa.
+
+## Qué entra en el contexto
+
+Las especificaciones, decisiones y tickets se guardan en `factory/`, en el repositorio del proyecto. Ningún agente puede abrir esa carpeta: el programa le da solo lo de su paso, y de una decisión, solo lo que escogiste. `salud` muestra qué parte del contexto de cada agente fueron instrucciones y papeles, y cuál lo que fue a leer.
+
+## La bandeja
+
+Si un agente ve algo que arreglar fuera de su paso, lo deja en `later`. El programa quita repetidos y te lo muestra en `decidir`, después de lo demás. Si aceptas, pasa al planificador como cualquier idea. Si no, guarda tu motivo y no lo vuelve a preguntar.
+
+## Pull requests y publicación
+
+Con `release` en la configuración:
+
+1. Si GitHub no corre los mismos controles que este computador, el encargado de publicación escribe los archivos. El programa fija cada acción a su commit y rechaza los que den claves a código sin aprobar. Tú los revisas.
+2. Cada ticket listo abre un pull request con su evidencia. No se une si GitHub no terminó o falló.
+3. Al aprobarlo en `decidir`, el programa sube a la rama principal justo el commit que se probó.
+4. `decidir` te ofrece publicar. El programa espera a que `production.url` abra y a que `production.version` muestre ese commit.
+5. Si no queda bien, decides si vuelve a la versión anterior. Los datos que cambiaron no se recuperan.
+
+Los controles y la aplicación no reciben las variables de este computador, salvo las básicas y las que nombre `env`. Solo el comando de publicar las recibe.
+
+## Lo que falta y lo que aprende
+
+`src/core/detector.ts` mira el proyecto y lista lo que falta: preguntas sin opciones, decisiones sin contratos, requisitos sin ticket, tickets detenidos y fallos sin una prueba que los evite. `seguir` atiende esa lista.
+
+Cuando QA o una persona encuentra algo que los controles no vieron, el autor de pruebas propone una regla. El programa exige que detecte el fallo original, acepte su corrección y no moleste en otros trabajos. Tú decides si queda.
+
+## Cómo mejoran los agentes
+
+`mejorar <agente>` hace esto con el planificador, el investigador, el arquitecto, QA, el autor de pruebas, el constructor y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:
+
+1. Si corregiste una especificación, el evaluador inventa un caso con el mismo error y datos falsos. El caso queda solo si el agente vuelve a fallar.
+2. El evaluador responde entregas cuya respuesta ya se conoce. Si se equivoca, no se mide nada.
+3. Cada caso corre tres veces. Lo que se puede comprobar con un patrón lo comprueba el programa; lo demás lo responde el evaluador, con una cita que el programa busca en la entrega.
+4. Si algo falla, el evaluador propone hasta dos ediciones pequeñas. El programa las prueba en memoria con los mismos casos y con los reservados, que el evaluador no vio.
+5. Solo queda la propuesta que mejora algo sin empeorar nada. No se aplica hasta que la aceptas en `mejoras`.
+
+Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `estado` te avisa cuando hay correcciones pendientes.
+
+## Cómo planifica
+
+1. El planificador lee el código y entrega una especificación con lo que ya existe, lo que supuso y hasta cinco preguntas. Cada pregunta dice qué cambia según la respuesta.
+2. Tú respondes. El planificador reescribe la especificación con tus respuestas y puede abrir otra ronda, hasta tres.
+3. Apruebas el resultado y lo divide en tickets.
+
+`src/core/plan-check.ts` devuelve la entrega si usa palabras que no se pueden medir, si no dice qué pasa cuando algo falla o si cita un archivo que no existe.
+
+## Cómo investiga
+
+1. El investigador tiene internet y no ve el código. Cada dato lleva la dirección, la fecha y la frase exacta de la página.
+2. El programa abre cada página y busca esa frase. Si no está, se la devuelve una vez.
+3. Cada opción debe traer algo en contra, y no todo puede salir del mismo sitio.
+4. Tú ves los datos y cuáles no se pudieron comprobar, por ejemplo porque el sitio pide sesión.
+
+## Cómo decide la arquitectura
+
+1. El arquitecto compara dos o tres opciones con archivos del proyecto como fuente. Una debe usar lo que ya existe; si todas agregan piezas nuevas, el programa las devuelve.
+2. Ves cada opción con lo nuevo que habría que mantener, qué falla primero y qué te haría cambiar de idea. Tú eliges.
+3. El arquitecto vuelve esa decisión tipos y reglas. Por cada regla entrega un ejemplo que la rompe y otro que la cumple: el programa prueba ambos, y una regla que no detecta el suyo se devuelve.
+4. Revisas las reglas y lo que ningún programa puede cuidar por ti.
+
+Para que una regla sirva, uno de los `gates` del proyecto debe correrla: el linter, los tipos o una prueba.
+
+## Cómo se prueba el mal uso
+
+Cada ticket responde seis preguntas fijas: qué pasa con un dato ajeno, una acción repetida, un valor inválido, un corte a la mitad, una respuesta que muestra de más y un exceso de datos.
+
+- Si algo aplica, tiene su criterio y su prueba, como cualquier otro. Si no aplica, el motivo lo lees antes de aprobar.
+- Si el código construido abre una entrada al servidor y el plan dijo que nadie ajeno podía llegar, el programa te avisa.
+- No depende del equipo rojo, que ataca después y busca lo que nadie previó.
+
+Claude Code solo tiene permiso de escribir en las carpetas de cada paso. El programa lo comprueba otra vez al final, y `revisar` lo prueba en tu computador.
+
+## Cómo construye
+
+Cuando el constructor cree que terminó, el programa corre los controles que él puede ver (`src/hooks/self-check.ts`). Si uno falla, lo corrige ahí mismo, con el código que ya leyó. Las pruebas de aceptación del ticket no se le muestran: las corre el programa después.
+
+## Cómo se escriben las pruebas
+
+1. El autor de pruebas lee el ticket y el código de hoy. No ve la implementación, y el constructor no ve las pruebas.
+2. El programa corre la prueba de cada criterio antes de construir. Todas deben fallar, menos las que su autor declare en `already`. Si algo no cuadra, se las devuelve una vez con el motivo.
+3. Cuando el cambio pasa, el programa repite las pruebas dos veces. Si alguna falla sin cambiar nada, el resultado es inestable y vuelve al constructor.
+4. Luego rompe hasta seis líneas nuevas a propósito (`src/core/mutants.ts`). Las que ninguna prueba nota llegan a QA y a ti. En riesgo bajo no lo hace.
+
+El programa también rechaza pruebas saltadas, con esperas fijas, con azar o que siempre dan verde (`src/core/inspect.ts`).
+
+Para medirlo, cada caso de `evals/pruebas-*` trae soluciones correctas y equivocadas en `versiones`: unas buenas pruebas aceptan las primeras y rechazan las otras.
+
+## Cómo se cuida la seguridad
+
+- **Claves:** si una línea nueva trae una clave conocida, el cambio vuelve al constructor. El informe dice dónde, nunca el valor.
+- **Partes delicadas:** una entrada nueva al servidor, permisos, sesiones, HTML sin limpiar o comandos llaman al equipo rojo, aunque el riesgo sea bajo.
+- **Equipo rojo:** entra después de QA si el riesgo es alto o hay partes delicadas. Lee el código y señala qué protección falta y cómo comprobarlo.
+- **Equipo azul:** comprueba cada sospecha con una prueba que la repite y otra del uso normal. El programa exige que hoy la primera falle y la segunda pase. Si no se confirma, no detiene el cambio.
+- **`liveAttack`:** además, el equipo rojo ataca la copia local abierta. Está apagado porque el filtro de seguridad de Claude suele frenarlo. Si lo frena, te avisa.
+- El constructor corrige, el programa corre esas pruebas y el equipo rojo vuelve a revisar. Las pruebas quedan en el proyecto.
+- **Avisos para ti:** dependencias nuevas y pruebas quitadas.
+
+Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de dependencias (`npm audit --audit-level=high`), gitleaks y semgrep. Ninguno de ellos detecta bien quién puede hacer qué: para eso está el equipo rojo.
+
+## Cómo revisa QA
+
+1. El programa abre la aplicación del cambio y prepara un navegador vacío, sin tus sesiones. Si no abre, el motivo vuelve al constructor.
+2. QA usa la aplicación criterio por criterio. Solo puede hacer lo que haría una persona: no ejecuta código en la página ni sube archivos.
+3. El navegador solo llega a la aplicación y a los sitios de `allowedHosts`. Lo demás lo bloquea `src/adapters/proxy.ts`.
+4. `src/workflow/review.ts` devuelve el informe si falta un criterio, si no usó la aplicación o si cita una captura que no existe.
+5. Las capturas citadas quedan en `.factory/evidence/<ticket>`. En riesgo alto, otra sesión sin memoria de la primera intenta romper el cambio.
+
+## Carpetas
+
+| Carpeta | Hace | No puede |
+| --- | --- | --- |
+| `src/core` | Decide: riesgo, permisos, formatos y faltantes | Usar disco, procesos o red |
+| `src/workflow` | Ordena los pasos | Conocer Git o Claude |
+| `src/adapters` | Habla con Git, Claude Code, internet y la terminal | Decidir el orden |
+| `agents`, `skills` | Instrucciones cortas | Repetir reglas que ya aplica el código |
+
+En cada proyecto, `factory/` guarda especificaciones, decisiones, tickets y aprobaciones.

@@ -70,7 +70,7 @@ function advice(roles: readonly RoleHealth[], { built, sources }: Flow): string[
   const enough = roles.filter(({ sessions, role }) => sessions >= ENOUGH && role !== 'evaluador');
   const top = sources[0];
   return [
-    ...enough.filter(({ returned }) => returned > OFTEN).map(({ role, returned }) => `Al agente «${role}» se le devuelve ${percent(returned)} de sus entregas. Mídelo: npm run factory -- mejorar ${role}`),
+    ...enough.filter(({ returned }) => returned > OFTEN).map(({ role, returned }) => `Al agente «${role}» se le devuelve ${percent(returned)} de sus entregas. Mídelo: factory mejorar ${role}`),
     ...enough.filter(({ text }) => text > HEAVY).map(({ role, text }) => `El agente «${role}» gasta ${percent(text)} de su contexto en instrucciones y papeles, no en código. Conviene recortarlos`),
     ...(top !== undefined && built >= ENOUGH && top[1] / built > OFTEN ? [`«${top[0]}» devolvió ${top[1]} de ${built} tickets. Falta prevenirlo antes, con una regla o en la planeación`] : []),
   ];

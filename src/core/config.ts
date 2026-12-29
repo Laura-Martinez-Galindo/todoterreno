@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { resourceSchema, serverSchema } from './equipment.ts';
 import { releaseConfigSchema } from './release.ts';
 
 const command = z.strictObject({ name: z.string().min(1), run: z.string().min(1) });
@@ -40,6 +41,10 @@ export const configSchema = z.strictObject({
   contracts: z.array(z.string()),
   /** Perfiles del constructor. `factory:x` carga skills/x.md del motor; lo demás es una ruta del proyecto. */
   profiles: z.record(z.string(), z.strictObject({ paths, skills: z.array(z.string()) })),
+  /** Lo que un agente debe conocer de este proyecto. Recibe la lista y abre solo lo que necesita. */
+  resources: z.array(resourceSchema).max(30).default([]),
+  /** Servidores MCP propios del proyecto. El navegador de QA no va aquí: ya viene. */
+  mcp: z.record(z.string().regex(/^[a-z][\w-]*$/), serverSchema).default({}),
   /** Cómo abrir la aplicación para que QA la use. null si el proyecto no se puede abrir en un navegador. */
   app: appSchema.nullable().default(null),
   /** Pull requests, controles en GitHub y publicación. null: todo queda en este computador. */

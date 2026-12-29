@@ -101,6 +101,12 @@ typography:
   body-md:
     fontFamily: Georgia
     fontSize: 1rem
+  title:
+    fontFamily: Georgia
+    fontSize: 24px
+  small:
+    fontFamily: Georgia
+    fontSize: 14px
 components:
   button:
     backgroundColor: "{colors.primary}"

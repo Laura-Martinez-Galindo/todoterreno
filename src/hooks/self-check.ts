@@ -1,0 +1,40 @@
+import { text } from 'node:stream/consumers';
+import { z } from 'zod';
+import { shellCommands } from '../adapters/commands.ts';
+import { git } from '../adapters/git.ts';
+import { cleanEnv } from '../adapters/process.ts';
+import { trimOutput } from '../core/prompt.ts';
+
+/**
+ * Corre los controles visibles cuando el constructor cree que terminó. Si uno falla, lo corrige en la misma sesión,
+ * con el código que ya leyó, en lugar de gastar otro intento. Las pruebas de aceptación no están aquí: no las puede ver.
+ */
+export const planSchema = z.strictObject({ gates: z.array(z.strictObject({ name: z.string(), run: z.string() })), env: z.array(z.string()), minutes: z.number() });
+const eventSchema = z.object({ cwd: z.string(), stop_hook_active: z.boolean().default(false) });
+
+/** Lo que falla, o null. Deja la carpeta como estaba: lo que genere un control no es trabajo del constructor. */
+export async function selfCheck(cwd: string, { gates, env, minutes }: z.infer<typeof planSchema>): Promise<string | null> {
+  const untracked = async (): Promise<string[]> => (await git(cwd, 'ls-files', '--others', '--exclude-standard', '-z')).split('\0').filter((name) => name !== '');
+  const before = new Set(await untracked());
+  const commands = shellCommands(minutes, cleanEnv(env));
+  try {
+    for (const { name, run } of gates) {
+      const { ok, output } = await commands.run(run, cwd);
+      if (!ok) return `El control «${name}» falla con tu cambio. Corrige la causa y vuelve a entregar:\n${trimOutput(output)}`;
+    }
+    return null;
+  } finally {
+    const made = (await untracked()).filter((name) => !before.has(name));
+    if (made.length > 0) await git(cwd, 'clean', '-fq', '--', ...made);
+  }
+}
+
+if (import.meta.main) {
+  const event = eventSchema.parse(JSON.parse(await text(process.stdin)));
+  // Una sola vuelta: si vuelve a fallar, el programa lo comprueba después y gasta un intento.
+  const problem = event.stop_hook_active ? null : await selfCheck(event.cwd, planSchema.parse(JSON.parse(process.argv[2] ?? '')));
+  if (problem !== null) {
+    console.error(problem);
+    process.exitCode = 2;
+  }
+}

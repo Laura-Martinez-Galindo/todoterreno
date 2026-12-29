@@ -1,7 +1,8 @@
 {
   "name": "software-factory",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "private": true,
+  "description": "Una fábrica de software con Claude Code: el programa controla el flujo, los agentes trabajan dentro de sus límites y una persona decide",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -15,6 +16,7 @@
     "lint": "eslint .",
     "unused": "knip",
     "test": "node --test \"tests/**/*.test.ts\"",
+    "docs": "node src/docs.ts",
     "check": "npm run types && npm run lint && npm run unused && npm test"
   },
   "dependencies": {

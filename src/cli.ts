@@ -23,8 +23,8 @@ import type { PersonAction } from './core/state.ts';
 import { improvementText, type Measured } from './core/evals.ts';
 import { healthText } from './core/health.ts';
 import { decisionText, missingText } from './core/present.ts';
-import { inspectProject, saveProject } from './adapters/prepare.ts';
-import { askApproval, askPerson, askProject } from './terminal.ts';
+import { equip, prepare } from './setup.ts';
+import { askApproval, askPerson, requirePerson } from './terminal.ts';
 import { advance } from './workflow/advance.ts';
 import { decide } from './workflow/decide.ts';
 import type { Bench } from './workflow/attempt.ts';
@@ -34,9 +34,10 @@ import { createSpec } from './workflow/planning.ts';
 import type { Dependencies } from './workflow/ports.ts';
 import { reproduce } from './workflow/signals.ts';
 
-const HELP = `Uso: npm run factory -- <comando>
+const HELP = `Uso: factory <comando>
 
   preparar           Configura la fábrica en un proyecto: lee sus tecnologías y te hace seis preguntas
+  equipar            El investigador busca lo que hay que saber de tu negocio y tú decides qué aprende la fábrica
   revisar            Comprueba que los agentes no salgan de su carpeta
   pedir "<idea>"     Empieza una función nueva. También: pedir --archivo <ruta>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
@@ -92,7 +93,7 @@ async function proceed(deps: Context): Promise<void> {
   await requireDoctor(deps.repo, deps.config);
   const missing = await advance(deps);
   log(`\n${missingText(missing)}`);
-  if (missing.person.length > 0) log('\nCuando quieras: npm run factory -- decidir');
+  if (missing.person.length > 0) log('\nCuando quieras: factory decidir');
 }
 
 async function decidePending(deps: Context): Promise<void> {
@@ -113,7 +114,7 @@ async function decidePending(deps: Context): Promise<void> {
   } finally {
     terminal.close();
   }
-  log('\nNo hay más decisiones por ahora. Continúa con: npm run factory -- seguir');
+  log('\nNo hay más decisiones por ahora. Continúa con: factory seguir');
 }
 
 const benchOf = ({ config }: Context): Bench => ({ lab: fileLab(engine, config, log), config, log });
@@ -125,7 +126,7 @@ async function improveAgent(agent: string | undefined, deps: Context): Promise<v
   if (step === undefined) throw new Error('Di qué agente medir: mejorar planificador, tickets, investigador, arquitecto, reglas, qa, pruebas, constructor, rojo o azul.');
   await requireDoctor(deps.repo, deps.config);
   const bench = benchOf(deps);
-  if ((await bench.lab.improvements()).some(({ accepted }) => accepted === null)) throw new Error('Hay una mejora esperando tu decisión: npm run factory -- mejoras');
+  if ((await bench.lab.improvements()).some(({ accepted }) => accepted === null)) throw new Error('Hay una mejora esperando tu decisión: factory mejoras');
   const { signals } = await deps.store.state(deps.config);
   for (const signal of signals.filter((entry) => entry.result === null && entry.step === step)) {
     const result = await reproduce(signal, bench);
@@ -133,7 +134,7 @@ async function improveAgent(agent: string | undefined, deps: Context): Promise<v
     log(`${signal.id}: ${result}`);
   }
   const improvement = await improve(step, bench);
-  if (improvement !== null) log(`\n${improvementText(improvement)}\n\nTodavía no se aplicó. Para decidir: npm run factory -- mejoras`);
+  if (improvement !== null) log(`\n${improvementText(improvement)}\n\nTodavía no se aplicó. Para decidir: factory mejoras`);
 }
 
 async function decideImprovements(deps: Context): Promise<void> {
@@ -152,10 +153,6 @@ async function decideImprovements(deps: Context): Promise<void> {
   log('\nNo hay más mejoras por decidir.');
 }
 
-function requirePerson(): void {
-  if (!process.stdin.isTTY) throw new Error('Solo una persona puede decidir, desde una terminal interactiva.');
-}
-
 async function changedFiles({ kind, id }: PersonAction, { repo }: Context): Promise<string[]> {
   if (!kind.startsWith('review-')) return [];
   const names = await git(repo, 'diff', '--name-only', '--no-renames', '-z', `HEAD...factory/${id}`);
@@ -164,7 +161,7 @@ async function changedFiles({ kind, id }: PersonAction, { repo }: Context): Prom
 
 async function jotDown(title: string | undefined, { store }: Context): Promise<void> {
   if (title === undefined || title.trim() === '') throw new Error('Escribe entre comillas lo que quieres dejar anotado.');
-  log(`${await jot(title, store)} quedó en la bandeja. Para planearla: npm run factory -- decidir`);
+  log(`${await jot(title, store)} quedó en la bandeja. Para planearla: factory decidir`);
 }
 
 async function health({ repo, store, config }: Context): Promise<void> {
@@ -172,6 +169,7 @@ async function health({ repo, store, config }: Context): Promise<void> {
 }
 
 const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undefined) => Promise<void>>> = {
+  equipar: equip,
   seguir: proceed,
   decidir: decidePending,
   anotar: (deps, title) => jotDown(title, deps),
@@ -187,23 +185,10 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
   },
 };
 
-async function prepare(): Promise<void> {
-  requirePerson();
-  const repo = (await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim();
-  const found = await inspectProject(repo);
-  const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    const gaps = await saveProject(repo, found, await askProject(terminal, found));
-    log(`\nCreé factory.config.json y ficha.md. Léelos.${gaps.length > 0 ? `\n\nPara completar:\n${gaps.map((gap) => `- ${gap}`).join('\n')}` : ''}\n\nCuando estén bien, guárdalos en Git y sigue con: npm run factory -- revisar`);
-  } finally {
-    terminal.close();
-  }
-}
-
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { archivo: { type: 'string' } } });
   const [command = '', argument] = positionals;
-  if (command === 'preparar') return prepare();
+  if (command === 'preparar') return prepare(log);
   if (command === 'pedir') return request(argument, values.archivo);
   const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
   if (run === undefined) {

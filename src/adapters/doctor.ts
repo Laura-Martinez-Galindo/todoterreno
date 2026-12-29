@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { AppConfig, Config } from '../core/config.ts';
 import { browserSession } from './app.ts';
-import { claudeArguments } from './claude.ts';
+import { claudeArguments } from './arguments.ts';
 import { execute } from './process.ts';
 import { readJson, writeJson } from './store.ts';
 import { failureReason } from './stream.ts';
@@ -38,7 +38,7 @@ async function claudeVersion(config: Config): Promise<string> {
 export async function requireDoctor(repo: string, config: Config): Promise<void> {
   const pass = await readJson(passPath(repo), passSchema);
   const current = pass?.claude === (await claudeVersion(config)) && (config.app === null || pass.browser);
-  if (!current) throw new Error('Primero comprueba el aislamiento: npm run factory -- revisar');
+  if (!current) throw new Error('Primero comprueba el aislamiento: factory revisar');
 }
 
 /** Pide a un agente leer y escribir fuera de su carpeta. Debe fallar en ambas cosas y poder leer adentro. */
