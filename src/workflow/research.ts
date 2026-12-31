@@ -1,6 +1,6 @@
 import type { Decision } from '../core/artifacts.ts';
 import type { Input } from '../core/handoffs.ts';
-import { quotesProblem, researchProblem } from '../core/sources.ts';
+import { type Evidence, evidenceProblem, quotesProblem, researchProblem } from '../core/sources.ts';
 import type { Dependencies } from './ports.ts';
 
 type Tools = Pick<Dependencies, 'agents' | 'log' | 'checkFacts'>;
@@ -26,4 +26,26 @@ export async function research(input: Input<'research'>, cwd: string, { agents, 
     return wrong;
   });
   return { proposal, unproven };
+}
+
+/** Busca lo que otros ya aprendieron antes de que el arquitecto compare. Solo sigue lo que el programa encontró en su página. */
+export async function gather(input: Input<'evidence'>, cwd: string, { agents, log, checkFacts }: Tools): Promise<Evidence[]> {
+  log('Investigador: busca fuentes para el arquitecto');
+  let returned = false;
+  let proven: Evidence[] = [];
+  await agents.ask('evidence', input, cwd, async ({ facts }) => {
+    const narrow = evidenceProblem(facts);
+    if (narrow !== null && !returned) {
+      returned = true;
+      return narrow;
+    }
+    const proofs = await checkFacts(facts);
+    proven = facts.filter((_, index) => proofs[index] === 'found');
+    const wrong = quotesProblem(facts, proofs);
+    if (wrong === null || returned) return null;
+    returned = true;
+    return wrong;
+  });
+  if (proven.length === 0) log('No encontré ninguna fuente que se pudiera comprobar. El arquitecto compara con tu proyecto y lo que ya sabe.');
+  return proven;
 }

@@ -53,7 +53,7 @@ async function construct(name: string, { ticket, profiles, runs }: NonNullable<E
 }
 
 const compare = (name: string, { question, spec }: NonNullable<EvalCase['design']>, cwd: string, agents: Agents, lab: Lab): Promise<Delivery> =>
-  agents.ask('design', { question, spec, charter: null, stack: [], decisions: [] }, cwd, async ({ options }) => {
+  agents.ask('design', { question, spec, charter: null, stack: [], decisions: [], evidence: [] }, cwd, async ({ options }) => {
     const files = await lab.files(name);
     const invented = options.flatMap(({ sources }) => sources).find((source) => !files.includes(source));
     return invented === undefined ? designProblem(options) : `La fuente ${invented} no es un archivo del proyecto`;

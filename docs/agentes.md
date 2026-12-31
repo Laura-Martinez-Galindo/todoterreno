@@ -44,6 +44,13 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.research.md](../agents/researcher.research.md)
 
+### evidence: datos para una decisión de arquitectura
+- **Recibe:** `question`, `charter`, `stack`, `sites`
+- **Lo usa:** arquitecto, tú
+- **Puede:** buscar y abrir páginas en internet
+- **Skills:** `investigar`
+- **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.evidence.md](../agents/researcher.evidence.md)
+
 ### equip: conocimiento del negocio
 - **Recibe:** `charter`, `stack`, `known`
 - **Lo usa:** tú, el programa
@@ -58,7 +65,7 @@ Compara formas de construir algo y vuelve la que escoges tipos y reglas que se c
 **Nunca puede:** cambiar un contrato sin tu aprobación.
 
 ### design: opciones de arquitectura
-- **Recibe:** `question`, `spec`, `charter`, `stack`, `decisions`
+- **Recibe:** `question`, `spec`, `charter`, `stack`, `decisions`, `evidence`
 - **Lo usa:** tú, planificador
 - **Puede:** leer y buscar en el código
 - **Skills:** `decidir-arquitectura`

@@ -5,6 +5,7 @@ import type { Config } from './config.ts';
 import type { Missing } from './detector.ts';
 import { unpublished } from './outside.ts';
 import type { PersonAction, State, TicketState } from './state.ts';
+import { optionsText } from './options.ts';
 import { noteText } from './inbox.ts';
 import { lastLive, type Pipeline } from './release.ts';
 import { matches, realRisk } from './policy.ts';
@@ -55,41 +56,6 @@ function required<T>(item: T | undefined): T {
 }
 const decisionOf = (state: State, id: string): Decision => required(state.decisions.find(({ decision }) => decision.id === id)).decision;
 const ticketOf = (state: State, id: string): TicketState => required(state.tickets.find(({ ticket }) => ticket.id === id));
-
-type Option = NonNullable<Decision['proposal']>['options'][number];
-const designLines = (option: Option): string[] =>
-  'newPieces' in option ? [`   Piezas nuevas que mantener: ${option.newPieces.join(', ') || 'ninguna'}`, `   Qué falla primero: ${option.failure}`, `   Cuándo cambiaría de idea: ${option.revisit}`]
-    : [];
-
-const NOT_FOUND = { missing: 'LA PÁGINA NO DICE ESTO', closed: 'el programa no pudo leer la página: ábrela tú', broken: 'LA PÁGINA NO ABRE' } as const;
-const proofLines = (option: Option, unproven: Decision['unproven']): string[] =>
-  'facts' in option
-    ? option.facts.map(({ claim, url, quote, stance, date }) => {
-        const wrong = unproven.find((item) => item.url === url && item.quote === quote);
-        return `   ${stance === 'for' ? 'A favor' : 'En contra'}: ${claim}\n     «${quote}» (${date}) ${url}${wrong === undefined ? '' : ` [${NOT_FOUND[wrong.proof]}]`}`;
-      })
-    : option.sources.map((source) => `   Fuente: ${source}`);
-
-function optionsText({ question, proposal, unproven }: Decision): string {
-  if (proposal === null) {
-    return [question.question, question.context, `Qué cambia según tu respuesta: ${question.why}`, ...(question.suggestion === null ? [] : [`1. ${question.suggestion} (recomendada)`])]
-      .filter((part) => part !== '')
-      .join('\n\n');
-  }
-  const options = proposal.options.map((option, index) =>
-    [
-      `${index + 1}. ${option.name}: ${option.summary}`,
-      `   Valor: ${option.value}`,
-      `   Costo: ${option.cost}`,
-      `   Riesgo: ${option.risk}`,
-      `   Dificultad: ${option.difficulty}`,
-      `   Cambiarla después: ${option.reversibility}`,
-      ...designLines(option),
-      ...proofLines(option, unproven),
-    ].join('\n'),
-  );
-  return [question.question, ...options, `Recomendación: ${proposal.recommendation}`, `Sin confirmar:\n${list(proposal.unconfirmed)}`].join('\n\n');
-}
 
 /** Un número elige una opción; cualquier otro texto es la respuesta propia de la persona. */
 export function chosenText({ proposal, question }: Pick<Decision, 'proposal' | 'question'>, reply: string): string {

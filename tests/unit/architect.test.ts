@@ -5,11 +5,13 @@ import { fileLab } from '../../src/adapters/lab.ts';
 import { git } from '../../src/adapters/git.ts';
 import { findMissing } from '../../src/core/detector.ts';
 import { type EvalCase, judged, passesProgram } from '../../src/core/evals.ts';
-import type { Output } from '../../src/core/handoffs.ts';
+import { decisionSchema } from '../../src/core/artifacts.ts';
+import { type Output, STEPS } from '../../src/core/handoffs.ts';
+import { backingProblem } from '../../src/core/sources.ts';
 import { decisionText } from '../../src/core/present.ts';
 import { attempt } from '../../src/workflow/attempt.ts';
 import type { Agents } from '../../src/workflow/ports.ts';
-import { asking, config, design, type Factory, newFactory, write } from '../support.ts';
+import { asking, config, design, evidence, type Factory, newFactory, write } from '../support.ts';
 
 /** Una regla en el control del proyecto: nadie fuera de src/datos importa la base. */
 const RULE = `import { globSync, readFileSync } from 'node:fs';
@@ -124,4 +126,41 @@ test('los casos de diseño piden cosas opuestas: usar lo que hay y no usarlo', a
   const items = await lab.cases('design');
   assert.deepEqual(items.map(({ reserved }) => reserved).sort(), [false, true]);
   for (const item of items) for (const { id } of judged(item)) assert.deepEqual(item.samples.map(({ answers }) => answers[id]).sort(), ['no', 'yes']);
+});
+
+test('el arquitecto compara con fuentes que el programa encontró, y la persona ve los enlaces', async () => {
+  const factory = await newFactory({ spec: asking('architecture'), evidence: () => evidence('https://cerrado.test/x'), design: () => {
+    const proposal = design('src/index.js');
+    return { ...proposal, options: proposal.options.map((option, index) => ({ ...option, backing: index === 0 ? [{ fact: 1, stance: 'against' as const }] : [] })) };
+  } });
+  await factory.request();
+  await factory.advance();
+  assert.deepEqual(factory.calls.map(({ step }) => step), ['spec', 'evidence', 'design']);
+  // La página que nadie pudo leer nunca le llega al arquitecto.
+  const text = factory.calls.at(-1)?.text ?? '';
+  assert.match(text, /## evidence[^]*number: 1[^]*otro\.test\/a/);
+  assert.doesNotMatch(text, /cerrado\.test/);
+  const state = await factory.deps.store.state(config);
+  const pending = findMissing(state).person[0];
+  assert.ok(pending !== undefined);
+  assert.match(decisionText(state, pending.action, []), /1\. Opción A[^]*En contra: [^\n]*\n[^\n]*\(2026\) https:\/\/otro\.test\/a[^]*2\. Opción B[^]*Sin fuente de afuera/);
+});
+
+test('sin fuentes comprobadas el arquitecto sigue, y no puede citar una que nadie trajo', async () => {
+  const factory = await newFactory({ spec: asking('architecture'), evidence: () => ({ ...evidence('https://roto.test/x'), facts: evidence('https://roto.test/x').facts.map((fact, index) => ({ ...fact, url: `https://${index === 0 ? 'a' : 'b'}.roto.test` })) }),
+    design: () => { const proposal = design('src/index.js'); return { ...proposal, options: proposal.options.map((option) => ({ ...option, backing: [] })) }; } });
+  await factory.request();
+  await assert.rejects(factory.advance(), /mismo sitio/);
+  assert.match(backingProblem([{ name: 'A', backing: [{ fact: 4, stance: 'for' }] }], 3) ?? '', /usa el dato 4/);
+  assert.match(backingProblem([{ name: 'A', backing: [] }], 3) ?? '', /Ninguna opción usa/);
+  assert.equal(backingProblem([{ name: 'A', backing: [] }], 0), null);
+});
+
+test('una decisión guardada antes de tener fuentes se sigue leyendo', () => {
+  const proposal = design('src/index.js');
+  const old = { ...proposal, options: proposal.options.map((option) => Object.fromEntries(Object.entries(option).filter(([name]) => name !== 'backing'))) };
+  const saved = { id: 'D001', spec: 'S001', question: { id: 'Q1', kind: 'architecture', question: '¿Cuál?', context: '', why: 'Cambia todo', suggestion: null }, proposal: old, unproven: [], choice: 'Opción A', contracts: null, correction: null };
+  assert.deepEqual(decisionSchema.parse(saved).evidence, []);
+  assert.equal(STEPS.evidence.tools, 'web');
+  assert.equal(STEPS.design.tools, 'read');
 });

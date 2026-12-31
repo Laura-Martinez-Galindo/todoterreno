@@ -9,6 +9,7 @@ import { screensDraftSchema } from './screens.ts';
 import { auditSchema } from './audit.ts';
 import { pipelineDraftSchema, releaseConfigSchema } from './release.ts';
 import { equipSchema } from './equip.ts';
+import { evidenceDraftSchema, evidenceSchema } from './sources.ts';
 import { styleDraftSchema } from './style.ts';
 import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
 
@@ -57,6 +58,11 @@ export const STEPS = {
       sites: z.array(z.string()) }),
     delivers: researchSchema,
   },
+  evidence: {
+    role: 'researcher', tools: 'web', artifact: 'datos para una decisión de arquitectura', usedBy: ['architect', 'persona'],
+    receives: z.strictObject({ question: questionSchema, charter, stack, sites: z.array(z.string()) }),
+    delivers: evidenceDraftSchema,
+  },
   equip: {
     role: 'researcher', tools: 'web', artifact: 'conocimiento del negocio', usedBy: ['persona', 'programa'],
     receives: z.strictObject({ charter: z.string(), stack, known: z.array(z.string()) }),
@@ -64,7 +70,9 @@ export const STEPS = {
   },
   design: {
     role: 'architect', tools: 'read', artifact: 'opciones de arquitectura', usedBy: ['persona', 'planner'],
-    receives: z.strictObject({ question: questionSchema, spec: specSchema, charter, stack, decisions }),
+    receives: z.strictObject({ question: questionSchema, spec: specSchema, charter, stack, decisions,
+      /** Datos de internet que el programa ya comprobó, numerados. El arquitecto no navega. */
+      evidence: z.array(z.strictObject({ number: z.int(), ...evidenceSchema.shape })) }),
     delivers: designSchema,
   },
   contracts: {

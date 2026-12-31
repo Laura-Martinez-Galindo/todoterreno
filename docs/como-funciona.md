@@ -116,10 +116,11 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 
 ## Cómo decide la arquitectura
 
-1. El arquitecto compara dos o tres opciones con archivos del proyecto como fuente. Una debe usar lo que ya existe; si todas agregan piezas nuevas, el programa las devuelve.
-2. Ves cada opción con lo nuevo que habría que mantener, qué falla primero y qué te haría cambiar de idea. Tú eliges.
-3. El arquitecto vuelve esa decisión tipos y reglas. Por cada regla entrega un ejemplo que la rompe y otro que la cumple: el programa prueba ambos, y una regla que no detecta el suyo se devuelve.
-4. Revisas las reglas y lo que ningún programa puede cuidar por ti.
+1. El investigador busca primero casos parecidos, límites oficiales y normas. El programa abre cada página y descarta lo que no encuentre. Es una sesión más por cada decisión de arquitectura.
+2. El arquitecto compara dos o tres opciones con esos datos y los archivos del proyecto. No navega: quien lee páginas ajenas no lee tu código. Una debe usar lo que ya existe; si todas agregan piezas nuevas, el programa las devuelve.
+3. Ves cada opción con sus enlaces a favor y en contra, o un aviso si no tiene, lo nuevo que habría que mantener, qué falla primero y qué te haría cambiar de idea. Tú eliges.
+4. El arquitecto vuelve esa decisión tipos y reglas. Por cada regla entrega un ejemplo que la rompe y otro que la cumple: el programa prueba ambos, y una regla que no detecta el suyo se devuelve.
+5. Revisas las reglas y lo que ningún programa puede cuidar por ti.
 
 Para que una regla sirva, uno de los `gates` del proyecto debe correrla: el linter, los tipos o una prueba.
 

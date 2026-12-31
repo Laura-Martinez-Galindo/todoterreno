@@ -76,7 +76,7 @@ test('un proyecto sin base primero decide repositorios y tecnologías, y no cons
   const after = await factory.advance();
   assert.deepEqual([after.agent, after.person], [[], []]);
   assert.match(after.notices[0] ?? '', /todavía no tiene base/);
-  assert.deepEqual(factory.calls.map(({ step }) => step).sort(), ['design', 'research', 'spec', 'spec']);
+  assert.deepEqual(factory.calls.map(({ step }) => step).sort(), ['design', 'evidence', 'research', 'spec', 'spec']);
 });
 
 test('lo que se decidió en una especificación llega a la siguiente', async () => {

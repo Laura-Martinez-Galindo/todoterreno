@@ -18,7 +18,7 @@ import { selfCheck, selfCheckNote } from '../../src/hooks/self-check.ts';
 import { findKnowledge } from '../../src/workflow/equip.ts';
 import { config, newFactory, newRepo, question, research, ticketDraft, write } from '../support.ts';
 
-const decision: Decision = { id: 'D001', spec: 'S001', question: question('business'), proposal: research('https://uno.test'), unproven: [], choice: 'Opción A', contracts: null, correction: null };
+const decision: Decision = { id: 'D001', spec: 'S001', question: question('business'), proposal: research('https://uno.test'), evidence: [], unproven: [], choice: 'Opción A', contracts: null, correction: null };
 const ticket = { ...ticketDraft, id: 'T001', spec: 'S001', after: [] };
 
 test('el constructor recibe lo que se decidió, no las opciones descartadas ni cómo se planeó', () => {

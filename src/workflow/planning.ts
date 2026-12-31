@@ -2,13 +2,14 @@ import type { Decision, Question, Risk, Run, Spec, Ticket } from '../core/artifa
 import { builderPaths, filesOutside, highestRisk, realRisk } from '../core/policy.ts';
 import { firstQuestions, hasNoBase, standing, standingText } from '../core/foundation.ts';
 import { designProblem } from '../core/design.ts';
+import { backingProblem, type Evidence } from '../core/sources.ts';
 import { repeatedFailures } from '../core/detector.ts';
 import type { State } from '../core/state.ts';
 import type { Output } from '../core/handoffs.ts';
 import { allProblems, criteriaProblem, specProblem } from '../core/plan-check.ts';
 import { withWorkspace } from './gates.ts';
 import type { Dependencies } from './ports.ts';
-import { research } from './research.ts';
+import { gather, research } from './research.ts';
 
 export function find<T>(items: readonly T[], match: (item: T) => boolean, name: string): T {
   const item = items.find(match);
@@ -75,32 +76,42 @@ export async function integrateAnswers(state: State, specId: string, deps: Depen
   await createSpec(spec.request, spec, deps);
 }
 
-/** Cada pregunta va a un solo rol: lo que está fuera del código lo busca el investigador; lo de adentro, el arquitecto. */
+/** Cada pregunta va a un solo rol: lo que está fuera del código lo busca el investigador; lo de adentro, el arquitecto, con fuentes que le trae el investigador. */
 export async function findOptions(state: State, specId: string, questionId: string, deps: Dependencies): Promise<void> {
   const spec = specOf(state, specId);
   const question = find(spec.questions, ({ id }) => id === questionId, questionId);
-  const { proposal, unproven } = await propose(state, spec, question, deps);
+  const proposed = await propose(state, spec, question, deps);
   const id = await deps.store.nextId('D');
-  await deps.store.saveDecision({ id, spec: specId, question, proposal, unproven, choice: null, contracts: null, correction: null });
+  await deps.store.saveDecision({ id, spec: specId, question, ...proposed, choice: null, contracts: null, correction: null });
 }
 
-async function propose(state: State, spec: Spec, question: Question, deps: Dependencies): Promise<Pick<Decision, 'proposal' | 'unproven'>> {
-  if (question.kind === 'person') return { proposal: null, unproven: [] };
-  if (question.kind === 'architecture') {
-    deps.log('Arquitecto: compara opciones');
-    const input = { question, spec, charter: await deps.store.charter('design'), stack: await deps.store.stack(), decisions: reachable(state, spec.id) };
-    const proposal = await withWorkspace(deps, async (workspace) => {
-      const cwd = await workspace.open(await deps.repository.head());
-      return deps.agents.ask('design', input, cwd, async ({ options }) => {
-        for (const file of options.flatMap(({ sources }) => sources)) {
-          if (!input.decisions.some(({ id }) => id === file) && !(await workspace.exists(cwd, file))) return `La fuente ${file} no es un archivo del proyecto ni una de sus decisiones`;
-        }
-        return designProblem(options, hasNoBase(deps.config));
-      });
+type Proposed = Pick<Decision, 'proposal' | 'evidence' | 'unproven'>;
+
+async function propose(state: State, spec: Spec, question: Question, deps: Dependencies): Promise<Proposed> {
+  if (question.kind === 'person') return { proposal: null, evidence: [], unproven: [] };
+  const step = question.kind === 'architecture' ? 'evidence' : 'research';
+  const input = { question, charter: await deps.store.charter(step), stack: await deps.store.stack(), sites: await deps.store.sites() };
+  if (step === 'research') return withWorkspace(deps, async (workspace) => ({ evidence: [], ...(await research(input, await workspace.empty(), deps)) }));
+  const evidence = await withWorkspace(deps, async (workspace) => gather(input, await workspace.empty(), deps));
+  return { proposal: await compare(state, spec, question, evidence, deps), evidence, unproven: [] };
+}
+
+/** El arquitecto ve el código y los datos ya comprobados, pero no internet: quien lee páginas ajenas no lee el proyecto. */
+async function compare(state: State, spec: Spec, question: Question, evidence: readonly Evidence[], deps: Dependencies): Promise<Decision['proposal']> {
+  deps.log('Arquitecto: compara opciones');
+  const input = {
+    question, spec, charter: await deps.store.charter('design'), stack: await deps.store.stack(), decisions: reachable(state, spec.id),
+    evidence: evidence.map((fact, index) => ({ number: index + 1, ...fact })),
+  };
+  return withWorkspace(deps, async (workspace) => {
+    const cwd = await workspace.open(await deps.repository.head());
+    return deps.agents.ask('design', input, cwd, async ({ options }) => {
+      for (const file of options.flatMap(({ sources }) => sources)) {
+        if (!input.decisions.some(({ id }) => id === file) && !(await workspace.exists(cwd, file))) return `La fuente ${file} no es un archivo del proyecto ni una de sus decisiones`;
+      }
+      return designProblem(options, hasNoBase(deps.config)) ?? backingProblem(options, evidence.length);
     });
-    return { proposal, unproven: [] };
-  }
-  return withWorkspace(deps, async (workspace) => research({ question, charter: await deps.store.charter('research'), stack: await deps.store.stack(), sites: await deps.store.sites() }, await workspace.empty(), deps));
+  });
 }
 
 export async function createTickets(state: State, specId: string, requirements: readonly string[], deps: Dependencies): Promise<void> {

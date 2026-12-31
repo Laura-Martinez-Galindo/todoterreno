@@ -109,8 +109,10 @@ export const research = (url: string): Research => {
   const facts = [fact(url, 'for'), fact('https://otro.test/contra', 'against')];
   return { options: [{ name: 'Opción A', ...base, facts }, { name: 'Opción B', ...base, facts }], ...rest };
 };
+/** Datos para el arquitecto: el primero de `url` y los demás de otro sitio. */
+export const evidence = (url: string): Output<'evidence'> => ({ unconfirmed: [], facts: [url, 'https://otro.test/a', 'https://otro.test/b'].map((page) => ({ claim: 'Lo que pasó', url: page, quote: 'Una frase que sí aparece en la página', date: '2026' })) });
 export const design = (source: string, ...newPieces: readonly string[]): Design => {
-  const option = { ...base, sources: [source], newPieces: [...newPieces], failure: 'Se llena el disco y avisa el registro', revisit: 'Más de mil al día', release: 'Sale con el resto y se vuelve atrás igual', data: 'No cambia datos', outage: 'No usa servicios externos' };
+  const option = { ...base, sources: [source], backing: [{ fact: 1, stance: 'for' as const }], newPieces: [...newPieces], failure: 'Se llena el disco y avisa el registro', revisit: 'Más de mil al día', release: 'Sale con el resto y se vuelve atrás igual', data: 'No cambia datos', outage: 'No usa servicios externos' };
   return { options: [{ name: 'Opción A', ...option }, { name: 'Opción B', ...option }], ...rest };
 };
 export const delivery: Output<'build'> = { summary: 'Hecho', doubts: [], contractChange: null, blocked: null, later: [] };
@@ -130,7 +132,7 @@ export type Script = { [S in StepName]?: (input: Input<S>, cwd: string, call: nu
 
 const DEFAULT: Script = {
   spec: () => specDraft,
-  tickets: () => ({ tickets: [ticketDraft] }),
+  evidence: () => evidence('https://caso.test'), tickets: () => ({ tickets: [ticketDraft] }),
   tests: async ({ ticket }, cwd) => {
     await write(cwd, { [`tests/acceptance/${ticket.id}.test.js`]: testFile(`${ticket.id}-C1: suma`, 'assert.equal(sum(2, 3), 5)') });
     return { summary: 'Pruebas listas', already: [], offScreen: [], later: [] };
@@ -139,9 +141,7 @@ const DEFAULT: Script = {
     await write(cwd, { 'src/sum.js': RIGHT });
     return delivery;
   },
-  verify: () => approved,
-  audit: () => audited(),
-  attack: () => assault(),
+  verify: () => approved, audit: () => audited(), attack: () => assault(),
 };
 
 export interface Factory {
