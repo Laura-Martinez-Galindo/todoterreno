@@ -61,7 +61,7 @@ No te detengas entre pasos a preguntar si sigues. Detente solo por una decisión
 
 En un repositorio sin código, la fábrica primero pregunta cuántos repositorios usar y con qué tecnologías, y planea. Para construir le falta la base, y esa es la única parte que haces tú: con lo que ella escogió, crea el proyecto con su instalador oficial, con comandos de tipos, linter, pruebas y Playwright si tiene pantallas. No agregues funciones. Guárdalo en Git, corre `preparar` sin archivo y `revisar`, y sigue el ciclo.
 
-Los controles corren aislados con Docker. Si Docker está cerrado, pídele que lo abra; no quites `isolation` para avanzar.
+Los controles corren aislados con Docker. Si Docker está cerrado, pídele que lo abra. Quitar el aislamiento lo decide solo ella: explícale que el código de los agentes correría con sus permisos y podría leer sus archivos. Si lo acepta con sus palabras, pon `"isolation": null` en `factory.config.json`, guárdalo en Git diciendo que lo decidió ella, corre `revisar` y sigue. No se lo vuelvas a preguntar.
 
 Después de que apruebe algo, guarda en Git los cambios de `factory/` y `docs/conocimiento/`. Los commits salen con el nombre de ella, sin mencionarte.
 

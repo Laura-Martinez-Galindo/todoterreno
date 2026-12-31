@@ -25,6 +25,7 @@ export async function inspectProject(repo: string): Promise<Found> {
     docker: await execute('docker', ['--version'], { cwd: repo }).then(({ code }) => code === 0, () => false),
     playwright: (await readStack(repo).catch(() => [])).find((item) => item.startsWith('@playwright/test '))?.split(' ')[1] ?? null,
     previous,
+    unisolated: (await readJson(join(repo, CONFIG_FILE), z.looseObject({ isolation: z.unknown().optional() })))?.isolation === null,
   };
 }
 
