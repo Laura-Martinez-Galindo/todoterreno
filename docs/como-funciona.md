@@ -45,6 +45,10 @@ Con `isolation`, cada comando corre en un contenedor de Docker nuevo que se borr
 
 `revisar` corre un programa que intenta leer un archivo tuyo, escribir afuera y salir a internet. Si logra algo de eso, la fábrica no trabaja en ese computador. Si Docker está cerrado, se detiene antes de gastar.
 
+**Bases de datos y otros servicios.** Aislado, `localhost` ya no es tu computador. Si el proyecto necesita una base de datos, ponla en `services`: el programa la abre vacía para cada comando, en una red sin internet, y la borra al terminar. Por eso el comando debe crear sus propias tablas. Si un servicio no arranca, el trabajo se corta y no cuenta como fallo del cambio.
+
+**Git.** La copia de trabajo no incluye el historial. Un control que use Git, como revisar solo los archivos cambiados, falla aislado: haz que revise todo.
+
 La imagen debe traer la misma versión de Playwright que el proyecto. Al actualizar uno, cambia la otra. `mejorar` todavía no usa el contenedor: corre proyectos inventados de `evals/` con tus permisos.
 
 ## Un proyecto desde cero

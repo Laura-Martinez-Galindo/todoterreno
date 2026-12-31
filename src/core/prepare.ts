@@ -70,7 +70,7 @@ const EMPTY: Manifest = { scripts: {}, dependencies: {}, devDependencies: {} };
 /** Lo que se conserva al completar la configuración de un proyecto nuevo. */
 const KEPT = ['charter', 'resources', 'mcp', 'release', 'limits', 'agents'] as const;
 
-const isolationOf = ({ docker, playwright }: Found, hasBase: boolean): { image: string } | null => (docker && hasBase ? { image: imageFor(playwright) } : null);
+const isolationOf = ({ docker, playwright }: Found, hasBase: boolean): { image: string; services: []; variables: object } | null => (docker && hasBase ? { image: imageFor(playwright), services: [], variables: {} } : null);
 const keptFrom = (previous: Found['previous']): object => (previous === null ? {} : Object.fromEntries(KEPT.filter((name) => name in previous).map((name) => [name, previous[name]])));
 
 function manifestOf({ manifest, files }: Found): Manifest {

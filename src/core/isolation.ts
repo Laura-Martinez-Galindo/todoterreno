@@ -1,3 +1,43 @@
+import { z } from 'zod';
+
+const variables = z.record(z.string().regex(/^[A-Za-z_]\w*$/), z.string()).default({});
+
+/** Una base de datos u otro programa que el proyecto necesita para correr. */
+const serviceSchema = z.strictObject({
+  /** Así lo encuentra el proyecto: un servicio llamado `db` se abre en `db:5432`. */
+  name: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  image: z.string().min(1),
+  /** Datos de prueba, nunca claves de verdad: este archivo queda en Git. */
+  variables,
+  /** Comando que termina bien, dentro del servicio, cuando ya se puede usar. */
+  ready: z.string().min(1),
+  waitSeconds: z.int().min(1).max(300).default(60),
+});
+export type Service = z.infer<typeof serviceSchema>;
+
+export const isolationSchema = z.strictObject({
+  image: z.string().min(1),
+  /** Se abren vacíos para cada comando y se borran al terminar: una prueba no deja datos para la siguiente. */
+  services: z.array(serviceSchema).max(6).default([]),
+  /** Lo que los controles y la aplicación reciben aislados, como la dirección de la base de datos de prueba. */
+  variables,
+});
+
+/** Todo lo que hay que tener descargado. */
+export const imagesOf = ({ image, services }: z.infer<typeof isolationSchema>): string[] => [...new Set([image, ...services.map((service) => service.image)])];
+
+/** Quién lo abrió. Sirve para borrar lo que dejó una fábrica que se cerró de golpe. */
+export const LABEL = 'todoterreno.proceso';
+
+/** Un servicio solo ve su propia red: ni internet ni este computador. */
+export const serviceArguments = ({ name, image, variables: values }: Service, id: string, network: string, process: number): string[] => [
+  'run', '--detach', '--rm', '--name', id, '--label', `${LABEL}=${process}`,
+  '--security-opt', 'no-new-privileges', '--pids-limit', '1024', '--memory', '2g',
+  '--network', network, '--network-alias', name,
+  ...Object.entries(values).flatMap(([key, value]) => ['--env', `${key}=${value}`]),
+  image,
+];
+
 /** Dónde queda el proyecto dentro del contenedor. */
 const FOLDER = '/proyecto';
 /** Puerto interno por el que sale la aplicación. */
@@ -11,8 +51,9 @@ export interface Container {
   readonly command: string;
   /** Nombres de variables, nunca valores: `docker` los toma de su propio entorno. */
   readonly env: readonly string[];
-  /** Instalar librerías y abrir la aplicación necesitan red. Los controles no. */
-  readonly network: boolean;
+  readonly variables: Readonly<Record<string, string>>;
+  /** `none` no llega a nada; `bridge` sale a internet; las demás las crea el programa. */
+  readonly networks: readonly string[];
   /** Usuario y grupo dueños de la carpeta. En Windows y Mac lo resuelve Docker. */
   readonly user: string | null;
   readonly port: number | null;
@@ -28,16 +69,17 @@ const door = (port: number): string =>
   `require("node:net").createServer((o)=>{const i=require("node:net").connect(${port},"localhost");o.pipe(i).pipe(o);const c=()=>{o.destroy();i.destroy()};o.on("error",c);i.on("error",c)}).listen(${DOOR},"0.0.0.0")`;
 
 /** Argumentos de `docker` para correr código de los agentes sin acceso al resto del computador. */
-export function containerArguments({ name, image, cwd, command, env, network, user, port, cache }: Container): string[] {
+export function containerArguments({ name, image, cwd, command, env, variables: values, networks, user, port, cache }: Container): string[] {
   return [
     'run', '--rm', '--init', '--name', name,
     '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--pids-limit', '1024', '--memory', '4g', '--shm-size', '1g',
-    ...(network ? [] : ['--network', 'none']),
+    ...networks.flatMap((network) => ['--network', network]),
     ...(user === null ? [] : ['--user', user]),
     ...(port === null ? [] : ['--publish', `127.0.0.1:${port}:${DOOR}`]),
     '--mount', `type=bind,source=${cwd},target=${FOLDER}`, '--workdir', FOLDER,
     ...(cache === null ? [] : ['--mount', `type=bind,source=${cache},target=/tmp/.npm`]),
     '--env', 'HOME=/tmp', '--env', 'CI=1',
+    ...Object.entries(values).flatMap(([key, value]) => ['--env', `${key}=${value}`]),
     ...env.flatMap((item) => ['--env', item]),
     image, 'sh', '-c', port === null ? command : `node -e '${door(port)}' & ${command}`,
   ];

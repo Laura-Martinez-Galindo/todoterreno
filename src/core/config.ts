@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { resourceSchema, serverSchema } from './equipment.ts';
+import { isolationSchema } from './isolation.ts';
 import { releaseConfigSchema } from './release.ts';
 
 const command = z.strictObject({ name: z.string().min(1), run: z.string().min(1) });
@@ -27,7 +28,7 @@ export const configSchema = z.strictObject({
   /** Variables de este computador que necesitan los controles y la aplicación. Las demás no les llegan: podrían ser claves. */
   env: z.array(z.string()).default([]),
   /** Corre los controles y la aplicación, que son código de agentes, en un contenedor de Docker que solo ve la copia de trabajo. null: corren con tus permisos. */
-  isolation: z.strictObject({ image: z.string().min(1) }).nullable().default(null),
+  isolation: isolationSchema.nullable().default(null),
   /** Vacío solo en un proyecto nuevo: se puede decidir, pero no construir. */
   gates: z.array(command),
   acceptance: z.strictObject({

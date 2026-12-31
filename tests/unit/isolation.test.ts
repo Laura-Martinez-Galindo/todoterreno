@@ -8,10 +8,10 @@ import { projectCommands } from '../../src/adapters/commands.ts';
 import { checkContainer, requireContainer } from '../../src/adapters/container.ts';
 import { openApp } from '../../src/adapters/app.ts';
 import { appSchema } from '../../src/core/config.ts';
-import { containerArguments, imageFor } from '../../src/core/isolation.ts';
+import { containerArguments, imageFor, isolationSchema } from '../../src/core/isolation.ts';
 import { write } from '../support.ts';
 
-const base = { name: 'x', image: 'node:22', cwd: 'C:\\copia', command: 'npm test', env: ['URL_PRUEBA'], network: false, user: null, port: null, cache: null };
+const base = { name: 'x', image: 'node:22', cwd: 'C:\\copia', command: 'npm test', env: ['URL_PRUEBA'], variables: {}, networks: ['none'], user: null, port: null, cache: null };
 
 test('el contenedor de un control solo ve la copia de trabajo y no tiene red', () => {
   const args = containerArguments(base);
@@ -19,8 +19,8 @@ test('el contenedor de un control solo ve la copia de trabajo y no tiene red', (
   assert.equal(args[args.indexOf('--network') + 1], 'none');
   assert.ok(args.includes('URL_PRUEBA') && !args.some((item) => item.startsWith('URL_PRUEBA=')));
   assert.deepEqual(args.slice(-4), ['node:22', 'sh', '-c', 'npm test']);
-  const app = containerArguments({ ...base, network: true, port: 3000 });
-  assert.ok(!app.includes('--network') && app.some((item) => item.startsWith('127.0.0.1:3000:')));
+  const app = containerArguments({ ...base, networks: ['bridge'], port: 3000 });
+  assert.ok(!app.includes('none') && app.some((item) => item.startsWith('127.0.0.1:3000:')));
 });
 
 test('la imagen trae el mismo Playwright que el proyecto', () => {
@@ -29,7 +29,7 @@ test('la imagen trae el mismo Playwright que el proyecto', () => {
 });
 
 test('si Docker no responde, se corta el trabajo en lugar de culpar al cambio', async () => {
-  await assert.rejects(projectCommands({ isolation: { image: 'no-existe-para-pruebas:1' }, env: [] }, 1).run('true', tmpdir()), /Docker|docker/);
+  await assert.rejects(projectCommands({ isolation: isolationSchema.parse({ image: 'no-existe-para-pruebas:1' }), env: [] }, 1).run('true', tmpdir()), /Docker|docker/);
 });
 
 const IMAGE = 'node:22-bookworm-slim';
@@ -43,9 +43,9 @@ const hasImage = (): boolean => {
 };
 
 test('de verdad: no lee tus archivos, no sale a internet y la aplicación se puede abrir', { skip: hasImage() ? false : `falta la imagen ${IMAGE}` }, async () => {
-  const isolation = { image: IMAGE };
+  const isolation = isolationSchema.parse({ image: IMAGE });
   await checkContainer(isolation);
-  await assert.rejects(requireContainer({ image: 'no-existe:1' }), /docker pull no-existe:1/);
+  await assert.rejects(requireContainer(isolationSchema.parse({ image: 'no-existe:1' })), /docker pull no-existe:1/);
   const cwd = await mkdtemp(join(tmpdir(), 'factory-test-'));
   try {
     await write(cwd, { 'server.js': "require('node:http').createServer((_, r) => r.end('hola')).listen(4731, '127.0.0.1')" });
@@ -60,4 +60,36 @@ test('de verdad: no lee tus archivos, no sale a internet y la aplicación se pue
     await rm(cwd, { recursive: true, force: true });
   }
   assert.equal(execFileSync('docker', ['ps', '--all', '--quiet', '--filter', 'name=todoterreno-']).toString(), '');
+});
+
+test('de verdad: el control y la aplicación llegan a su servicio, vacío cada vez, y nada queda abierto', { skip: hasImage() ? false : `falta la imagen ${IMAGE}` }, async () => {
+  // Un servicio de mentira que recuerda cuántas veces lo visitan.
+  const program = "let n=0;require('net').createServer((s)=>s.end('visita '+(++n))).listen(5432)";
+  assert.throws(() => isolationSchema.parse({ image: IMAGE, services: [{ name: 'Mi base', image: IMAGE, ready: 'true' }] }));
+  const built = 'todoterreno-prueba-servicio:1';
+  execFileSync('docker', ['build', '--quiet', '--tag', built, '-'], { input: `FROM ${IMAGE}\nCMD ["node","-e",${JSON.stringify(program)}]\n`, stdio: ['pipe', 'ignore', 'ignore'] });
+  const ready = "node -e \"require('net').connect(5432,'localhost').on('error',()=>process.exit(1)).on('data',()=>process.exit(0))\"";
+  const contained = { isolation: isolationSchema.parse({ image: IMAGE, services: [{ name: 'db', image: built, ready }], variables: { DB_HOST: 'db' } }), env: [] };
+  const cwd = await mkdtemp(join(tmpdir(), 'factory-test-'));
+  try {
+    const visit = "require('node:net').connect(5432, process.env.DB_HOST)";
+    await write(cwd, {
+      'visita.js': `${visit}.on('data', (d) => { console.log(String(d)); process.exit(); }).on('error', (e) => { console.log(e.code); process.exit(1); });`,
+      'server.js': `require('node:http').createServer((_, r) => ${visit}.on('data', (d) => r.end(String(d)))).listen(4732, '127.0.0.1')`,
+    });
+    const commands = projectCommands(contained, 1);
+    const first = await commands.run('node visita.js', cwd);
+    assert.deepEqual([first, await commands.run('node visita.js', cwd)], [{ ok: true, output: 'visita 2' }, { ok: true, output: 'visita 2' }]);
+    await checkContainer(contained.isolation);
+    const app = await openApp(appSchema.parse({ start: 'node server.js', url: 'http://localhost:4732/', waitSeconds: 30 }), cwd, cwd, contained);
+    if ('problem' in app) assert.fail(app.problem);
+    assert.match(await (await fetch(app.url)).text(), /^visita/);
+    await app.close();
+    const broken = { ...contained, isolation: isolationSchema.parse({ image: IMAGE, services: [{ name: 'db', image: built, ready: 'false', waitSeconds: 1 }] }) };
+    await assert.rejects(projectCommands(broken, 1).run('true', cwd), /«db» no estuvo listo/);
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+    execFileSync('docker', ['image', 'rm', '--force', built], { stdio: 'ignore' });
+  }
+  for (const kind of [['ps', '--all'], ['network', 'ls']]) assert.equal(execFileSync('docker', [...kind, '--quiet', '--filter', 'name=todoterreno-']).toString(), '');
 });
