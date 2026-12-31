@@ -47,7 +47,15 @@ factory revisar      # comprueba que los agentes no salgan de su carpeta
 factory equipar      # opcional: investiga tu negocio y tú decides qué queda
 ```
 
-**3. Pide algo**
+**3. Háblale a Claude Code**
+
+```bash
+factory conectar     # una vez por proyecto y por computador
+```
+
+Abre Claude Code en esa carpeta, en una conversación nueva, y dile qué quieres construir. Él corre la fábrica y te pregunta en el chat cuando algo te toca a ti. Puedes hacer este paso antes que el anterior: también sabe preparar el proyecto. [Qué asegura el programa y qué no](docs/como-funciona.md#manejarla-desde-el-chat).
+
+**O manéjala tú desde la terminal**
 
 ```bash
 factory pedir "Quiero que mis clientes puedan cancelar una cita"

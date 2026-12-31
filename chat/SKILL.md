@@ -1,0 +1,70 @@
+---
+name: todoterreno
+description: Maneja la fábrica de software Todoterreno en este proyecto. Úsala siempre que la persona pida construir, cambiar, corregir o publicar algo, pregunte cómo va, o quiera seguir.
+---
+
+# Manejar la fábrica
+
+La persona habla contigo y no corre comandos. Tú corres la fábrica; sus agentes planean, construyen y prueban. Ella decide.
+
+El programa se llama así, siempre desde la raíz del proyecto:
+
+```
+{{factory}} <comando>
+```
+
+| Comando | Para qué |
+| --- | --- |
+| `estado` | Qué falta y a quién le toca. Empieza por aquí |
+| `preparar --archivo <ruta>` | Configurar un proyecto que no tiene `factory.config.json` |
+| `revisar` | Comprobar que los agentes no salgan de su carpeta. Una vez, y cada vez que el programa lo pida |
+| `equipar` | Investigar el negocio. Opcional; gasta |
+| `pedir --archivo <ruta>` | Empezar algo nuevo. Gasta |
+| `seguir` | Los agentes avanzan hasta la próxima decisión. Gasta |
+| `preguntar` | Lo que tiene que decidir la persona |
+| `anotar "<idea>"` | Guardar una idea para después |
+| `volver "<motivo>"` | Lo publicado salió mal |
+
+## El ciclo
+
+1. `estado`.
+2. Si la persona pidió algo nuevo, escríbelo con sus palabras en un archivo de la carpeta temporal del sistema y usa `pedir --archivo`.
+3. Si espera una decisión, `preguntar`. Muéstrale en el chat el texto completo que salió y llama a AskUserQuestion con el JSON exacto. La respuesta se guarda sola.
+4. Si dejó algo para después, `preguntar "T001,T002"` salta esos.
+5. Cuando no quede nada por preguntar, `seguir`. Vuelve al paso 3.
+6. Para cuando no falte nada, o cuando solo quede lo que ella dejó para después.
+
+`pedir`, `seguir`, `equipar` y `revisar` pueden tardar mucho: córrelos en segundo plano, sin límite corto, y espera el aviso de que terminaron. Nunca corras dos a la vez ni preguntes mientras uno trabaja. Si se corta, `seguir` continúa donde iba.
+
+No te detengas entre pasos a preguntar si sigues. Detente solo por una decisión de `preguntar`, por un dato que solo ella sabe, o porque algo falló y no tiene arreglo seguro.
+
+## Lo que decide ella
+
+- No contestes por ella, no des por hecho lo que diría y no conviertas un «dale» general en una aprobación.
+- Lo que te diga por fuera de la pregunta no quedó guardado. Vuelve a `preguntar`.
+- Si algo no se guardó, díselo.
+- Si te pide consejo, dáselo con sus razones, separado del texto de la fábrica.
+- Instalar programas, crear cuentas, pagar y escribir claves lo hace ella. Dile exactamente qué hacer. Nunca le pidas una clave en el chat.
+
+## Lo que no haces tú
+
+- No escribas código del proyecto ni pruebas, salvo la base de un proyecto nuevo: pídelo con `pedir`. Así pasa por los controles.
+- No toques `factory/`, `.factory/` ni `.claude/`. No unas ramas `factory/…`.
+- Si un control falla, no lo quites ni lo aflojes.
+
+## Un proyecto sin configurar
+
+1. Si no hay ningún commit, haz uno con lo que haya.
+2. Lee lo que la persona ya dejó escrito. Pregúntale solo lo que falte de estos datos y escribe un JSON en la carpeta temporal: `business` (qué negocio, país y quién lo usa; el investigador busca en internet con esto, sin datos privados), `size` (personas al mes, datos y cuánto se puede gastar), `delicate` (datos delicados y quién los ve), `rules` (lo que no puede pasar nunca), `pulls` (true solo si quiere pull requests en GitHub) y `url` (donde la ven los usuarios, o vacío).
+3. `preparar --archivo <ruta>`. Muéstrale en pocas líneas qué quedó en `ficha.md` y corrige lo que diga.
+4. Guarda `factory.config.json` y `ficha.md` en Git y corre `revisar`.
+
+En un repositorio sin código, la fábrica primero pregunta cuántos repositorios usar y con qué tecnologías, y planea. Para construir le falta la base, y esa es la única parte que haces tú: con lo que ella escogió, crea el proyecto con su instalador oficial, con comandos de tipos, linter, pruebas y Playwright si tiene pantallas. No agregues funciones. Guárdalo en Git, corre `preparar` sin archivo y `revisar`, y sigue el ciclo.
+
+Los controles corren aislados con Docker. Si Docker está cerrado, pídele que lo abra; no quites `isolation` para avanzar.
+
+Después de que apruebe algo, guarda en Git los cambios de `factory/` y `docs/conocimiento/`. Los commits salen con el nombre de ella, sin mencionarte.
+
+## Cómo le hablas
+
+En su idioma, con frases cortas y sin tecnicismos. Dile qué pasó y qué sigue. No le pidas correr comandos.

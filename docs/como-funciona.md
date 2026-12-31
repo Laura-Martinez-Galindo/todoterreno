@@ -61,6 +61,20 @@ En un repositorio vacío, `preparar` deja una configuración sin controles. Con 
 
 Las decisiones de arquitectura y tecnología valen para todo el proyecto: les llegan al planificador y al arquitecto en cada pedido nuevo.
 
+## Manejarla desde el chat
+
+`factory conectar` escribe dos cosas en `.claude/`: una skill que le enseña a Claude Code a manejar la fábrica, y unos hooks. Llevan rutas de tu computador, así que quedan fuera de Git.
+
+1. Claude corre `preguntar`, que le entrega el texto que debes leer y la pregunta ya redactada.
+2. Antes de mostrártela, un hook comprueba que sea exactamente la del programa. Si Claude la cambió o la contestó, no pasa.
+3. Escoges o escribes tu respuesta. Otro hook la recibe de Claude Code y la guarda. Si lo que leíste cambió mientras tanto, no la guarda.
+
+Lo que escribas en lugar de escoger nunca aprueba: llega como corrección.
+
+**Lo que el programa ya no asegura.** En la terminal, `decidir` exige una persona al teclado. En el chat, Claude Code tiene acceso a tu computador, y quien puede correr comandos podría falsificar una respuesta. Se le niegan los atajos conocidos: editar los papeles de la fábrica, llamar al hook o unir una rama `factory/`. Eso evita que lo haga por ayudar, no que lo logre si se lo propone. También puede resumirte mal un documento: el original queda en `.factory/decision.md`. Los agentes que construyen siguen sin terminal, y nada de esto cambia para ellos.
+
+Si quieres la garantía completa en algo delicado, como publicar, déjalo para después en el chat y contéstalo con `factory decidir`.
+
 ## Lo que falta y lo que aprende
 
 `src/core/detector.ts` mira el proyecto y lista lo que falta: preguntas sin opciones, decisiones sin contratos, requisitos sin ticket, tickets detenidos y fallos sin una prueba que los evite. `seguir` atiende esa lista.

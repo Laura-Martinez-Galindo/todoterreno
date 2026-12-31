@@ -1,0 +1,114 @@
+import type { Decision } from './artifacts.ts';
+import type { Document, Equip } from './equip.ts';
+import { documentPreview } from './equip.ts';
+import type { Pending, PersonAction, State } from './state.ts';
+
+/** Una pregunta de Claude Code, tal como la recibe su herramienta AskUserQuestion. */
+export interface Question {
+  readonly question: string;
+  readonly header: string;
+  readonly options: readonly { readonly label: string; readonly description: string }[];
+  readonly multiSelect: false;
+}
+/** Lo que significa una respuesta. null: quedó pendiente. */
+export type Reply = { readonly accept: true; readonly choice?: string } | { readonly accept: false; readonly correction: string } | null;
+
+/** Lo que se le pregunta a la persona y qué significa cada respuesta. Lo redacta el programa: Claude solo lo muestra. */
+export interface Asked<A = PersonAction> {
+  readonly action: A;
+  readonly question: Question;
+  readonly replies: Readonly<Record<string, Reply>>;
+  /** Lo que escribió con sus palabras. Nunca aprueba. */
+  readonly free: (words: string) => Reply;
+}
+
+const LATER = 'Dejarlo para después';
+type Choice = readonly [label: string, description: string, reply: Reply];
+
+function asked<A extends { readonly id: string }>(action: A, text: string, choices: readonly Choice[], free: Asked['free']): Asked<A> {
+  const all: Choice[] = [...choices, [LATER, 'No cambia nada. Te lo vuelvo a preguntar otro día', null]];
+  return {
+    action,
+    question: { question: `${action.id}: ${text}`, header: action.id, options: all.map(([label, description]) => ({ label, description })), multiSelect: false },
+    replies: Object.fromEntries(all.map(([label, , reply]) => [label, reply])),
+    free,
+  };
+}
+
+const correct = (words: string): Reply => ({ accept: false, correction: words });
+const choose = (words: string): Reply => ({ accept: true, choice: words });
+
+/** Lo que pasa al aceptar, dicho antes de aceptar. */
+const ACCEPT: Readonly<Record<Exclude<PersonAction['kind'], 'choose' | 'choose-screen' | 'plan-note'>, string>> = {
+  'review-contracts': 'Estas reglas se unen a la rama principal',
+  'approve-spec': 'Se divide en tareas con lo que dice ahora',
+  'approve-ticket': 'Los agentes lo construyen',
+  'review-ticket': 'El cambio se une a la rama principal',
+  'review-lesson': 'Esta prueba se une a la rama principal',
+  'review-style': 'Toda pantalla nueva lo sigue',
+  'review-pipeline': 'Estos controles se unen a la rama principal',
+  publish: 'Lo publica para tus usuarios',
+  rollback: 'Vuelve a la versión anterior',
+  unstick: 'Lo intenta otra vez, y eso gasta',
+};
+
+function chooseOne(action: PersonAction, { question, proposal }: Decision): Asked {
+  const options: Choice[] =
+    proposal === null
+      ? question.suggestion === null ? [] : [[`1. ${question.suggestion}`, 'Es la que recomienda el planificador', choose('1')]]
+      : proposal.options.slice(0, 3).map(({ name, summary, cost }, index): Choice => [`${index + 1}. ${name}`, `${summary} Costo: ${cost}`, choose(String(index + 1))]);
+  // Claude Code pide al menos dos opciones. Sin sugerencia, la persona escribe la suya.
+  return asked(action, question.question, options.length > 0 ? options : [['Que lo proponga la fábrica', 'Queda anotado que no tienes preferencia', choose('Sin preferencia: que el equipo escoja lo más sencillo')]], choose);
+}
+
+export function askedFor(state: State, { action, text }: Pending<PersonAction>): Asked {
+  const { kind, id } = action;
+  if (kind === 'choose') {
+    const found = state.decisions.find(({ decision }) => decision.id === id);
+    if (found === undefined) throw new Error(`No existe ${id}.`);
+    return chooseOne(action, found.decision);
+  }
+  if (kind === 'choose-screen') {
+    const options = state.screens.find((entry) => entry.id === id)?.options ?? [];
+    return asked(action, text, options.map(({ name, idea }, index) => [`${index + 1}. ${name}`, idea, choose(String(index + 1))]), choose);
+  }
+  if (kind === 'plan-note') return asked(action, text, [['Planearlo', 'Pasa al planificador como un pedido nuevo', choose('')], ['No hacerlo', 'Se cierra', correct('La persona decidió no hacerlo')]], choose);
+  return asked(action, `${text}. Para corregir algo, escríbelo en lugar de escoger.`, [['Aceptar', ACCEPT[kind], { accept: true }]], correct);
+}
+
+/** Claude Code admite cuatro preguntas a la vez. Solo van juntas las elecciones: lo demás tiene un documento para leer con calma. */
+export function together<T extends { readonly kind: string }>(items: readonly T[]): readonly T[] {
+  return items[0]?.kind === 'choose' ? items.filter(({ kind }) => kind === 'choose').slice(0, 4) : items.slice(0, 1);
+}
+
+/** Lo que trajo el investigador y la persona todavía no leyó. */
+export type Found = Pick<Equip, 'documents' | 'pages'>;
+export interface Learned {
+  readonly id: 'E1';
+  readonly document: Document | null;
+}
+
+export function askedKnowledge({ documents: [document], pages }: Found): { readonly asked: Asked<Learned>; readonly text: string } | null {
+  if (document === undefined && pages.length === 0) return null;
+  const name = document === undefined ? 'los sitios donde empezaría a buscar el investigador' : `«${document.title}»`;
+  return {
+    asked: asked({ id: 'E1', document: document ?? null }, `¿Guardo ${name} para que los agentes lo usen?`, [['Guardar', 'Los agentes lo darán por cierto', { accept: true }], ['No guardar', 'Se descarta', correct('')]], correct),
+    text: document === undefined ? pages.map(({ url, about }) => `- ${url}: ${about}`).join('\n') : documentPreview(document),
+  };
+}
+
+/** La respuesta que dio la persona. Una nota junto a «Aceptar» dice que algo no cuadra: no aprueba. */
+export function replyOf({ replies, free }: Pick<Asked, 'replies' | 'free'>, answer: string, note: string): Reply {
+  const known = Object.hasOwn(replies, answer) ? replies[answer] ?? null : free(answer);
+  if (note.trim() === '' || known === null) return known;
+  if (known.accept && known.choice === undefined) return correct(note.trim());
+  return known.accept ? choose([known.choice, note.trim()].filter((part) => part !== '').join('. ')) : correct([known.correction, note.trim()].filter((part) => part !== '').join('. '));
+}
+
+/** Atajos con los que Claude podría aprobar sin preguntar. No es una pared: es un aviso claro para que no lo haga por ayudar. */
+export function shortcutProblem(command: string): string | null {
+  if (/hooks[\\/]+chat\.ts|\.claude[\\/]+settings/i.test(command)) return 'Las respuestas solo entran cuando la persona contesta en el chat. Usa «preguntar».';
+  if (/\bgit\b[^\n;&|]*\b(merge|cherry-pick|rebase|update-ref|pull|push)\b[^\n;&|]*\bfactory\/[A-Z]\d/.test(command)) return 'Las ramas factory/ solo las une la fábrica, después de que la persona aprueba. Usa «preguntar».';
+  if (/(>|\b(rm|mv|cp|tee|sed\s+-i|del|move|copy|remove-item|set-content|add-content|out-file|new-item)\b)[^\n;&|]*(^|[\s"'/\\.])factory[\\/]/i.test(command)) return 'Los papeles de la fábrica solo los escribe el programa.';
+  return null;
+}

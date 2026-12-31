@@ -1,1 +1,1 @@
-{ "project": ["src/**/*.ts", "tests/**/*.ts"], "node": { "entry": ["tests/**/*.test.ts", "src/adapters/request-server.ts", "src/hooks/self-check.ts"] }, "ignoreDependencies": ["@playwright/mcp"] }
+{ "project": ["src/**/*.ts", "tests/**/*.ts"], "node": { "entry": ["tests/**/*.test.ts", "src/adapters/request-server.ts", "src/hooks/self-check.ts", "src/hooks/chat.ts"] }, "ignoreDependencies": ["@playwright/mcp"] }

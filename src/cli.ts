@@ -1,26 +1,16 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
-import { claudeAgents } from './adapters/claude.ts';
-import { openApp } from './adapters/app.ts';
-import { projectCommands, shellCommands } from './adapters/commands.ts';
 import { requireDoctor, runDoctor } from './adapters/doctor.ts';
-import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
-import { checkFacts } from './adapters/links.ts';
-import { gitHub } from './adapters/github.ts';
-import { parseWorkflow } from './adapters/pipeline.ts';
-import { ENV } from './adapters/process.ts';
-import { publisher } from './adapters/publisher.ts';
-import { styleChecker } from './adapters/style.ts';
+import { git } from './adapters/git.ts';
 import { fileLab } from './adapters/lab.ts';
-import { previewer } from './adapters/previews.ts';
-import { loadSessions, saveSession } from './adapters/sessions.ts';
-import { fileStore, loadConfig } from './adapters/store.ts';
+import { loadSessions } from './adapters/sessions.ts';
 import { factoryVersion } from './adapters/version.ts';
+import { connect } from './adapters/connect.ts';
+import { changedFiles, type Context, engine, openContext } from './context.ts';
+import { askText } from './chat.ts';
 import { findMissing } from './core/detector.ts';
-import type { PersonAction } from './core/state.ts';
 import { improvementText, type Measured } from './core/evals.ts';
 import { healthText } from './core/health.ts';
 import { decisionText, missingText } from './core/present.ts';
@@ -32,18 +22,19 @@ import type { Bench } from './workflow/attempt.ts';
 import { jot } from './workflow/inbox.ts';
 import { improve, settle } from './workflow/improve.ts';
 import { createSpec } from './workflow/planning.ts';
-import type { Dependencies } from './workflow/ports.ts';
 import { reject } from './workflow/release.ts';
 import { reproduce } from './workflow/signals.ts';
 
 const HELP = `Uso: factory <comando>
 
-  preparar           Configura la fábrica en un proyecto: lee sus tecnologías y te hace seis preguntas
+  conectar           Desde ahora hablas con Claude Code en este proyecto: él maneja la fábrica y te pregunta en el chat
+  preparar           Configura la fábrica en un proyecto: lee sus tecnologías y te hace seis preguntas. Sin terminal: preparar --archivo <respuestas.json>
   equipar            El investigador busca lo que hay que saber de tu negocio y tú decides qué aprende la fábrica
   revisar            Comprueba que los agentes no salgan de su carpeta
   pedir "<idea>"     Empieza una función nueva. También: pedir --archivo <ruta>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
+  preguntar          Lo mismo, para que Claude Code te lo pregunte en el chat
   volver "<motivo>"  Lo último publicado está mal: te ofrece volver a la versión anterior
   anotar "<idea>"    Deja algo en la bandeja para planearlo después. No gasta
   estado             Todo lo que falta, y quién debe hacerlo
@@ -52,34 +43,7 @@ const HELP = `Uso: factory <comando>
   mejoras            Te muestra esos cambios con sus resultados para que los aceptes o no`;
 
 const log = (message: string) => { console.log(message); };
-const engine = join(import.meta.dirname, '..');
-
-interface Context extends Dependencies {
-  readonly repo: string;
-}
-
-async function context(): Promise<Context> {
-  const repo = (await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim();
-  const config = await loadConfig(repo, 'HEAD');
-  return {
-    repo,
-    config,
-    log,
-    checkFacts,
-    parseWorkflow,
-    checkStyle: styleChecker(join(repo, '.factory', 'pantallas', 'estilo')),
-    remote: config.release === null ? null : gitHub(repo, config.release),
-    // Publicar corre un comando que aprobó la persona, no código de un agente: es el único que recibe sus claves.
-    publisher: config.release?.production == null ? null : publisher(config.release.production, shellCommands(config.limits.minutes, ENV), repo),
-    preview: previewer(config.app?.browser ?? 'chrome', join(repo, '.factory', 'pantallas')),
-    agents: claudeAgents(config, engine, log, { record: (session) => saveSession(repo, session) }),
-    commands: projectCommands(config, config.limits.minutes),
-    repository: gitRepository(repo),
-    store: fileStore(repo, join(engine, 'skills'), config),
-    workspace: () => gitWorkspace(repo),
-    openApp: (cwd) => (config.app === null ? Promise.resolve(null) : openApp(config.app, cwd, join(repo, '.factory', 'evidence'), config)),
-  };
-}
+const context = (): Promise<Context> => openContext(process.cwd(), log);
 
 async function request(idea: string | undefined, file: string | undefined): Promise<void> {
   const text = file === undefined ? idea : await readFile(file, 'utf8');
@@ -156,12 +120,6 @@ async function decideImprovements(deps: Context): Promise<void> {
   log('\nNo hay más mejoras por decidir.');
 }
 
-async function changedFiles({ kind, id }: PersonAction, { repo }: Context): Promise<string[]> {
-  if (!kind.startsWith('review-')) return [];
-  const names = await git(repo, 'diff', '--name-only', '--no-renames', '-z', `HEAD...factory/${id}`);
-  return names.split('\0').filter((name) => name !== '');
-}
-
 async function jotDown(title: string | undefined, { store }: Context): Promise<void> {
   if (title === undefined || title.trim() === '') throw new Error('Escribe entre comillas lo que quieres dejar anotado.');
   log(`${await jot(title, store)} quedó en la bandeja. Para planearla: factory decidir`);
@@ -175,6 +133,7 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
   equipar: equip,
   seguir: proceed,
   decidir: decidePending,
+  preguntar: async (deps, skip) => { log(await askText(deps, (skip ?? '').split(','))); },
   anotar: (deps, title) => jotDown(title, deps),
   volver: async (deps, reason) => {
     if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué está mal en lo publicado.');
@@ -199,7 +158,11 @@ async function main(): Promise<void> {
     log(await factoryVersion(engine));
     return;
   }
-  if (command === 'preparar') return prepare(log);
+  if (command === 'conectar') {
+    log(await connect((await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim(), engine));
+    return;
+  }
+  if (command === 'preparar') return prepare(log, values.archivo);
   if (command === 'pedir') return request(argument, values.archivo);
   const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
   if (run === undefined) {

@@ -1,3 +1,4 @@
+import type { Config } from './config.ts';
 import { z } from 'zod';
 import { NO_BASE } from './foundation.ts';
 import { imageFor } from './isolation.ts';
@@ -20,7 +21,7 @@ export interface Found {
   /** Versión instalada de Playwright, o null. */
   readonly playwright: string | null;
   /** Lo que ya se decidió cuando el proyecto no tenía base, o null. */
-  readonly previous: Readonly<Record<string, unknown>> | null;
+  readonly previous: Config | null;
 }
 /** Lo que solo sabe la persona. Vacío: no lo dijo. */
 export interface Told {
@@ -70,7 +71,12 @@ const EMPTY: Manifest = { scripts: {}, dependencies: {}, devDependencies: {} };
 /** Lo que se conserva al completar la configuración de un proyecto nuevo. */
 const KEPT = ['charter', 'resources', 'mcp', 'release', 'limits', 'agents'] as const;
 
-const isolationOf = ({ docker, playwright }: Found, hasBase: boolean): { image: string; services: []; variables: object } | null => (docker && hasBase ? { image: imageFor(playwright), services: [], variables: {} } : null);
+const isolationOf = ({ docker, playwright }: Found, hasBase: boolean): { image: string; services: []; variables: Record<string, string> } | null => (docker && hasBase ? { image: imageFor(playwright), services: [], variables: {} } : null);
+const RISKY = ['**/auth/**', '**/*auth*', '**/*pago*', '**/*cobr*', '**/*factura*', '**/*checkout*', '**/*payment*', '**/*billing*', '**/migrations/**', '**/middleware.*'];
+/** Las bases de datos y las rutas delicadas que ya se escribieron siguen ahí al completar la configuración. */
+const withServices = (fresh: ReturnType<typeof isolationOf>, previous: Found['previous']): Config['isolation'] =>
+  fresh === null || previous?.isolation == null ? fresh : { ...fresh, services: previous.isolation.services, variables: previous.isolation.variables };
+const riskyOf = (previous: Found['previous']): string[] => [...new Set([...(previous?.risk.high ?? []), ...RISKY])];
 const keptFrom = (previous: Found['previous']): object => (previous === null ? {} : Object.fromEntries(KEPT.filter((name) => name in previous).map((name) => [name, previous[name]])));
 
 function manifestOf({ manifest, files }: Found): Manifest {
@@ -102,9 +108,9 @@ export function prepareConfig(found: Found, told: Told): { readonly config: obje
       ...(app === null ? {} : { frontend: { paths: [...SCREENS, ...NEVER], skills: ['factory:frontend'] } }),
     },
     app,
-    isolation: isolationOf(found, built),
+    isolation: withServices(isolationOf(found, built), previous),
     release: releaseOf(githubBranch, told),
-    risk: { high: ['**/auth/**', '**/*auth*', '**/*pago*', '**/*cobr*', '**/*factura*', '**/*checkout*', '**/*payment*', '**/*billing*', '**/migrations/**', '**/middleware.*'], medium: ['**'] },
+    risk: { high: riskyOf(previous), medium: ['**'] },
     limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 120_000, minutes: 20, usdPerSession: 10 },
     agents: Object.fromEntries((['researcher', 'planner', 'architect', 'testAuthor', 'builder', 'qa'] as const).map((role) => [role, { model: role === 'builder' ? 'sonnet' : 'opus', maxUsd: 3 }])),
     ...keptFrom(previous),
