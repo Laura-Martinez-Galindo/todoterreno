@@ -16,7 +16,7 @@ Sin decidir, toda pantalla sale igual: la letra del computador, fondo blanco o c
 
 Sobrio no es soso. Al menos una de las tres debe dar ganas de enseñarla.
 
-**Si es una herramienta de trabajo**, lo moderno está en la precisión: el dato protagonista con tamaño y peso de verdad, superficies planas separadas por un paso de tono, una barra delgada en lugar de menús enormes, acciones donde está el dato, teclas rápidas a la vista, el estado que cambia en el mismo sitio con un movimiento corto de 120 a 200 milisegundos. Letra de 13 a 16 píxeles y pocos saltos de tamaño.
+**Si es una herramienta de trabajo**, lo moderno está en la precisión: el dato protagonista con tamaño y peso de verdad, superficies planas separadas por un paso de tono, una barra delgada en lugar de menús enormes, acciones donde está el dato, teclas rápidas a la vista, el estado que cambia en el mismo sitio con un movimiento corto de 120 a 200 milisegundos. Letra de 13 a 16 píxeles y pocos saltos de tamaño. Un papel o un objeto del oficio da el orden, un color o una marca; no disfraces la pantalla de formulario impreso. Al menos una de las tres se ve como un producto hecho este año: mucho aire alrededor de lo principal, un solo campo de color fuerte y controles que da gusto tocar.
 
 **Si es una página para atraer clientes o una aplicación para el público**, atrévete:
 - **Una idea que se cuenta en una frase** y sale de la lista del paso 1: su objeto, su papel impreso, su ritual o su lugar se vuelve la forma de la página. Esa idea llega hasta el final, no solo a la primera pantalla.

@@ -11,7 +11,7 @@ const FONTS: Readonly<Record<string, string>> = {
   'Hanken Grotesk': 'limpia y cálida: servicios, equipos pequeños',
   Figtree: 'amable y simple: citas, salud, gente con poca práctica',
   Commissioner: 'humana, con trazo de pluma: oficios, atención',
-  'Atkinson Hyperlegible Next': 'hecha para leer con baja visión: letra pequeña, personas mayores',
+  'Atkinson Hyperlegible Next': 'hecha para leer con baja visión: letra pequeña, personas mayores. Su cero lleva una raya: confunde en precios',
   'Schibsted Grotesk': 'de periódico, con carácter: avisos, contenido',
   'Bricolage Grotesque': 'irregular y con personalidad: marcas, títulos; cansa en tablas',
   'Source Serif 4': 'con remates, sobria: documentos, lectura larga',
