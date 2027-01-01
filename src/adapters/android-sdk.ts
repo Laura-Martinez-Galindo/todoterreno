@@ -72,6 +72,8 @@ export async function openPhone(wanted: string | null, waitSeconds: number): Pro
   };
   try {
     await booted(phone, child, Date.now() + waitSeconds * 1000, () => log);
+    // Sin animaciones, la pantalla se puede leer apenas cambia.
+    for (const name of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) await shellOn(phone, 'shell', 'settings', 'put', 'global', name, '0');
     return { ...phone, close };
   } catch (error) {
     await close();

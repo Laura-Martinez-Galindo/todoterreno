@@ -5,8 +5,8 @@
 Los agentes son los mismos en todos lados. Lo que cambia está en el repositorio de cada proyecto:
 
 - **`ficha.md`** (`charter`): negocio, tamaño, datos delicados, reglas y publicación. Cada agente recibe solo sus secciones. El investigador, que tiene internet, no recibe datos delicados ni reglas.
-- **Tecnologías:** el programa lee las versiones instaladas. El constructor recibe además la documentación que traen las librerías en `node_modules`.
-- **Recursos** (`resources`): normas, manuales o cálculos del negocio. Cada agente ve una línea por recurso que diga cuándo abrirlo, y lo lee solo si su tarea lo pide. `equipar` propone los primeros: el investigador busca, el programa borra lo que no encuentra en la página citada y tú lees cada documento antes de que quede.
+- **Tecnologías:** el programa lee las versiones instaladas y le da a cada agente la guía de su caso: página, celular, escritorio o consola. El constructor recibe además la documentación que traen las librerías en `node_modules`. [Qué está comprobado en cada una](tecnologias.md).
+- **Recursos** (`resources`): normas, manuales o cálculos del negocio, y lo que dice la documentación oficial de una tecnología poco común o que cambió hace poco. Cada agente ve una línea por recurso que diga cuándo abrirlo, y lo lee solo si su tarea lo pide. `equipar` propone los primeros: el investigador busca, el programa borra lo que no encuentra en la página citada y tú lees cada documento antes de que quede.
 - **Servidores MCP** (`mcp`): vacío por defecto. QA ya trae su navegador, y la documentación de las librerías se lee de `node_modules`. Agrega uno solo si da algo que no está en el código, como los datos de un servicio externo. El investigador no puede tener ninguno: juntaría datos tuyos con internet.
 - **`DESIGN.md`** (`style`) y **reglas de arquitectura** (`contracts`): los aprueba la persona; las reglas las hace cumplir el programa.
 

@@ -19,7 +19,9 @@
 - **`risk`**: rutas de riesgo medio y alto. El riesgo decide qué apruebas y cuántas veces revisa QA.
 - **`acceptance`**: `run` corre todas las pruebas de aceptación y `one` solo las que contienen `{name}`, por ejemplo `npx vitest run tests/acceptance -t "{name}"`. Sin `one`, el programa solo comprueba que falle el conjunto.
 - **`acceptance.e2e`**: dónde van las pruebas de la aplicación completa, por ejemplo `["tests/acceptance/e2e/**"]`. Con este campo, cada criterio que se ve en pantalla debe tener la suya. `acceptance.run` debe correrlas también.
-- **`app`**: cómo abrir la aplicación para que QA la use, por ejemplo `{ "start": "npm run dev", "url": "http://localhost:3000/" }`. Acepta `browser` (`chrome` o `msedge`), `waitSeconds` y `allowedHosts`. Sin este campo, QA solo lee el código y lo dice en su informe.
+- **`acceptance.separator`**: une el ticket y el criterio en el nombre de cada prueba. `-` da `T001-C1`; `_` da `T001_C1`, para los lenguajes donde el nombre es una función.
+- **`app`**: cómo abrir la aplicación para que QA la use, por ejemplo `{ "start": "npm run dev", "url": "http://localhost:3000/" }`. También puede ser un emulador de Android, una ventana de escritorio o un programa de consola: [los ejemplos](tecnologias.md#cómo-abrir-cada-aplicación). Una página acepta `browser` (`chrome` o `msedge`), `waitSeconds` y `allowedHosts`. Sin este campo, QA solo lee el código y lo dice en su informe.
+- **`platform`**: `celular`, `escritorio` o `consola`, si no se usa en un navegador. Decide qué guía recibe cada agente. `preparar` la completa.
 - **`resources`**: lo que un agente debe conocer de este proyecto. El investigador solo recibe páginas, y los demás solo archivos:
 
   ```json

@@ -7,28 +7,34 @@ import { picture, serve, words } from './mcp-server.ts';
 
 /**
  * Herramientas para usar una aplicación de Android como lo haría una persona.
- * Es un programa aparte que Claude Code abre con: adb, emulador, paquete y carpeta de capturas.
+ * Es un programa aparte que Claude Code abre con: adb, emulador, paquete, carpeta de capturas y puerto del servidor de la aplicación.
  */
-const [adb = '', serial = '', app = '', evidence = ''] = process.argv.slice(2);
+const [adb = '', serial = '', app = '', evidence = '', port = ''] = process.argv.slice(2);
 if (!/^emulator-\d+$/.test(serial)) throw new Error('Solo se usa un emulador, nunca un celular');
 const phone = { adb, serial };
 const shell = (...args: string[]): Promise<string> => shellOn(phone, 'shell', ...args);
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const SCREEN = '/data/local/tmp/pantalla.xml';
 let items: Item[] = [];
 let count = 0;
 
 /** La pantalla puede estar moviéndose: se intenta tres veces. */
 async function look(): Promise<string> {
+  let reason = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     await pause(700);
-    const xml = await shell('uiautomator', 'dump', '/data/local/tmp/pantalla.xml').then(() => shell('cat', '/data/local/tmp/pantalla.xml'), () => '');
-    if (!xml.includes('<hierarchy')) continue;
+    const said = await shell('uiautomator', 'dump', SCREEN).catch(String);
+    const xml = said.includes('dumped to') ? await shell('cat', SCREEN) : '';
+    if (!xml.includes('<hierarchy')) {
+      reason = said.trim().slice(0, 300);
+      continue;
+    }
     items = itemsOf(xml);
     const density = Number(/(\d+)\s*$/.exec(await shell('wm', 'density'))?.[1] ?? 160);
     const front = /package="([^"]+)"/.exec(xml)?.[1] ?? '';
     return `${front === app ? '' : `Ahora se ve otra cosa (${front}), no la aplicación.\n`}${screenText(items, density)}`;
   }
-  return 'No se pudo leer la pantalla: algo se mueve sin parar o la aplicación no responde. Toma una captura.';
+  return `No se pudo leer la pantalla: algo se mueve sin parar o la aplicación no responde. Toma una captura. (${reason})`;
 }
 const then = async (done: Promise<unknown>) => { await done; return [words(await look())]; };
 
@@ -75,7 +81,11 @@ const conditions = z.strictObject({
 });
 async function change(input: unknown): Promise<void> {
   const { internet, horizontal, letra, oscuro } = conditions.parse(input);
-  if (internet !== undefined) await shell('cmd', 'connectivity', 'airplane-mode', internet ? 'disable' : 'enable');
+  if (internet !== undefined) {
+    await shell('cmd', 'connectivity', 'airplane-mode', internet ? 'disable' : 'enable');
+    // El camino al servidor de este computador no pasa por esa red: también se corta.
+    if (port !== '') await shellOn(phone, 'reverse', ...(internet ? [`tcp:${port}`, `tcp:${port}`] : ['--remove', `tcp:${port}`]));
+  }
   if (horizontal !== undefined) {
     await shell('settings', 'put', 'system', 'accelerometer_rotation', '0');
     await shell('settings', 'put', 'system', 'user_rotation', horizontal ? '1' : '0');

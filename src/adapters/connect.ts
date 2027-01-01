@@ -45,7 +45,7 @@ export async function connect(repo: string, engine: string): Promise<string> {
   const skill = join(repo, '.claude', 'skills', 'todoterreno', 'SKILL.md');
   await writeJson(settings, chatSettings(await readJson(settings, z.unknown()), command, slashes(resolve(engine, 'src', 'hooks', 'chat.ts'))));
   await mkdir(dirname(skill), { recursive: true });
-  await writeFile(skill, (await readFile(join(engine, 'chat', 'SKILL.md'), 'utf8')).replaceAll('{{factory}}', command));
+  await writeFile(skill, (await readFile(join(engine, 'chat', 'SKILL.md'), 'utf8')).replaceAll('{{factory}}', command).replaceAll('{{docs}}', `${engine.replaceAll('\\', '/')}/docs`));
   const exclude = resolve(repo, (await git(repo, 'rev-parse', '--git-path', 'info/exclude')).trim());
   const lines = (await readFile(exclude, 'utf8').catch(() => '')).split('\n');
   const missing = ['/.claude/settings.local.json', '/.claude/skills/todoterreno/', '/.factory/'].filter((line) => !lines.includes(line));

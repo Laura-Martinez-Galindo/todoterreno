@@ -103,7 +103,7 @@ Las instrucciones, herramientas, permisos y skills de cada uno están en [los ag
 | Colores, letras y espacios | `DESIGN.md` |
 | Pull requests y publicación | `release` |
 
-Salvo `ficha.md` y `DESIGN.md`, todo va en `factory.config.json`. Cada campo está explicado en [configuración](docs/configuracion.md). Si tu proyecto no es de Node, `preparar` todavía no sirve: copia el `factory.config.json` de este repositorio y cambia los comandos.
+Salvo `ficha.md` y `DESIGN.md`, todo va en `factory.config.json`. Cada campo está explicado en [configuración](docs/configuracion.md). `preparar` reconoce Node, Python, Go, Rust, Java, Kotlin, .NET, PHP, Ruby, Flutter y Android. Para cualquier otra le das los comandos. [Qué está comprobado en cada una y qué no](docs/tecnologias.md).
 
 <details>
 <summary><strong>Más comandos</strong></summary>

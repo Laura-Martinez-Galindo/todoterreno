@@ -18,7 +18,7 @@ El programa se llama así, siempre desde la raíz del proyecto:
 | `estado` | Qué falta y a quién le toca. Empieza por aquí |
 | `preparar --archivo <ruta>` | Configurar un proyecto que no tiene `factory.config.json` |
 | `revisar` | Comprobar que los agentes no salgan de su carpeta. Una vez, y cada vez que el programa lo pida |
-| `equipar` | Investigar el negocio. Opcional; gasta |
+| `equipar` | Investigar el negocio y la documentación oficial de sus tecnologías. Opcional; gasta |
 | `pedir --archivo <ruta>` | Empezar algo nuevo. Gasta |
 | `arreglar --archivo <ruta>` | Algo que ya existe falla. Busca la causa y va directo al arreglo, con una sola aprobación antes. Gasta |
 | `seguir` | Los agentes avanzan hasta la próxima decisión. Gasta |
@@ -101,9 +101,10 @@ Antes de construir lo primero, la fábrica le pregunta dos cosas: qué debe cump
 1. Si no hay ningún commit, haz uno con lo que haya.
 2. Lee lo que la persona ya dejó escrito. Pregúntale solo lo que falte de estos datos y escribe un JSON en la carpeta temporal: `business` (qué negocio, país y quién lo usa; el investigador busca en internet con esto, sin datos privados), `size` (personas al mes, datos y cuánto se puede gastar), `delicate` (datos delicados y quién los ve), `rules` (lo que no puede pasar nunca), `pulls` (true solo si quiere pull requests en GitHub) y `url` (donde la ven los usuarios, o vacío).
 3. `preparar --archivo <ruta>`. Muéstrale en pocas líneas qué quedó en `ficha.md` y corrige lo que diga.
-4. Guarda `factory.config.json` y `ficha.md` en Git y corre `revisar`.
+4. Si no reconoce la tecnología, o dice que le falta `app`, lee `{{docs}}/tecnologias.md`. Busca los comandos en la documentación oficial, comprueba que corran, ponlos en `commands` y repite. No los escribas de memoria ni le pidas a ella que los busque.
+5. Guarda `factory.config.json` y `ficha.md` en Git y corre `revisar`.
 
-En un repositorio sin código, la fábrica primero pregunta qué debe cumplir el producto y con qué arquitectura, después cuántos repositorios usar y con qué tecnologías, y planea. Para construir le falta la base, y esa es la única parte que haces tú: con lo que ella escogió, crea el proyecto con su instalador oficial, con comandos de tipos, linter, pruebas y Playwright si tiene pantallas. No agregues funciones. Guárdalo en Git, corre `preparar` sin archivo y `revisar`, y sigue el ciclo.
+En un repositorio sin código, la fábrica primero pregunta qué debe cumplir el producto y con qué arquitectura, después cuántos repositorios usar y con qué tecnologías, y planea. Para construir le falta la base, y esa es la única parte que haces tú: con lo que ella escogió, crea el proyecto con su instalador oficial, con comandos de tipos, linter, pruebas y Playwright si son páginas. Si es de celular y falta un emulador de Android, dile cómo crearlo en Android Studio; en iPhone la fábrica no comprueba nada. No agregues funciones. Guárdalo en Git, corre `preparar` sin archivo y `revisar`. Si la tecnología es nueva o poco común, ofrécele `equipar` antes de construir. Sigue el ciclo.
 
 Los controles corren aislados con Docker. Si Docker está cerrado, pídele que lo abra. Quitar el aislamiento lo decide solo ella: explícale que el código de los agentes correría con sus permisos y podría leer sus archivos. Si lo acepta con sus palabras, pon `"isolation": null` en `factory.config.json`, guárdalo en Git diciendo que lo decidió ella, corre `revisar` y sigue. No se lo vuelvas a preguntar.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { freePort } from '../../src/adapters/launch.ts';
@@ -41,7 +41,10 @@ test('QA usa una ventana de Electron', { skip: skip('electron'), timeout: 600_00
   }
 });
 
-const MAIN = `import 'package:flutter/material.dart';
+const MAIN = `import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
 
 void main() => runApp(const MaterialApp(home: Orders()));
 
@@ -54,6 +57,18 @@ class Orders extends StatefulWidget {
 class _OrdersState extends State<Orders> {
   final name = TextEditingController();
   String saved = 'Sin pedidos';
+  Future<void> fetch() async {
+    String answer;
+    try {
+      final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
+      final response = await (await client.getUrl(Uri.parse('http://localhost:PUERTO/'))).close();
+      answer = await response.transform(utf8.decoder).join();
+    } on Exception {
+      answer = 'Sin señal';
+    }
+    setState(() => saved = answer);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Pedidos')),
@@ -61,6 +76,7 @@ class _OrdersState extends State<Orders> {
           Text(saved),
           TextField(controller: name, decoration: const InputDecoration(labelText: 'Cliente')),
           ElevatedButton(onPressed: () => setState(() => saved = 'Guardado para \${name.text}'), child: const Text('Guardar')),
+          ElevatedButton(onPressed: fetch, child: const Text('Traer')),
         ]),
       );
 }
@@ -73,19 +89,26 @@ const numberOf = (screen: string, name: RegExp): number => {
 
 test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip('android'), timeout: 1_500_000 }, async () => {
   const repo = await newRepo();
+  const port = await freePort();
   run('flutter create --platforms=android --org co.ejemplo --project-name pedidos .', repo);
-  await writeFile(join(repo, 'lib', 'main.dart'), MAIN);
+  await writeFile(join(repo, 'lib', 'main.dart'), MAIN.replace('PUERTO', String(port)));
+  await writeFile(join(repo, 'servidor.cjs'), `require('node:http').createServer((_, response) => response.end('Del servidor')).listen(${port}, '127.0.0.1');`);
   run('git add -A', repo);
   const { platform, app } = configSchema.parse(prepareConfig({ ...(await inspectProject(repo)), docker: false }, told).config);
   assert.equal(platform, 'celular');
   assert.ok(app !== null && 'kind' in app && app.kind === 'android' && app.package === 'co.ejemplo.pedidos', JSON.stringify(app));
-  const opened = await openAny({ ...app, waitSeconds: 600 }, repo, join(repo, 'evidencia'), bare);
+  const opened = await openAny({ ...app, waitSeconds: 600, server: { start: 'node servidor.cjs', url: `http://127.0.0.1:${port}/`, waitSeconds: 30 } }, repo, join(repo, 'evidencia'), bare);
   assert.ok('url' in opened, JSON.stringify(opened));
   const hands = await handsOf(opened.browser);
   try {
     let screen = await hands.use('ver');
     for (let count = 0; count < 20 && !screen.includes('Guardar'); count++) screen = await hands.use('ver');
-    console.log(screen);
+    console.log(screen, await hands.use('cierres'));
+    if (!screen.includes('Guardar')) {
+      await hands.use('captura');
+      const [name = ''] = await opened.screenshots();
+      console.log((await readFile(join(repo, 'evidencia', name))).toString('base64'));
+    }
     await hands.use('tocar', { elemento: numberOf(screen, /Cliente/) });
     screen = await hands.use('escribir', { texto: "Ana d'Or" });
     await hands.use('tecla', { tecla: 'atras' });
@@ -93,7 +116,17 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
     screen = await hands.use('tocar', { elemento: numberOf(screen, /Guardar/) });
     assert.match(screen, /Guardado para Ana d'Or/);
     assert.match(await hands.use('escribir', { texto: 'ñ' }), /^Error: .*tildes/);
-    assert.match(await hands.use('condiciones', { internet: false, horizontal: true, letra: 2, oscuro: true }), /Guardado para/);
+    const fetched = async (found: RegExp): Promise<void> => {
+      screen = await hands.use('tocar', { elemento: numberOf(await hands.use('ver'), /Traer/) });
+      for (let count = 0; count < 5 && !found.test(screen); count++) screen = await hands.use('ver');
+      assert.match(screen, found);
+    };
+    await fetched(/Del servidor/);
+    await hands.use('condiciones', { internet: false });
+    await fetched(/Sin señal/);
+    await hands.use('condiciones', { internet: true });
+    await fetched(/Del servidor/);
+    assert.match(await hands.use('condiciones', { internet: false, horizontal: true, letra: 2, oscuro: true }), /Del servidor/);
     assert.match(await hands.use('captura'), /celular-1\.png[^]*\[image\]/);
     assert.match(await hands.use('reabrir', { borrarDatos: true }), /Sin pedidos/);
     assert.equal(await hands.use('cierres'), 'No se cerró sola');

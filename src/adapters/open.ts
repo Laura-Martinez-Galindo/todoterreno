@@ -41,9 +41,13 @@ async function shake(phone: Phone, name: string, seed: number): Promise<Stumble[
   return [{ what: frozen ? 'La aplicación dejó de responder' : `La aplicación se cerró sola: ${crash?.[1] ?? 'sin motivo'}`, steps }];
 }
 
+/** Adentro del emulador, el servidor queda en la misma dirección que en este computador. */
+const portOf = ({ server }: AndroidApp): string[] => (server === null ? [] : [new URL(server.url).port]);
+
 async function install(app: AndroidApp, phone: Phone, { cwd }: Place): Promise<string | null> {
   try {
     await shellOn(phone, 'install', '-r', join(cwd, app.apk));
+    for (const port of portOf(app)) await shellOn(phone, 'reverse', `tcp:${port}`, `tcp:${port}`);
     await shellOn(phone, 'shell', 'logcat', '-c');
     await shellOn(phone, 'shell', 'monkey', '-p', app.package, '-c', 'android.intent.category.LAUNCHER', '1');
     return null;
@@ -65,7 +69,7 @@ async function openAndroid(app: AndroidApp, place: Place): Promise<Opened> {
     await close();
     return { problem };
   }
-  const { browser, output, remove } = await desk('celular', PHONE_TOOLS, (folder) => [join(import.meta.dirname, 'android-server.ts'), phone.adb, phone.serial, app.package, folder]);
+  const { browser, output, remove } = await desk('celular', PHONE_TOOLS, (folder) => [join(import.meta.dirname, 'android-server.ts'), phone.adb, phone.serial, app.package, folder, ...portOf(app)]);
   return {
     url: addressOf(app), browser, attacker: browser, ...unmeasured, ...evidenceIn(output, evidence),
     wander: (seed) => shake(phone, app.package, seed),
