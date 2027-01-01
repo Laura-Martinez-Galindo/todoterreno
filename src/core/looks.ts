@@ -112,6 +112,6 @@ export const restyleRequest = (reason: string): string =>
 export const referenceQuestion = (newScreen: string) => ({
   id: 'Q1', kind: 'business' as const, suggestion: null,
   question: `¿Cómo son las pantallas que ya usan a diario las personas de este oficio, para algo como: ${newScreen.slice(0, 200)}?`,
-  context: 'Interesan los programas reales del oficio y las guías de quienes los diseñan o los usan: con qué luz y en qué aparato se trabaja, qué se mira primero, qué colores y símbolos ya significan algo ahí, qué costumbres esperan encontrar y de qué se quejan. No sirven artículos de tendencias de diseño ni galerías.',
+  context: 'Interesan los programas reales del oficio y las guías de quienes los diseñan o los usan: con qué luz y en qué aparato se trabaja, qué se mira primero, qué colores y símbolos ya significan algo ahí, qué costumbres esperan encontrar y de qué se quejan. Busca además dos productos actuales, de este oficio o cercanos, reconocidos por su diseño, y qué decisión concreta los distingue. No sirven listas de tendencias.',
   why: 'De esto salen los colores, la letra y la densidad que se le proponen a la persona',
 });

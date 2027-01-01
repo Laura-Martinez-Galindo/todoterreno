@@ -12,7 +12,19 @@ Sin decidir, toda pantalla sale igual: la letra del computador, fondo blanco o c
    - **Rasgo propio:** una sola cosa que se recuerde y que sea útil: cómo se muestra el dato principal, una marca de estado del oficio, la forma de ordenar. El resto, callado.
 4. **Prueba del vecino.** Cambia el nombre por el de otro negocio. Si la pantalla sigue sirviendo, falta decidir. Y si se adivina con solo saber el sector, es el lugar común de ese sector: muévela.
 
-**Herramienta o vitrina.** En una herramienta de trabajo, el contenido es lo protagonista: letra de 13 a 16 píxeles, pocos saltos de tamaño, todo a la vista. En una página para atraer clientes, el tamaño y el ritmo cuentan más.
+## Que se vea de hoy, no de plantilla
+
+Sobrio no es soso. Al menos una de las tres debe dar ganas de enseñarla.
+
+**Si es una herramienta de trabajo**, lo moderno está en la precisión: el dato protagonista con tamaño y peso de verdad, superficies planas separadas por un paso de tono, una barra delgada en lugar de menús enormes, acciones donde está el dato, teclas rápidas a la vista, el estado que cambia en el mismo sitio con un movimiento corto de 120 a 200 milisegundos. Letra de 13 a 16 píxeles y pocos saltos de tamaño.
+
+**Si es una página para atraer clientes o una aplicación para el público**, atrévete:
+- **Una idea que se cuenta en una frase** y sale de la lista del paso 1: su objeto, su papel impreso, su ritual o su lugar se vuelve la forma de la página. Esa idea llega hasta el final, no solo a la primera pantalla.
+- **Una primera pantalla con una sola cosa enorme:** un título de hasta ocho palabras y de 64 píxeles o más en computador, o un dibujo del producto. Debajo, una frase que diga qué es y un solo botón principal.
+- **Color en campos grandes** si el carácter lo pide, no solo en botones.
+- **Composición con intención:** partes de distinto tamaño, algo que llega al borde, secciones que no repiten la misma forma. Los márgenes de afuera sí son iguales.
+- **Una cosa viva** que la persona pueda tocar y que use contenido real: escoger, comparar, calcular. Con `prefers-reduced-motion` funciona sin moverse.
+- **Dibujos hechos en SVG para este producto**, con sus colores. Si hace falta una foto, deja su lugar con una descripción de lo que debe mostrar; nunca un rectángulo gris ni una foto inventada.
 
 **Lo que delata que nadie decidió:** crema con terracota y letra de remates; casi negro con un verde o naranja ácido; morado o índigo; degradados, brillos y vidrio; todo en cajas iguales con sombra; raya de color a un lado; etiquetitas en mayúsculas encima de los títulos; un icono dentro de un cuadrito por cada punto; cifras gigantes que nadie pidió; letra de máquina para parecer técnico.
 
