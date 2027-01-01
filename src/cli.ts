@@ -18,6 +18,7 @@ import { decisionText, missingText } from './core/present.ts';
 import { equip, prepare } from './setup.ts';
 import { askApproval, askPerson, requirePerson } from './terminal.ts';
 import { advance } from './workflow/advance.ts';
+import { patiently } from './core/plan-limit.ts';
 import { decide } from './workflow/decide.ts';
 import type { Bench } from './workflow/attempt.ts';
 import { jot } from './workflow/inbox.ts';
@@ -56,14 +57,14 @@ async function request(deps: Context, idea: string | undefined, file: string | u
   const text = file === undefined ? idea : await readFile(file, 'utf8');
   if (text === undefined || text.trim() === '') throw new Error('Escribe la idea entre comillas o usa --archivo.');
   await requireDoctor(deps.repo, deps.config);
-  const spec = await start(text, deps);
+  const spec = await patiently(() => start(text, deps), log);
   log(`${spec.id}: ${spec.title}. ${spec.questions.length} pregunta(s) por resolver.`);
   await proceed(deps);
 }
 
 async function proceed(deps: Context): Promise<void> {
   await requireDoctor(deps.repo, deps.config);
-  const missing = await advance(deps);
+  const missing = await patiently(() => advance(deps), log);
   log(`\n${missingText(missing)}`);
   if (missing.person.length > 0) log('\nCuando quieras: factory decidir');
 }

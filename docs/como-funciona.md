@@ -83,7 +83,9 @@ Si quieres la garantía completa en algo delicado, como publicar, déjalo para d
 
 Cuando QA o una persona encuentra algo que los controles no vieron, el autor de pruebas propone una regla. El programa exige que detecte el fallo original, acepte su corrección y no moleste en otros trabajos. Tú decides si queda.
 
-Si la sesión se corta por el límite del plan, el gasto o el tiempo, `seguir` continúa ese ticket donde iba: no repite las pruebas ni lo ya construido, y recuerda el último fallo.
+Si la sesión se corta por el gasto o el tiempo, `seguir` continúa ese ticket donde iba: no repite las pruebas ni lo ya construido, y recuerda el último fallo.
+
+Si se acaba el límite corto de tu plan, el programa espera la hora que da Claude Code y sigue solo, hasta tres veces y con el mismo tope de gasto. Se detiene igual en la primera decisión tuya. El computador debe quedar prendido. Con el límite semanal no espera: te dice cuándo vuelve.
 
 El constructor no puede tocar los archivos que deciden los controles, como `tsconfig.json` o la configuración de las pruebas, salvo que tú apruebes un ticket que los nombre. En `package.json` puede agregar comandos, no cambiar los que ya existen.
 

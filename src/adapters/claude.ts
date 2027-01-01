@@ -6,13 +6,14 @@ import type { Session } from '../core/health.ts';
 import { InvalidDelivery, type Output, type StepName, STEPS } from '../core/handoffs.ts';
 import { inputText } from '../core/input-text.ts';
 import { resourcesText } from '../core/equipment.ts';
+import { PlanLimit } from '../core/plan-limit.ts';
 import { assertBudget, retryText } from '../core/prompt.ts';
 import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Agents, Browser } from '../workflow/ports.ts';
 import { selfCheckNote } from '../hooks/self-check.ts';
 import { claudeArguments } from './arguments.ts';
 import { execute } from './process.ts';
-import { failureReason, readChars, resultOf } from './stream.ts';
+import { failureReason, planBackAt, readChars, resultOf } from './stream.ts';
 
 /** El cambio y el dibujo escogido los entrega la fábrica, pero son código: no cuentan como papeles. */
 const codeIn = (input: object): number => [...('changes' in input ? [input.changes] : []), ...('screen' in input ? [input.screen] : [])].reduce<number>((total, part) => total + (typeof part === 'string' ? part.length : 0), 0);
@@ -31,6 +32,12 @@ export async function loadInstructions(engine: string, step: StepName, changes: 
     return withoutSources(text);
   };
   return (await Promise.all([...instructionFiles(role, step, input), 'agents/_comun.md'].map(load))).filter((part) => part !== '').join('\n\n');
+}
+
+/** Que se acabe el plan no es un fallo del paso: se puede esperar y repetir. */
+function failure(stdout: string, reason: string): Error {
+  const back = planBackAt(stdout);
+  return back === null ? new Error(reason) : new PlanLimit(back);
 }
 
 /** Gasto de la sesión, compartido por todas las versiones de instrucciones que se estén midiendo. */
@@ -65,7 +72,7 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
       timeoutMs: config.limits.minutes * 60_000,
     });
     const reply = resultOf(result.stdout);
-    if (reply === undefined) throw new Error(`El paso ${step} no devolvió una respuesta válida: ${failureReason(result.stdout, result.stderr)}`);
+    if (reply === undefined) throw failure(result.stdout, `El paso ${step} no devolvió una respuesta válida: ${failureReason(result.stdout, result.stderr)}`);
     meter.usd += reply.total_cost_usd;
     if (step === 'build') log(`  autocontrol: ${await selfCheckNote(cwd).catch(() => 'sin datos')}`);
     log(`  costo: ${reply.total_cost_usd.toFixed(2)} USD`);
@@ -73,7 +80,7 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
       at: new Date().toISOString(), step, role: STEPS[step].role, attempt, usd: reply.total_cost_usd,
       seconds: Math.round(reply.duration_ms / 1000), given: instructions.length + prompt.length - code, read: readChars(result.stdout) + code,
     });
-    if (result.code !== 0 || reply.is_error) throw new Error(`El paso ${step} falló: ${reply.result ?? 'sin detalle'}`);
+    if (result.code !== 0 || reply.is_error) throw failure(result.stdout, `El paso ${step} falló: ${reply.result ?? 'sin detalle'}`);
     return reply.structured_output;
   }
   return {

@@ -37,7 +37,7 @@ El programa se llama así, siempre desde la raíz del proyecto:
 5. Cuando no quede nada por preguntar, `seguir`. Vuelve al paso 3.
 6. Para cuando no falte nada, o cuando solo quede lo que ella dejó para después.
 
-`pedir`, `arreglar`, `seguir`, `equipar` y `revisar` pueden tardar mucho: córrelos en segundo plano, sin límite corto, y espera el aviso de que terminaron. Nunca corras dos a la vez ni preguntes mientras uno trabaja. Si se corta, `seguir` continúa donde iba.
+`pedir`, `arreglar`, `seguir`, `equipar` y `revisar` pueden tardar mucho: córrelos en segundo plano, sin límite corto, y espera el aviso de que terminaron. Nunca corras dos a la vez ni preguntes mientras uno trabaja. Si se acaba el uso del plan, el comando espera y sigue solo: no lo cierres ni corras otro. Si se corta, `seguir` continúa donde iba.
 
 No te detengas entre pasos a preguntar si sigues. Detente solo por una decisión de `preguntar`, por un dato que solo ella sabe, o porque algo falló y no tiene arreglo seguro.
 
