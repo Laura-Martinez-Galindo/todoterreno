@@ -1,0 +1,32 @@
+name: Prueba de aislamiento
+on:
+  push:
+    branches: [prueba-aislar]
+permissions:
+  contents: read
+jobs:
+  aislar:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node src/cli.ts aislar
+      - run: node --test tests/unit/isolation.test.ts
+      - name: sin permisos de administrador
+        if: always()
+        timeout-minutes: 4
+        shell: cmd
+        run: |
+          echo cd /d %CD% > C:\Users\Public\t.cmd
+          echo whoami /groups ^| findstr /i "S-1-16" ^> C:\Users\Public\t.txt >> C:\Users\Public\t.cmd
+          echo node --test --test-name-pattern="Windows, sin Docker" tests/unit/isolation.test.ts ^>^> C:\Users\Public\t.txt 2^>^&1 >> C:\Users\Public\t.cmd
+          echo echo FIN ^>^> C:\Users\Public\t.txt >> C:\Users\Public\t.cmd
+          runas /trustlevel:0x20000 "cmd /c C:\Users\Public\t.cmd"
+          ping -n 75 127.0.0.1 > nul
+          type C:\Users\Public\t.txt
