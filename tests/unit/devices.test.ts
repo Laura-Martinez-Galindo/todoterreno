@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { freePort } from '../../src/adapters/launch.ts';
@@ -104,14 +104,7 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
   try {
     let screen = await hands.use('ver');
     for (let count = 0; count < 20 && !screen.includes('Guardar'); count++) screen = await hands.use('ver');
-    console.log(screen, await hands.use('cierres'));
-    if (!screen.includes('Guardar')) {
-      console.log((await hands.use('captura')).slice(0, 300));
-      for (const name of await opened.screenshots()) {
-        await opened.keep('fallo', [name]);
-        console.log((await readFile(join(repo, 'evidencia', 'fallo', name))).toString('base64'));
-      }
-    }
+    assert.match(screen, /Guardar/);
     await hands.use('tocar', { elemento: numberOf(screen, /EditText/) });
     screen = await hands.use('escribir', { texto: "Ana d'Or" });
     await hands.use('tecla', { tecla: 'atras' });
@@ -137,7 +130,6 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
     const [stumble] = await opened.wander(1);
     assert.match(stumble?.what ?? '', /se cerró sola/, 'los toques al azar no encontraron el botón que la rompe');
     assert.match(await hands.use('cierres'), /co\.ejemplo\.pedidos/);
-    console.log(stumble);
   } finally {
     hands.close();
     await opened.close();
