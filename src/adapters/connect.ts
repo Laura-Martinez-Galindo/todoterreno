@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { git } from './git.ts';
-import { readJson, writeJson } from './store.ts';
+import { readJson, writeJson } from './files.ts';
 
 const rules = z.array(z.string()).default([]);
 const groups = z.array(z.looseObject({ hooks: z.array(z.looseObject({ args: z.array(z.string()).optional() })).default([]) })).default([]);

@@ -14,6 +14,12 @@
   - Solo `transform` y `opacity`. Nunca `transition: all`. Al pasar el cursor, la caja no salta de sitio.
   - Un menú crece desde el botón que lo abrió, y se puede interrumpir.
   - Con `prefers-reduced-motion`, sin desplazamientos.
+- **Que aguante contenido real:** prueba un nombre larguísimo, una palabra sin espacios, cero filas y muchas.
+  - El texto que va junto a un icono o una foto lleva `min-width: 0`; el icono, `flex-shrink: 0`. Así no se sale ni se aplasta.
+  - Cajas con texto: `min-height`, nunca una altura fija. Lo cortado se puede ver completo de algún modo.
+  - Pantalla completa en celular: `100dvh`, no `100vh`. Nunca `100vw`.
+  - Campos de 16 píxeles o más en celular: con menos, el iPhone agranda toda la página.
+- **Acabado:** la esquina de afuera mide lo de adentro más el espacio entre las dos. Un efecto al pasar el cursor va dentro de `@media (hover: hover)`. El trazo de los iconos pesa como la letra de al lado.
 - La lógica del negocio vive fuera de los componentes. La pantalla no es un control de seguridad.
 
 ## Fuentes
@@ -22,4 +28,5 @@
 - Addy Osmani, `frontend-ui-engineering` (MIT): https://github.com/addyosmani/agent-skills
 - Anthropic, `frontend-design` (Apache 2.0): https://github.com/anthropics/skills
 - Emil Kowalski, movimiento en interfaces (MIT): https://github.com/emilkowalski/skills
+- Jakub Krehel, `better-layout`, `better-ui` y `better-typography` (MIT): https://github.com/jakubkrehel/skills
 - WCAG 2.2: https://www.w3.org/TR/WCAG22/

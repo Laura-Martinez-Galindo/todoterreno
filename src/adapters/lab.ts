@@ -9,7 +9,7 @@ import type { Lab } from '../workflow/ports.ts';
 import { freePort, openApp } from './app.ts';
 import { claudeAgents } from './claude.ts';
 import { checkFacts } from './links.ts';
-import { readJson, writeJson } from './store.ts';
+import { readJson, writeJson } from './files.ts';
 import { names, trials } from './trials.ts';
 
 /** Los casos y las instrucciones viven en la carpeta de la fábrica, así una mejora sirve en todos los proyectos. */

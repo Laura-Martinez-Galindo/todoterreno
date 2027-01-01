@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { type Decision, decisionSchema, runSchema, type Spec, specSchema, type Ticket, ticketSchema } from '../core/artifacts.ts';
 import { lessonSchema } from '../core/lessons.ts';
@@ -15,9 +15,11 @@ import { noteSchema } from '../core/inbox.ts';
 import { screensSchema } from '../core/screens.ts';
 import { wholeSchema } from '../core/whole.ts';
 import type { Store } from '../workflow/ports.ts';
+import { isMissing, readJson, writeJson } from './files.ts';
 import { missingInGitHub } from './pipeline.ts';
 import { readSites, readStack } from './stack.ts';
 import { git, isMerged } from './git.ts';
+import { HOME, tasteBook } from './tastes.ts';
 
 /** Las tres propuestas de cada ticket: sus datos en un archivo y sus páginas al lado. */
 const screenFiles = (root: string): Pick<Store, 'saveScreens' | 'chosenScreen'> => ({
@@ -36,27 +38,6 @@ const screenFiles = (root: string): Pick<Store, 'saveScreens' | 'chosenScreen'> 
 
 const approvalSchema = z.strictObject({ sha256: z.string(), approvedAt: z.string() });
 const FOLDERS = { S: 'specs', D: 'decisions', T: 'tickets', L: 'lessons', N: 'signals', P: 'inbox', R: 'releases' } as const;
-
-export async function writeJson(path: string, value: unknown): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
-}
-
-const isMissing = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT';
-
-/** null solo si el archivo no existe. Un archivo dañado es un error, no una ausencia. */
-export async function readJson<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
-  const text = await readFile(path, 'utf8').catch((error: unknown) => {
-    if (isMissing(error)) return null;
-    throw error;
-  });
-  if (text === null) return null;
-  try {
-    return schema.parse(JSON.parse(text));
-  } catch (error) {
-    throw new Error(`${path} no es válido: ${error instanceof Error ? error.message : ''}`);
-  }
-}
 
 /** La configuración sale del último commit: un cambio sin integrar no puede relajar sus propios controles. */
 export const loadConfig = async (repo: string, commit: string): Promise<Config> =>
@@ -111,8 +92,9 @@ const saves = (root: string): Saves => ({
   saveNote: (note) => writeJson(pathIn(root, 'inbox', note.id), noteSchema.parse(note)),
 });
 
-export function fileStore(repo: string, skillsDir: string, config: Config): Store {
+export function fileStore(repo: string, skillsDir: string, config: Config, home = HOME): Store {
   const root = join(repo, 'factory');
+  const book = tasteBook(join(root, 'gustos'), home);
   const path = (folder: string, id: string) => pathIn(root, folder, id);
   const ids = async (folder: string): Promise<string[]> => {
     const files = await readdir(join(root, folder)).catch((error: unknown) => {
@@ -146,6 +128,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
       ...(await proposals(repo, root, config)),
       releases: await loadAll('releases', releaseSchema),
       wholes: await loadAll('wholes', wholeSchema),
+      tastes: await book.tastes(),
       notes: await loadAll('inbox', noteSchema),
       signals: await loadAll('signals', signalSchema),
       lessons: await Promise.all(lessons.map(async (lesson) => ({ lesson, merged: await merged(lesson.commit) }))),
@@ -157,6 +140,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config): Stor
     nextId: async (kind) => `${kind}${String(Number((await ids(FOLDERS[kind])).at(-1)?.slice(1) ?? 0) + 1).padStart(3, '0')}`,
     ...saves(root),
     ...screenFiles(join(root, 'screens')),
+    ...book,
     approve: async (item) => {
       const sha256 = fingerprint(item, await loadAll('decisions', decisionSchema));
       await writeJson(path('approvals', item.id), { sha256, approvedAt: new Date().toISOString() });

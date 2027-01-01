@@ -11,6 +11,7 @@ export function askPerson(terminal: Interface, state: State, { kind, id }: Perso
     choose: () => askChoice(terminal, state, id),
     'choose-screen': () => askScreen(terminal),
     'keep-rule': async () => ruleAnswer(await terminal.question('\n¿Vale para todo el proyecto? Escribe sí, no o la regla con tus palabras (Enter para dejarlo pendiente): ')),
+    'keep-taste': async () => tasteAnswer(await terminal.question('\n¿Vale siempre? Escribe todos (en todos tus proyectos), aquí, no, o dilo con otras palabras (Enter para dejarlo pendiente): ')),
     'plan-note': () => askNote(terminal, id),
   };
   return (asks[kind] ?? (() => askApproval(terminal, id)))();
@@ -25,6 +26,12 @@ async function askChoice(terminal: Interface, state: State, id: string): Promise
 async function askScreen(terminal: Interface): Promise<Answer | null> {
   const reply = (await terminal.question('\nEscribe el número, solo o con un ajuste, o explica qué cambiar en todas (Enter para dejarlo pendiente): ')).trim();
   return reply === '' ? null : { accept: true, choice: reply };
+}
+
+function tasteAnswer(reply: string): Answer | null {
+  const clean = reply.trim();
+  if (clean === '') return null;
+  return /^no$/i.test(clean) ? { accept: false, correction: '' } : { accept: true, choice: clean.replace(/^todos$/i, 'todos').replace(/^aqu[ií]$/i, 'aquí') };
 }
 
 function ruleAnswer(reply: string): Answer | null {

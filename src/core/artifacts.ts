@@ -109,7 +109,6 @@ export const decisionSchema = z.strictObject({
   correction: z.string().nullable(),
 });
 export type Decision = z.infer<typeof decisionSchema>;
-
 export const ticketDraftSchema = z.strictObject({
   title: text(100),
   problem: text(1500),
@@ -126,6 +125,8 @@ export const ticketDraftSchema = z.strictObject({
   after: z.array(z.int().min(1)),
   /** Qué pantalla cambia tanto que la persona debe escoger cómo se ve. null: sigue lo que ya existe. */
   newScreen: text(300).nullable(),
+  /** De qué tipo es esa pantalla, para darle su guía al diseñador. Una herramienta de trabajo o una página para atraer clientes no lleva. */
+  screenKind: z.enum(['datos', 'tienda', 'tramite', 'celular', 'asistente', 'lectura']).nullable().optional(),
   risk: riskSchema,
 });
 export type TicketDraft = z.infer<typeof ticketDraftSchema>;
@@ -139,7 +140,7 @@ export const ticketSchema = ticketDraftSchema.extend({
 export type Ticket = z.infer<typeof ticketSchema>;
 
 export const revisionSchema = z.strictObject({
-  ticket: ticketDraftSchema.omit({ after: true, decisions: true, newScreen: true }),
+  ticket: ticketDraftSchema.omit({ after: true, decisions: true, newScreen: true, screenKind: true }),
   question: questionSchema.nullable(),
 });
 

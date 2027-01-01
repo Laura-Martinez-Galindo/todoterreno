@@ -8,6 +8,7 @@ import { loadInstructions } from '../../src/adapters/claude.ts';
 import { failureReason } from '../../src/adapters/stream.ts';
 import { versionProblem } from '../../src/adapters/doctor.ts';
 import { isPublic } from '../../src/adapters/links.ts';
+import { readJson } from '../../src/adapters/files.ts';
 import { fileStore } from '../../src/adapters/store.ts';
 import type { Run } from '../../src/core/artifacts.ts';
 import { configSchema } from '../../src/core/config.ts';
@@ -17,7 +18,6 @@ import { type StepName, STEPS } from '../../src/core/handoffs.ts';
 import { inputText } from '../../src/core/input-text.ts';
 import { builderPaths, filesOutside, matches, realRisk } from '../../src/core/policy.ts';
 import { assertBudget } from '../../src/core/prompt.ts';
-import { readJson } from '../../src/adapters/store.ts';
 import { config, newRepo, ticketDraft } from '../support.ts';
 
 const root = join(import.meta.dirname, '..', '..');
@@ -94,7 +94,7 @@ test('un error repetido en dos tickets se avisa y llega al planificador', () => 
 test('una regla que nunca se dispara se propone para borrar', () => {
   const lesson = { id: 'L001', ticket: 'T001', failure: 0, title: 'Vieja', explanation: '', commit: 'c', discarded: null, evidence: null, createdAfter: 0 };
   const tickets = Array.from({ length: 15 }, (_, index) => entry(`T${String(index + 1).padStart(3, '0')}`, `control ${index}`));
-  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }], signals: [], notes: [], screens: [], releases: [], wholes: [], style: { missing: false, draft: null, restyle: null }, pipeline: { missing: [], draft: null } });
+  const state = (count: number): State => ({ config, specs: [], decisions: [], tickets: tickets.slice(0, count), lessons: [{ lesson, merged: true }], signals: [], notes: [], screens: [], releases: [], wholes: [], tastes: [], style: { missing: false, draft: null, restyle: null }, pipeline: { missing: [], draft: null } });
   assert.deepEqual(findMissing(state(14)).notices, []);
   assert.match(findMissing(state(15)).notices.join(), /Considera borrarla: Vieja/);
 });

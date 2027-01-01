@@ -39,7 +39,7 @@ const correct = (words: string): Reply => ({ accept: false, correction: words })
 const choose = (words: string): Reply => ({ accept: true, choice: words });
 
 /** Lo que pasa al aceptar, dicho antes de aceptar. */
-const ACCEPT: Readonly<Record<Exclude<PersonAction['kind'], 'choose' | 'keep-rule' | 'choose-screen' | 'plan-note'>, string>> = {
+const ACCEPT: Readonly<Record<Exclude<PersonAction['kind'], 'choose' | 'keep-rule' | 'keep-taste' | 'choose-screen' | 'plan-note'>, string>> = {
   'review-contracts': 'Estas reglas se unen a la rama principal',
   'approve-spec': 'Se divide en tareas con lo que dice ahora',
   'approve-ticket': 'Los agentes lo construyen',
@@ -52,6 +52,20 @@ const ACCEPT: Readonly<Record<Exclude<PersonAction['kind'], 'choose' | 'keep-rul
   unstick: 'Lo intenta otra vez, y eso gasta',
 };
 
+const KEEP_RULE: readonly Choice[] = [
+  ['Sí, siempre', 'Queda como regla y no te lo vuelvo a preguntar', { accept: true }],
+  ['Solo en este pedido', 'En otro pedido te lo pregunto otra vez', correct('')],
+];
+const PLAN_NOTE: readonly Choice[] = [
+  ['Planearlo', 'Pasa al planificador como un pedido nuevo', choose('')],
+  ['No hacerlo', 'Se cierra', correct('La persona decidió no hacerlo')],
+];
+const KEEP_TASTE: readonly Choice[] = [
+  ['En todos mis proyectos', 'Queda en tu computador y vale en cualquier proyecto', choose('todos')],
+  ['Solo en este proyecto', 'Los agentes lo cumplen aquí sin que lo repitas', choose('aquí')],
+  ['Solo esta vez', 'No se guarda', correct('')],
+];
+
 function chooseOne(action: PersonAction, { question, proposal }: Decision): Asked {
   const options: Choice[] =
     proposal === null
@@ -61,19 +75,22 @@ function chooseOne(action: PersonAction, { question, proposal }: Decision): Aske
   return asked(action, question.question, options.length > 0 ? options : [['Que lo proponga la fábrica', 'Queda anotado que no tienes preferencia', choose('Sin preferencia: que el equipo escoja lo más sencillo')]], choose);
 }
 
+function decisionOf({ decisions }: State, id: string): Decision {
+  const found = decisions.find(({ decision }) => decision.id === id);
+  if (found === undefined) throw new Error(`No existe ${id}.`);
+  return found.decision;
+}
+
+const screenChoices = ({ screens }: State, id: string): Choice[] =>
+  (screens.find((entry) => entry.id === id)?.options ?? []).map(({ name, idea }, index) => [`${index + 1}. ${name}`, idea, choose(String(index + 1))]);
+
 export function askedFor(state: State, { action, text }: Pending<PersonAction>): Asked {
   const { kind, id } = action;
-  if (kind === 'choose') {
-    const found = state.decisions.find(({ decision }) => decision.id === id);
-    if (found === undefined) throw new Error(`No existe ${id}.`);
-    return chooseOne(action, found.decision);
-  }
-  if (kind === 'choose-screen') {
-    const options = state.screens.find((entry) => entry.id === id)?.options ?? [];
-    return asked(action, text, options.map(({ name, idea }, index) => [`${index + 1}. ${name}`, idea, choose(String(index + 1))]), choose);
-  }
-  if (kind === 'keep-rule') return asked(action, '¿Esto vale para todo el proyecto?', [['Sí, siempre', 'Queda como regla y no te lo vuelvo a preguntar', { accept: true }], ['Solo en este pedido', 'En otro pedido te lo pregunto otra vez', correct('')]], choose);
-  if (kind === 'plan-note') return asked(action, text, [['Planearlo', 'Pasa al planificador como un pedido nuevo', choose('')], ['No hacerlo', 'Se cierra', correct('La persona decidió no hacerlo')]], choose);
+  if (kind === 'choose') return chooseOne(action, decisionOf(state, id));
+  if (kind === 'choose-screen') return asked(action, text, screenChoices(state, id), choose);
+  if (kind === 'keep-rule') return asked(action, '¿Esto vale para todo el proyecto?', KEEP_RULE, choose);
+  if (kind === 'keep-taste') return asked(action, '¿Esto vale siempre?', KEEP_TASTE, choose);
+  if (kind === 'plan-note') return asked(action, text, PLAN_NOTE, choose);
   return asked(action, `${text}. Para corregir algo, escríbelo en lugar de escoger.`, [['Aceptar', ACCEPT[kind], { accept: true }]], correct);
 }
 

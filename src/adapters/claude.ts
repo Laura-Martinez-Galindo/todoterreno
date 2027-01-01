@@ -8,6 +8,7 @@ import { inputText } from '../core/input-text.ts';
 import { resourcesText } from '../core/equipment.ts';
 import { PlanLimit } from '../core/plan-limit.ts';
 import { assertBudget, retryText } from '../core/prompt.ts';
+import { type Taste, tastesText } from '../core/tastes.ts';
 import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Agents, Browser } from '../workflow/ports.ts';
 import { selfCheckNote } from '../hooks/self-check.ts';
@@ -50,6 +51,8 @@ interface Options {
   readonly meter?: Meter;
   /** Guarda lo que costó y leyó cada sesión. */
   readonly record?: (session: Session) => Promise<void>;
+  /** Lo que la persona ya pidió siempre. Cada paso recibe solo lo suyo. */
+  readonly tastes?: () => Promise<readonly Taste[]>;
 }
 
 interface Call {
@@ -64,7 +67,7 @@ interface Call {
   readonly browser: Browser | undefined;
 }
 
-export function claudeAgents(config: Config, engine: string, log: (message: string) => void, { changes, meter = { usd: 0 }, record }: Options = {}): Agents {
+export function claudeAgents(config: Config, engine: string, log: (message: string) => void, { changes, meter = { usd: 0 }, record, tastes = () => Promise.resolve([]) }: Options = {}): Agents {
   async function call({ step, instructions, prompt, code, attempt, cwd, folders, browser }: Call): Promise<unknown> {
     const result = await execute(config.claude, claudeArguments(step, instructions, config, browser, folders), {
       cwd,
@@ -87,7 +90,7 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
     spentUsd: () => meter.usd,
     async ask(step, input, cwd, reject, browser) {
       const instructions = await loadInstructions(engine, step, changes, input);
-      const task = [inputText(step, input), resourcesText(config, STEPS[step].role)].filter((part) => part !== null).join('\n\n');
+      const task = [inputText(step, input), tastesText(await tastes(), step, input), resourcesText(config, STEPS[step].role)].filter((part) => part !== null).join('\n\n');
       assertBudget(`Instrucciones de ${step}`, instructions, config.limits.instructionChars);
       assertBudget(`Entrada de ${step}`, task, config.limits.inputChars);
       const folders = 'folders' in input ? input.folders : [];

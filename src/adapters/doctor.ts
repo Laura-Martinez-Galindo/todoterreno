@@ -14,7 +14,7 @@ import { requireContainer } from './container.ts';
 import { checkContainer } from './probe.ts';
 import { requireIdentity } from './identity.ts';
 import { execute } from './process.ts';
-import { readJson, writeJson } from './store.ts';
+import { readJson, writeJson } from './files.ts';
 import { failureReason } from './stream.ts';
 
 const passSchema = z.strictObject({ claude: z.string(), browser: z.boolean().default(false), images: z.array(z.string()).default([]) });

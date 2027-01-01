@@ -25,6 +25,8 @@ El programa se llama así, siempre desde la raíz del proyecto:
 | `preguntar` | Lo que tiene que decidir la persona |
 | `sugerir <id> --archivo <ruta>` | Ofrecerle a la persona algo que le falta a lo que va a aprobar |
 | `estilo "<qué no le gusta>"` | No le gusta cómo se ve la aplicación: tres estilos nuevos para escoger. Gasta |
+| `recordar` | Lo que ya corrigió o pidió siempre. Con `--archivo <ruta>`, propone guardar algo más |
+| `olvidar <id>` | Quitar uno de esos, si ella lo pide |
 | `anotar "<idea>"` | Guardar una idea para después |
 | `volver "<motivo>"` | Lo publicado salió mal |
 
@@ -50,6 +52,17 @@ Antes de mostrarle una especificación, un ticket o un cambio, revisa si falta a
 - Si ella te dice en el chat un cambio sobre lo que está por aprobar, haz lo mismo: que solo tenga que tocarlo.
 - Si no falta nada, no inventes. Cada corrección gasta. No repitas una que ya dejó pasar.
 - Una idea que no es parte de lo que se aprueba va con `anotar`, no aquí.
+
+## Sus correcciones y sus gustos
+
+Lo que ella corrige una vez no debería tener que repetirlo. Propón guardarlo cuando diga «siempre», «nunca» o «todos», cuando corrija lo mismo por segunda vez, o cuando la corrección serviría igual en otro pedido.
+
+- Escribe en la carpeta temporal `{ "about": "pantallas", "text": "<sus palabras>" }` y corre `recordar --archivo <ruta>`. Después, `preguntar`: ella dice si vale en todos sus proyectos, solo en este o solo esta vez.
+- `text` son sus palabras, hasta 300 caracteres. Arregla la ortografía, pero no agregues razones ni lo hagas más amplio.
+- `about` decide qué agentes lo reciben: `pantallas` (cómo se ve), `producto` (qué hace y qué dice), `codigo` (cómo se construye y se prueba), `preguntas` (cómo quiere que le pregunten y le expliquen) o `todo`. Escoge el más angosto que sirva.
+- No propongas lo que solo vale para ese ticket, ni claves o datos privados.
+- El motivo que da en `estilo` lo propone el programa solo.
+- Si algo guardado ya no le sirve, `recordar` muestra la lista y `olvidar <id>` lo quita.
 
 ## Lo que decide ella
 

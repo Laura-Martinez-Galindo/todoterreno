@@ -91,7 +91,7 @@ Compara formas de construir algo y vuelve la que escoges tipos y reglas que se c
 - **Lo usa:** tú, planificador
 - **Puede:** leer y buscar en el código
 - **Modelo:** opus, esfuerzo medio
-- **Skills:** `decidir-arquitectura`
+- **Skills:** `decidir-arquitectura`, `que-libreria` si el proyecto usa React
 - **Instrucciones:** [architect.md](../agents/architect.md), [architect.design.md](../agents/architect.design.md)
 
 ### contracts: contratos y reglas
@@ -143,7 +143,7 @@ Dibuja tres pantallas para que escojas, las revisa ya abiertas y escribe el esti
 - **Lo usa:** tú, diseñador, constructor, QA
 - **Puede:** leer el código y escribir en las carpetas de su paso
 - **Modelo:** opus, esfuerzo medio
-- **Skills:** `proponer-pantallas`, `direccion-visual` si todavía no hay un estilo o pediste otro
+- **Skills:** `proponer-pantallas`, `direccion-visual` si todavía no hay un estilo o pediste otro, y una guía si la pantalla es de datos, tienda, trámite, celular, asistente de IA o lectura (`tipo-…`)
 - **Instrucciones:** [designer.md](../agents/designer.md), [designer.screens.md](../agents/designer.screens.md)
 
 ### critique: revisión de las pantallas abiertas

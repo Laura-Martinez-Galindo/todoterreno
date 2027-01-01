@@ -5,6 +5,7 @@ import { STYLE } from '../core/style.ts';
 import type { Answer } from './decide.ts';
 import { outsideProblem, withWorkspace } from './gates.ts';
 import { integrate } from './integrate.ts';
+import { propose } from './tastes.ts';
 import { createSpec } from './planning.ts';
 import type { Dependencies } from './ports.ts';
 
@@ -38,6 +39,7 @@ export async function restyle(reason: string, deps: Dependencies): Promise<void>
   const state = await deps.store.state(deps.config);
   const wish: Restyle = { reason };
   await deps.store.saveRestyle(wish);
+  await propose({ about: 'pantallas', text: reason }, deps.store);
   // Las que se dibujaron en un cambio anterior ya no cuentan como nuevas.
   for (const screens of state.screens.filter((entry) => entry.restyle === true)) await deps.store.saveScreens({ ...screens, restyle: false });
   const { draft } = state.style;

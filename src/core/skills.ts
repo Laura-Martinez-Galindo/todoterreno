@@ -14,7 +14,6 @@ export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
   evidence: ['investigar'],
   references: ['investigar'],
   equip: ['investigar'],
-  design: ['decidir-arquitectura'],
   contracts: ['reglas-de-arquitectura'],
   build: ['construir'],
   critique: ['mirar-pantallas'],
@@ -29,6 +28,7 @@ interface Situation {
   readonly app?: unknown;
   readonly ticket?: unknown;
   readonly fonts?: unknown;
+  readonly stack?: unknown;
 }
 
 const exploring = (app: unknown): readonly string[] => (typeof app === 'string' ? ['explorar-app'] : []);
@@ -36,16 +36,24 @@ const exploring = (app: unknown): readonly string[] => (typeof app === 'string' 
 /** Con un estilo aprobado no llegan letras para escoger: solo cambia la distribución. */
 const choosingStyle = (fonts: unknown): readonly string[] => (Array.isArray(fonts) && fonts.length > 0 ? ['direccion-visual'] : []);
 
-/** Pasos que usan la aplicación, y cómo miran. */
-const LOOKS: Partial<Record<StepName, string>> = { verify: 'revision-con-evidencia', whole: 'revision-con-evidencia', attack: 'ataque' };
+/** Lo que se suma según lo que llega al paso. */
+const BY_SITUATION: Partial<Record<StepName, (situation: Situation) => readonly string[]>> = {
+  verify: ({ app }) => ['revision-con-evidencia', ...exploring(app)],
+  whole: ({ app }) => ['revision-con-evidencia', ...exploring(app)],
+  attack: ({ app }) => ['ataque', ...exploring(app)],
+  tests: ({ ticket }) => ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : []), ...(hasMisuse(ticket) ? ['casos-de-abuso'] : [])],
+  screens: ({ ticket, fonts }) => [...choosingStyle(fonts), 'proponer-pantallas', ...kindOf(ticket)],
+  design: ({ stack }) => ['decidir-arquitectura', ...(usesReact(stack) ? ['que-libreria'] : [])],
+};
 
-export function skillsOf(step: StepName, { app, ticket, fonts }: Situation = {}): readonly string[] {
-  const looks = LOOKS[step];
-  if (looks !== undefined) return [looks, ...exploring(app)];
-  if (step === 'tests') return ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : []), ...(hasMisuse(ticket) ? ['casos-de-abuso'] : [])];
-  if (step === 'screens') return [...choosingStyle(fonts), 'proponer-pantallas'];
-  return STEP_SKILLS[step] ?? [];
-}
+export const skillsOf = (step: StepName, situation: Situation = {}): readonly string[] => BY_SITUATION[step]?.(situation) ?? STEP_SKILLS[step] ?? [];
+
+const usesReact = (stack: unknown): boolean => Array.isArray(stack) && stack.some((item) => String(item).startsWith('react '));
+
+const kindOf = (ticket: unknown): readonly string[] => {
+  const kind = (ticket as Partial<Ticket> | undefined)?.screenKind;
+  return kind == null ? [] : [`tipo-${kind}`];
+};
 
 const hasScreen = (ticket: unknown): boolean => (ticket as Partial<Ticket> | undefined)?.profiles?.includes('frontend') ?? false;
 

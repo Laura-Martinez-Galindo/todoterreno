@@ -11,7 +11,7 @@ import { callFor, requireContainer } from './container.ts';
 import { measureApp } from './phone.ts';
 import { cleanEnv, killTree } from './process.ts';
 import { allowOnly } from './proxy.ts';
-import { writeJson } from './store.ts';
+import { writeJson } from './files.ts';
 
 /** Solo lo que haría una persona. Fuera quedan ejecutar código en la página, subir archivos e instalar navegadores. */
 const ACTIONS = [

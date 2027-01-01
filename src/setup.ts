@@ -6,7 +6,7 @@ import { inspectProject, saveKnowledge, saveProject } from './adapters/prepare.t
 import type { Told } from './core/prepare.ts';
 import { type Equip, resourcesOf } from './core/equip.ts';
 import { saveFound } from './chat.ts';
-import { readJson } from './adapters/store.ts';
+import { readJson } from './adapters/files.ts';
 import { askKnowledge, askProject, requirePerson } from './terminal.ts';
 import { findKnowledge } from './workflow/equip.ts';
 import type { Dependencies } from './workflow/ports.ts';

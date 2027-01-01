@@ -161,7 +161,7 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
   const settings = { ...config, ...change };
   const calls: Factory['calls'] = [];
   const steps = { ...DEFAULT, ...script };
-  const store = fileStore(repo, join(import.meta.dirname, '..', 'skills'), settings);
+  const store = fileStore(repo, join(import.meta.dirname, '..', 'skills'), settings, join(repo, '.git', 'persona'));
   const deps: Dependencies = {
     config: settings,
     store,

@@ -12,6 +12,12 @@ Sin decidir, toda pantalla sale igual: la letra del computador, fondo blanco o c
    - **Rasgo propio:** una sola cosa que se recuerde y que sea útil: cómo se muestra el dato principal, una marca de estado del oficio, la forma de ordenar. El resto, callado.
 4. **Prueba del vecino.** Cambia el nombre por el de otro negocio. Si la pantalla sigue sirviendo, falta decidir. Y si se adivina con solo saber el sector, es el lugar común de ese sector: muévela.
 
+## Logo y movimiento
+
+- **Si no hay logo**, el nombre escrito con la letra del estilo y un solo ajuste propio, como el peso o el espacio. No inventes un dibujo ni pongas un icono o una inicial en un cuadrito.
+- **Si la persona pide un logo**, tres ideas distintas que salgan de la lista del paso 1, cada una en una frase. Primero en negro sobre blanco; el color viene después. Debe entenderse a 16 píxeles.
+- **Una animación que cuenta algo al bajar** solo va en una página para atraer clientes, una por página. El constructor puede usar GSAP ahí; en una herramienta de trabajo, nunca.
+
 ## Que se vea de hoy, no de plantilla
 
 Sobrio no es soso. Al menos una de las tres debe dar ganas de enseñarla.
@@ -33,5 +39,6 @@ Escrita con palabras propias a partir de:
 - Anthropic, `frontend-design` (Apache 2.0): https://github.com/anthropics/skills
 - Hallmark (MIT): https://github.com/Nutlope/hallmark
 - Impeccable (Apache 2.0): https://github.com/pbakaus/impeccable
+- logo-design-skill (MIT), ideas distintas, primero en negro y a 16 píxeles: https://github.com/kaankiziltug/logo-design-skill
 - Dow y otros, varias propuestas a la vez dan mejores resultados que una tras otra: https://hci.stanford.edu/publications/2010/parallel-prototyping/ParallelPrototyping2010-submitted.pdf
 - Letras de Fontsource, con licencia OFL: https://fontsource.org

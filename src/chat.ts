@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { saveKnowledge } from './adapters/prepare.ts';
-import { readJson, writeJson } from './adapters/store.ts';
+import { readJson, writeJson } from './adapters/files.ts';
 import { changedFiles, type Context } from './context.ts';
 import { type Asked, askedFor, askedKnowledge, type Found, type Question, type Reply, together } from './core/chat.ts';
 import { z } from 'zod';
@@ -12,7 +12,9 @@ import { equipSchema, resourcesOf } from './core/equip.ts';
 import { chosenText, decisionText } from './core/present.ts';
 import type { PersonAction, State } from './core/state.ts';
 import { acceptsSuggestions, type Suggestion, suggestionsSchema, suggestionsText, withSuggestions } from './core/suggest.ts';
+import { tasteDraftSchema } from './core/tastes.ts';
 import { decide } from './workflow/decide.ts';
+import { propose } from './workflow/tastes.ts';
 
 /** Una pregunta lista para mostrarse: lo que hay que leer y cómo se guarda la respuesta. */
 interface Ready extends Pick<Asked, 'question' | 'replies' | 'free'> {
@@ -104,4 +106,10 @@ export async function askText(deps: Context, skipped: readonly string[]): Promis
   await mkdir(join(deps.repo, '.factory'), { recursive: true });
   await writeFile(path, `${text}\n`);
   return `LO QUE LA PERSONA DEBE LEER. Muéstralo completo en el chat, sin resumir ni opinar por ella. También está en ${path}\n\n${text}\n\nDESPUÉS llama a AskUserQuestion con exactamente esto:\n${JSON.stringify({ questions: items.map(({ question }) => question) })}`;
+}
+
+/** Claude Code lo escribe con las palabras de la persona; ella decide si vale siempre y dónde. */
+export async function remember(file: string, store: Context['store']): Promise<string> {
+  const taste = await propose(tasteDraftSchema.parse(JSON.parse(await readFile(file, 'utf8'))), store);
+  return taste === null ? 'Eso ya se le preguntó. No hace falta guardarlo otra vez.' : `${taste.id} espera su decisión. Corre: preguntar`;
 }

@@ -3,7 +3,7 @@
 `factory.config.json` se lee del último commit, así que un cambio debe estar guardado en Git para tener efecto.
 
 - **`gates`**: controles propios del proyecto, en orden. Vacío solo en un proyecto nuevo: se puede planear y decidir, pero no construir.
-- **`isolation`**: `{ "image": "..." }` corre los controles y la aplicación en un contenedor de Docker. `null`: corren con tus permisos, y `preparar` respeta ese `null` si lo escribiste tú. Lo que cambia está en [cómo funciona](como-funciona.md#aislar-el-código-de-los-agentes). Con una base de datos, el proyecto la encuentra por su nombre:
+- **`isolation`**: `{ "image": "..." }` corre los controles y la aplicación en un contenedor de Docker. `{ "windows": true }` usa otra cuenta de Windows, sin Docker; está en prueba. `null`: corren con tus permisos, y `preparar` respeta ese `null` si lo escribiste tú. Lo que cambia está en [cómo funciona](como-funciona.md#aislar-el-código-de-los-agentes). Con una base de datos, el proyecto la encuentra por su nombre:
 
   ```json
   {

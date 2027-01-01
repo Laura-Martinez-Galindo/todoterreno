@@ -10,11 +10,12 @@ import { loadSessions } from './adapters/sessions.ts';
 import { factoryVersion } from './adapters/version.ts';
 import { connect } from './adapters/connect.ts';
 import { changedFiles, type Context, engine, openContext } from './context.ts';
-import { askText, suggest } from './chat.ts';
+import { askText, remember, suggest } from './chat.ts';
 import { findMissing } from './core/detector.ts';
 import { improvementText, type Measured } from './core/evals.ts';
 import { healthText } from './core/health.ts';
 import { decisionText, missingText } from './core/present.ts';
+import { tastesList } from './core/tastes.ts';
 import { equip, prepare } from './setup.ts';
 import { askApproval, askPerson, requirePerson } from './terminal.ts';
 import { advance } from './workflow/advance.ts';
@@ -42,6 +43,8 @@ const HELP = `Uso: factory <comando>
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
   preguntar          Lo mismo, para que Claude Code te lo pregunte en el chat
   sugerir <id>       Lo que Claude Code propone agregar a algo que vas a aprobar: --archivo <sugerencias.json>
+  recordar           Lo que ya corregiste o pediste siempre. Para agregar: --archivo <gusto.json>; después te pregunta dónde vale
+  olvidar <id>       Quita uno de esos
   estilo "<motivo>"  No te gusta cómo se ve: te propone tres estilos nuevos y reemplaza el que tenías
   volver "<motivo>"  Lo último publicado está mal: te ofrece volver a la versión anterior
   anotar "<idea>"    Deja algo en la bandeja para planearlo después. No gasta
@@ -150,6 +153,8 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
   preguntar: async (deps, skip) => { log(await askText(deps, (skip ?? '').split(','))); },
   anotar: (deps, title) => jotDown(title, deps),
   sugerir: async (deps, id, file) => { log(await suggest(deps, id, file)); },
+  recordar: async ({ store }, _, file) => { log(file === undefined ? tastesList(await store.tastes()) : await remember(file, store)); },
+  olvidar: async ({ store }, id) => { log(`Ya no vale: ${(await store.forgetTaste(id ?? '')).text}`); },
   volver: async (deps, reason) => {
     if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué está mal en lo publicado.');
     await reject(reason, deps);

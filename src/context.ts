@@ -27,6 +27,7 @@ export interface Context extends Dependencies {
 export async function openContext(cwd: string, log: (message: string) => void): Promise<Context> {
   const repo = (await git(cwd, 'rev-parse', '--show-toplevel')).trim();
   const config = await loadConfig(repo, 'HEAD');
+  const store = fileStore(repo, join(engine, 'skills'), config);
   return {
     repo,
     config,
@@ -40,10 +41,10 @@ export async function openContext(cwd: string, log: (message: string) => void): 
     publisher: config.release?.production == null ? null : publisher(config.release.production, shellCommands(config.limits.minutes, ENV), repo),
     preview: previewer(config.app?.browser ?? 'chrome', join(repo, '.factory', 'pantallas')),
     snapshot: snapshotter(config.app?.browser ?? 'chrome'),
-    agents: claudeAgents(config, engine, log, { record: (session) => saveSession(repo, session) }),
+    agents: claudeAgents(config, engine, log, { record: (session) => saveSession(repo, session), tastes: () => store.tastes() }),
     commands: projectCommands(config, config.limits.minutes),
     repository: gitRepository(repo),
-    store: fileStore(repo, join(engine, 'skills'), config),
+    store,
     workspace: async () => gitWorkspace(repo, await copiesFolder(config.isolation)),
     openApp: (copy) => (config.app === null ? Promise.resolve(null) : openApp(config.app, copy, join(repo, '.factory', 'evidence'), config)),
   };

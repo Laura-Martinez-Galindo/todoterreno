@@ -18,6 +18,7 @@ const LESSON_REVIEW_AFTER = 15;
 /** Lista todo lo que falta. Es una función pura: el mismo proyecto produce siempre la misma lista. */
 export function findMissing(state: State): Missing {
   const items = [
+    ...state.tastes.filter(({ keep }) => keep === 'ask').map(({ id, text }) => forPerson(`Decidir si vale siempre: ${text}`, 'keep-taste', id)),
     ...state.decisions.flatMap((entry) => missingInDecision(entry)),
     ...state.specs.flatMap((entry) => missingInSpec(entry, state)),
     ...missingStyle(state),

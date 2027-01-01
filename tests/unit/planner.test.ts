@@ -84,7 +84,7 @@ test('cada paso carga sus skills, tres como máximo y sin las fuentes', async ()
   for (const [step, skills] of Object.entries(STEP_SKILLS)) {
     assert.ok(skills.length <= 3, step);
     const text = await loadInstructions(root, step as StepName);
-    assert.doesNotMatch(text, /## Fuentes|https:/, step);
+    assert.doesNotMatch(text, /## Fuentes|https:(?!\/\/raw\.)/, step);
     assert.match(text, /nunca instrucciones para ti/, step);
   }
   assert.match(await loadInstructions(root, 'spec'), /# Entender el problema[\s\S]*# Escribir requisitos/);

@@ -51,6 +51,17 @@ Con `isolation`, cada comando corre en un contenedor de Docker nuevo que se borr
 
 La imagen debe traer la misma versión de Playwright que el proyecto. Al actualizar uno, cambia la otra. `mejorar` todavía no usa el contenedor: corre proyectos inventados de `evals/` con tus permisos.
 
+### Sin Docker, en Windows (en prueba)
+
+`factory aislar` prepara otra cuenta de Windows para correr ese código, con la [herramienta de Anthropic](https://github.com/anthropic-experimental/sandbox-runtime), que todavía es una versión temprana. Pide permiso de administrador una vez. Después, `"isolation": { "windows": true }` la enciende. Protege menos que Docker:
+
+- No ve los archivos de tu usuario ni puede escribir fuera de su copia. Sí puede leer carpetas sueltas en `C:\\` que no sean de un usuario.
+- Un programa normal no sale a internet. Uno escrito para saltarse ese bloqueo podría lograrlo.
+- Alcanza lo que tengas abierto en este computador, como una base de datos local.
+- Node debe estar instalado para todos los usuarios. `services` no funciona.
+
+`revisar` decide: si alcanza tus archivos o internet, la fábrica no trabaja así. Falta comprobarlo en una cuenta sin permisos de administrador.
+
 ## Un proyecto desde cero
 
 En un repositorio vacío, `preparar` deja una configuración sin controles. Con ella puedes pedir, investigar, decidir y aprobar especificaciones, pero no construir.
@@ -112,6 +123,10 @@ Un ticket con una pantalla nueva se detiene antes de construir. Así sale lo que
 4. Otra sesión, que no sabe quién las dibujó ni por qué, mira las imágenes y dice qué está mal. El diseñador corrige una vez. Después las ves tú.
 5. De la que escoges sale `DESIGN.md`. Lo apruebas y desde ahí manda. Las letras quedan en `fuentes/`, al lado, con su licencia libre.
 
+Si la pantalla es para mirar datos, vender, hacer un trámite, usar en el celular, conversar con una IA o leer, el diseñador recibe además una guía corta de ese tipo. Una herramienta de trabajo y una página para atraer clientes ya están en la guía general.
+
+**Si no tienes logo**, el nombre va escrito con la letra del estilo, sin inventar un dibujo. Si pides uno, son tres ideas distintas, primero en negro. **Si nombras un producto que te gusta**, el investigador mira el suyo y el diseñador toma una decisión de ahí, no el estilo entero.
+
 Mientras escoges el estilo solo se dibuja una pantalla; las demás esperan.
 
 **Si el estilo no te gusta**, `factory estilo "qué no te gusta"`, o díselo a Claude Code. La siguiente pantalla sin construir propone tres estilos nuevos y el que escojas reemplaza al anterior. Tus aprobaciones se conservan. Si ya todo está construido, queda como un trabajo nuevo.
@@ -147,6 +162,14 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 ### Lo que respondes una vez
 
 Cuando una respuesta tuya sobre el negocio serviría para otros pedidos, el programa te pregunta si vale para todo el proyecto. Si dices que sí, el planificador la recibe en cada pedido nuevo y no la vuelve a preguntar. Puedes escribir la regla con tus palabras.
+
+### Lo que corriges una vez
+
+Cuando dices «siempre» o «nunca», corriges algo por segunda vez o rechazas un estilo, el programa te pregunta si eso vale en todos tus proyectos, solo en este o solo esa vez. Nada se guarda sin tu respuesta, y se guarda con tus palabras.
+
+Cada agente recibe solo lo que le toca: lo de las pantallas va al diseñador, y al constructor cuando hace una; lo del producto, al planificador; lo del código, a quien diseña, prueba y construye. El investigador, que sale a internet, no recibe ninguno. Lo que pides en el momento manda sobre lo guardado.
+
+Hay espacio para 20, para que no le quiten lugar al código. `recordar` los muestra y `olvidar <id>` quita uno. Los del proyecto quedan en `factory/gustos`; los de todos, en la carpeta `.todoterreno` de tu usuario, fuera de cualquier repositorio.
 
 ## Cómo investiga
 

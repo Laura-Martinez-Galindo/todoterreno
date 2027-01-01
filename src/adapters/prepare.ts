@@ -9,7 +9,7 @@ import { type Document, documentPath, documentText, KNOWLEDGE } from '../core/eq
 import { git } from './git.ts';
 import { execute } from './process.ts';
 import { readStack } from './stack.ts';
-import { readJson, writeJson } from './store.ts';
+import { readJson, writeJson } from './files.ts';
 
 const CONFIG_FILE = 'factory.config.json';
 const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);

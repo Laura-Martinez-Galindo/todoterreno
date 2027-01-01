@@ -10,13 +10,13 @@ import type { Pipeline, Release } from '../core/release.ts';
 import type { Style } from '../core/style.ts';
 import type { Screens } from '../core/screens.ts';
 import type { Look, Restyle } from '../core/looks.ts';
+import type { TasteBook } from './tastes.ts';
 import type { Whole } from '../core/whole.ts';
 
 interface CommandResult {
   readonly ok: boolean;
   readonly output: string;
 }
-
 /** Navegador aparte, sin las sesiones de la persona, que solo abre la aplicación. */
 export interface Browser {
   readonly configFile: string;
@@ -92,7 +92,7 @@ export interface Commands {
   run(command: string, cwd: string, options?: { readonly timeoutMs?: number; readonly network?: boolean }): Promise<CommandResult>;
 }
 
-export interface Store {
+export interface Store extends TasteBook {
   state(config: Config): Promise<State>;
   nextId(kind: 'S' | 'D' | 'T' | 'L' | 'N' | 'P' | 'R'): Promise<string>;
   saveSpec(spec: Spec): Promise<void>;

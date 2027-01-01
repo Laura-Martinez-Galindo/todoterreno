@@ -8,7 +8,7 @@ export const diagnosisSchema = z.strictObject({
     cause: text(600),
     evidence: z.array(z.strictObject({ fact: text(300), file })).min(1).max(6),
     expected: text(300),
-    ticket: ticketDraftSchema.omit({ after: true, decisions: true, newScreen: true, requirements: true }),
+    ticket: ticketDraftSchema.omit({ after: true, decisions: true, newScreen: true, screenKind: true, requirements: true }),
   }).nullable(),
   reason: text(300),
 });

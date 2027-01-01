@@ -1,3 +1,4 @@
+import { tasteText } from './tastes.ts';
 import { misuseText } from './misuse.ts';
 import type { Decision, Run, Spec, Ticket } from './artifacts.ts';
 import type { Lesson } from './lessons.ts';
@@ -31,6 +32,7 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
   const show: Record<PersonAction['kind'], () => string> = {
     choose: () => optionsText(decisionOf(state, id)),
     'keep-rule': () => `Respondiste esto:\n${ruleText(decisionOf(state, id))}\n\nSi vale siempre, los agentes lo respetan en todo lo que pidas después y no te lo vuelven a preguntar.`,
+    'keep-taste': () => tasteText(required(state.tastes.find((taste) => taste.id === id))),
     'review-contracts': () => contractsText(decisionOf(state, id), changed),
     'approve-spec': () => specText(state.specs.find(({ spec }) => spec.id === id)?.spec, config),
     'approve-ticket': () => `${ticketText(ticketOf(state, id).ticket, config)}${stoppedText(ticketOf(state, id).run)}`,

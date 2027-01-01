@@ -1,6 +1,7 @@
 import type { Lesson } from '../core/lessons.ts';
 import type { PersonAction, State } from '../core/state.ts';
 import { ruleText } from '../core/foundation.ts';
+import { keptTaste } from '../core/tastes.ts';
 import { screenAnswer } from '../core/screens.ts';
 import { integrate } from './integrate.ts';
 import { answerNote } from './inbox.ts';
@@ -19,6 +20,7 @@ export function decide(state: State, { kind, id }: PersonAction, answer: Answer,
   const actions: Readonly<Record<PersonAction['kind'], Decide>> = {
     choose,
     'keep-rule': keepRule,
+    'keep-taste': keepTaste,
     'review-contracts': reviewContracts,
     'approve-spec': approveSpec,
     'approve-ticket': approveTicket,
@@ -55,6 +57,11 @@ async function choose(state: State, id: string, answer: Answer, { store }: Depen
 async function keepRule(state: State, id: string, answer: Answer, { store }: Dependencies): Promise<void> {
   const decision = decisionOf(state, id);
   await store.saveDecision({ ...decision, rule: answer.accept ? (answer.choice ?? ruleText(decision)) : null });
+}
+
+async function keepTaste(state: State, id: string, answer: Answer, { store }: Dependencies): Promise<void> {
+  const taste = find(state.tastes, (entry) => entry.id === id, id);
+  await store.saveTaste(answer.accept ? keptTaste(taste, answer.choice ?? 'aquí') : { ...taste, keep: 'no' });
 }
 
 async function reviewContracts(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {
