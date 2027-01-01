@@ -12,9 +12,9 @@ Los agentes pueden escribir en cualquier lenguaje. Lo que cambia es cuánto comp
 
 | Proyecto | `preparar` lo configura | Recorrido completo | QA lo usa |
 | --- | --- | --- | --- |
-| Node y TypeScript | Sí | Linux y Windows | Sí, en un navegador |
-| Python, Go, Rust, PHP, Ruby | Sí | Linux y Windows | Sí, si es una página o una API y completas `app` |
-| Java o Kotlin (Maven, Gradle), .NET | Sí | Linux y Windows | Igual que arriba |
+| Node y TypeScript | Sí | Linux, Windows y aislado con Docker | Sí, en un navegador |
+| Python, Go, Rust, PHP, Ruby, .NET y Java (Maven, Gradle) | Sí | Linux, Windows y aislado con Docker | Sí, si es una página o una API y completas `app` |
+| Kotlin sin Android | Sí | No, solo su configuración | Igual que arriba |
 | Flutter | Sí | Linux y Windows | Sí, en un emulador de Android |
 | Android nativo, React Native y Expo | Sí | No, solo su configuración | Las mismas manos del emulador, sin comprobar con ellos |
 | Electron | Sí | No, solo su configuración | Sí, en Linux y Windows |
@@ -27,7 +27,8 @@ Los agentes pueden escribir en cualquier lenguaje. Lo que cambia es cuánto comp
 - **iPhone.** Compilar y usar una aplicación de iOS necesita un Mac. Lo que Flutter o React Native comparten con Android sí queda probado ahí.
 - **Ventanas de Windows que no son páginas** (WPF, WinForms, Qt). Sus pruebas corren, pero QA solo lee el código.
 - **Un celular físico.** El programa solo usa emuladores, y nunca toca un aparato conectado. Cámara, Bluetooth, huella y rendimiento real los pruebas tú.
-- **Aislar con Docker lo que no es Node.** Las imágenes están puestas, pero no se han comprobado. Para Flutter y Android no hay imagen oficial. `revisar` es quien decide si sirve.
+- **Aislar Flutter y Android.** No hay imagen oficial de Docker para ellos. Para aislarlos, arma una y ponla en `isolation.image`; si no, su código corre con tus permisos.
+- **Aislar sin Docker, en Windows,** otra cosa que no sea Node. No se ha comprobado.
 
 ## Qué debes tener instalado
 
