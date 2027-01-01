@@ -11,35 +11,12 @@ import type { Style } from '../core/style.ts';
 import type { Screens } from '../core/screens.ts';
 import type { Look, Restyle } from '../core/looks.ts';
 import type { TasteBook } from './tastes.ts';
+import type { Browser, OpenApp } from './open-app.ts';
 import type { Whole } from '../core/whole.ts';
 
 interface CommandResult {
   readonly ok: boolean;
   readonly output: string;
-}
-/** Navegador aparte, sin las sesiones de la persona, que solo abre la aplicación. */
-export interface Browser {
-  readonly configFile: string;
-  readonly tools: readonly string[];
-}
-export interface Measures {
-  /** Qué no cabe en un celular, o null. */
-  readonly tooWide: string | null;
-  /** null si no se pudo medir. */
-  readonly look: Look | null;
-}
-export interface OpenApp {
-  readonly url: string;
-  readonly browser: Browser;
-  /** Navegador y peticiones directas, para el equipo rojo. */
-  readonly attacker: Browser;
-  /** La primera pantalla, medida por el programa. */
-  measure(): Promise<Measures>;
-  /** Capturas y peticiones guardadas que de verdad existen. */
-  screenshots(): Promise<string[]>;
-  /** Guarda las capturas para la persona y devuelve la carpeta. */
-  keep(name: string, files: readonly string[]): Promise<void>;
-  close(): Promise<void>;
 }
 
 export interface Agents {

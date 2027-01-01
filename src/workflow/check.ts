@@ -7,6 +7,7 @@ import type { Attack, Breach } from '../core/security.ts';
 import { strangeColors } from '../core/style.ts';
 import { qualityProblem, repeat, unnoticed } from './acceptance.ts';
 import { type Found, redTeam } from './assault.ts';
+import { explore } from './explore.ts';
 import { runGates } from './gates.ts';
 import type { Dependencies, Workspace } from './ports.ts';
 import { review } from './review.ts';
@@ -50,12 +51,18 @@ export async function check(job: Job & { tests: string }, candidate: string, cwd
   const { text: changes, cut } = reviewable(await workspace.diff(job.base, candidate), 60_000);
   record.notices.push(...scopeNotices(ticket, cut));
   const results = resultsText(record, deps);
-  const { report, notes, failure: found } = await review({ ticket, decisions: [...decisions], changes, results, screen: job.screen }, cwd, deps);
-  record.notices.push(...notes);
-  if (report !== null) record.reports = [report];
+  const found = await used(job, { changes, results }, cwd, record, deps);
   if (found !== null) return found;
   // Un hueco que ya se abrió se vuelve a intentar siempre.
   return needsRedTeam(risk, [...record.sensitive, ...record.breaches.map(({ id }) => id)]) ? redTeam({ ticket, decisions, changes, candidate, tests, cwd, workspace }, record, deps) : null;
+}
+
+/** QA usa la aplicación con criterio; después el programa la toca sin ninguno. */
+async function used({ ticket, decisions, screen, base, workspace }: Job, { changes, results }: { changes: string; results: string[] }, cwd: string, record: Record, deps: Dependencies): Promise<Found | null> {
+  const { report, notes, failure } = await review({ ticket, decisions: [...decisions], changes, results, screen }, cwd, deps);
+  record.notices.push(...notes);
+  if (report !== null) record.reports = [report];
+  return failure ?? explore({ ticket, base, cwd, workspace }, record, deps);
 }
 
 function scopeNotices({ files }: Ticket, cut: readonly string[]): string[] {

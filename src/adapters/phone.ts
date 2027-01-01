@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import type { AppConfig } from '../core/config.ts';
 import type { Look } from '../core/looks.ts';
-import type { Measures } from '../workflow/ports.ts';
+import type { Measures } from '../workflow/open-app.ts';
 import { MEASURE_LOOK } from './measure.ts';
 import { allowOnly } from './proxy.ts';
 

@@ -5,7 +5,7 @@ import { serversFor } from '../core/equipment.ts';
 import { type StepName, STEPS } from '../core/handoffs.ts';
 import { brainOf } from '../core/models.ts';
 import { editRules } from '../core/policy.ts';
-import type { Browser } from '../workflow/ports.ts';
+import type { Browser } from '../workflow/open-app.ts';
 
 const READ = ['Read', 'Glob', 'Grep'];
 const TOOLS = { web: ['WebSearch', 'WebFetch'], read: READ, edit: [...READ, 'Edit', 'Write'] } as const;

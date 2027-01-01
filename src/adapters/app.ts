@@ -6,9 +6,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AppConfig, Config } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
-import type { Browser, OpenApp } from '../workflow/ports.ts';
+import type { Browser, OpenApp } from '../workflow/open-app.ts';
 import { callFor, requireContainer } from './container.ts';
 import { measureApp } from './phone.ts';
+import { wander } from './wander.ts';
 import { cleanEnv, killTree } from './process.ts';
 import { allowOnly } from './proxy.ts';
 import { writeJson } from './files.ts';
@@ -102,6 +103,7 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string, con
     attacker: session.attacker,
     // Es una ayuda para QA: si la medición falla, la revisión sigue y se dice.
     measure: () => measureApp(app.url, app.browser, hosts).catch(() => ({ look: null, tooWide: 'No se pudo medir si la primera pantalla cabe en un celular' })),
+    wander: (seed) => wander(app.url, app.browser, hosts, seed),
     screenshots: async () => (await readdir(session.output)).filter((name) => /\.(png|jpe?g|txt)$/i.test(name)),
     async keep(name, files) {
       const target = join(evidence, name);

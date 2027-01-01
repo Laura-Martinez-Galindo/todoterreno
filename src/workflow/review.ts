@@ -3,7 +3,8 @@ import type { Input } from '../core/handoffs.ts';
 import { lookFaults, lookHabits } from '../core/looks.ts';
 import { reportFailure } from '../core/prompt.ts';
 import { ATTACKS, type Attack } from '../core/security.ts';
-import type { Dependencies, OpenApp } from './ports.ts';
+import type { OpenApp } from './open-app.ts';
+import type { Dependencies } from './ports.ts';
 
 type Request = Omit<Input<'verify'>, 'app'>;
 type Tools = Pick<Dependencies, 'agents' | 'openApp' | 'log'>;
@@ -40,7 +41,7 @@ export const inspectApp = (cwd: string, name: string, ids: readonly string[], de
   });
 
 /** Si el proyecto tiene aplicación, la abre limpia para esta sesión y la cierra al terminar. */
-async function withApp<T>(cwd: string, deps: Tools, work: (app: OpenApp | null) => Promise<T>): Promise<T | { problem: string }> {
+export async function withApp<T>(cwd: string, deps: Tools, work: (app: OpenApp | null) => Promise<T>): Promise<T | { problem: string }> {
   const app = await deps.openApp(cwd);
   if (app === null) return work(null);
   if ('problem' in app) return { problem: app.problem };
