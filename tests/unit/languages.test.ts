@@ -4,6 +4,7 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { shellCommands } from '../../src/adapters/commands.ts';
+import { cleanEnv } from '../../src/adapters/process.ts';
 import { git } from '../../src/adapters/git.ts';
 import { inspectProject } from '../../src/adapters/prepare.ts';
 import { configSchema } from '../../src/core/config.ts';
@@ -51,7 +52,7 @@ for (const [name, language] of Object.entries(LANGUAGES)) {
       },
       build: (_, cwd, call) => write(cwd, { [language.solution]: language.code(call === 0 ? '-' : '+') }).then(() => delivery),
     }, { setup: made.setup, gates: made.gates, acceptance: made.acceptance, lessons: made.lessons, profiles: made.profiles, limits: { ...config.limits, minutes: 10 } }, language.files);
-    const commands = shellCommands(10, process.env);
+    const commands = shellCommands(10, cleanEnv(['COMPOSER_ALLOW_SUPERUSER']));
     Object.assign(factory.deps, { commands });
     await untilBuilt(factory);
     const { run } = await factory.ticket();

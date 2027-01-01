@@ -54,6 +54,9 @@ jobs:
       # Viene de la fuente oficial. Los demás lenguajes ya están en la máquina de GitHub.
       - run: git clone --quiet --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter" && echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
         shell: bash
+      # En Linux, Ruby trae su instalador de librerías por aparte.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y -q ruby-bundler ruby-dev > /dev/null
       - run: node --test --test-reporter spec tests/unit/languages.test.ts
         env:
           LENGUAJES: todos

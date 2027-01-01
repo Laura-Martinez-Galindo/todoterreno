@@ -13,6 +13,13 @@ import { outsideProblem } from '../../src/workflow/gates.ts';
 import { config, newFactory, newRepo, testFile, ticketDraft, untilBuilt, write } from '../support.ts';
 
 const FILE = 'tests/acceptance/a.test.js';
+test('no se espera a un programa que el comando dejó abierto', async () => {
+  const cwd = await newRepo({ 'deja.js': "import { spawn } from 'node:child_process';\nconsole.log('listo');\nspawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)'], { stdio: 'inherit', detached: true }).unref();\n" });
+  const start = Date.now();
+  assert.deepEqual(await shellCommands(1, cleanEnv([])).run('node deja.js', cwd), { ok: true, output: 'listo' });
+  assert.ok(Date.now() - start < 15_000);
+});
+
 test('un comando que no termina se corta con todo lo que abrió', async () => {
   const cwd = await newRepo({ 'hijo.js': 'setInterval(() => {}, 1000);\n' });
   const start = Date.now();

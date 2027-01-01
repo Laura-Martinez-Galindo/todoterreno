@@ -20,11 +20,16 @@ export const ENV = { ...process.env };
 delete ENV.NODE_TEST_CONTEXT;
 
 /** Lo que un programa necesita para arrancar. Los controles ejecutan código escrito por agentes, así que no reciben nada más. */
-const BASIC = /^(path|pathext|home|user|username|logname|shell|lang|lc_.*|term|tz|tmp|temp|tmpdir|ci|os|system(root|drive)|windir|comspec|appdata|localappdata|userprofile|home(drive|path)|program(files|data|w6432).*|commonprogram.*|public|number_of_processors|processor_.*|https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_(file|dir)|java_home|android_(home|sdk_root)|pnpm_home|nvm_.*|playwright_browsers_path|xdg_.*|display|xauthority|wayland_display)$/i;
+const BASIC = /^(path|pathext|home|user|username|logname|shell|lang|lc_.*|term|tz|tmp|temp|tmpdir|ci|os|system(root|drive)|windir|comspec|appdata|localappdata|userprofile|home(drive|path)|program(files|data|w6432).*|commonprogram.*|public|number_of_processors|processor_.*|https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_(file|dir)|java_home|android_(home|sdk_root|avd_home)|go(path|root|cache|modcache)|cargo_home|rustup_home|dotnet_root.*|nuget_packages|(m2|maven|gradle)_home|gradle_user_home|pub_cache|flutter_root|gem_(home|path)|composer_home|pnpm_home|nvm_.*|playwright_browsers_path|xdg_.*|display|xauthority|wayland_display)$/i;
 
-export const cleanEnv = (extra: readonly string[], all: NodeJS.ProcessEnv = ENV): NodeJS.ProcessEnv =>
-  Object.fromEntries(Object.entries(all).filter(([name]) => BASIC.test(name) || extra.includes(name)));
+/** Varias herramientas dejan un programa abierto para ir más rápido. Aquí estorba: ocupa memoria y bloquea la copia que se va a borrar. */
+const NO_LEFTOVERS = { GRADLE_OPTS: '-Dorg.gradle.daemon=false', MSBUILDDISABLENODEREUSE: '1', UseSharedCompilation: 'false', DOTNET_CLI_TELEMETRY_OPTOUT: '1' };
 
+export const cleanEnv = (extra: readonly string[], all: NodeJS.ProcessEnv = ENV): NodeJS.ProcessEnv => ({
+  ...NO_LEFTOVERS, ...Object.fromEntries(Object.entries(all).filter(([name]) => BASIC.test(name) || extra.includes(name))),
+});
+
+const LEFTOVER_MS = 3000;
 const GROUPS = process.platform !== 'win32';
 
 /** Un comando suele abrir otros procesos: se cierra el árbol completo. */
@@ -62,14 +67,19 @@ export function execute(command: string, args: readonly string[], options: Proce
     });
     // El proceso puede terminar sin leer su entrada; el código de salida ya cuenta el fallo.
     child.stdin.on('error', () => undefined);
-    child.on('close', (code) => {
+    const finish = (code: number | null): void => {
       clearTimeout(timer);
-      resolve({
-        code: code ?? 1,
-        stdout: Buffer.concat(stdout).toString('utf8'),
-        stderr: Buffer.concat(stderr).toString('utf8'),
-      });
-    });
+      resolve({ code: code ?? 1, stdout: Buffer.concat(stdout).toString('utf8'), stderr: Buffer.concat(stderr).toString('utf8') });
+    };
+    child.on('close', finish);
+    // Lo que dejó abierto puede seguir usando su salida: ya terminó, así que no se espera más.
+    child.on('exit', (code) => setTimeout(() => {
+      if (child.stdout.closed && child.stderr.closed) return;
+      if (GROUPS) void killTree(child);
+      child.stdout.destroy();
+      child.stderr.destroy();
+      finish(code);
+    }, LEFTOVER_MS).unref());
     child.stdin.end(options.input ?? '');
   });
 }

@@ -55,7 +55,8 @@ test('el constructor recibe la documentación instalada, e instalar no cuenta co
 
 test('un control no recibe las claves de este computador, salvo las que el proyecto pide', () => {
   const env = { Path: 'x', HOME: 'y', GITHUB_TOKEN: 'z', AWS_SECRET_ACCESS_KEY: 'z', PRUEBA_URL: 'u' };
-  assert.deepEqual(cleanEnv(['PRUEBA_URL'], env), { Path: 'x', HOME: 'y', PRUEBA_URL: 'u' });
+  const clean = cleanEnv(['PRUEBA_URL'], env);
+  assert.deepEqual(Object.keys(clean).filter((name) => name in env), ['Path', 'HOME', 'PRUEBA_URL']);
 });
 
 test('las señales de plantilla se reconocen sin molestar a una pantalla sobria', () => {
