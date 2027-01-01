@@ -232,7 +232,8 @@ Es una red mínima. Si el proyecto lo permite, suma a `gates` la revisión de de
 3. El navegador solo llega a la aplicación y a los sitios de `allowedHosts`. Lo demás lo bloquea `src/adapters/proxy.ts`.
 4. `src/workflow/review.ts` devuelve el informe si falta un criterio, si no usó la aplicación o si cita una captura que no existe.
 5. Las capturas citadas quedan en `.factory/evidence/<ticket>`.
-6. Cuando se une el último ticket de una idea de dos o más, QA la recorre completa y responde por cada requisito y por lo que debía lograr. Lo que no cumpla te llega en `decidir`.
+6. Si QA aprueba, el programa toca la aplicación al azar: clics, campos con textos raros, atrás. Busca lo que nadie tiene que interpretar, como que la página falle o el servidor responda 500. Solo devuelve el trabajo por algo que se repite y que no pasaba antes del cambio, y una sola vez. Lo demás te lo avisa. No gasta tu plan.
+7. Cuando se une el último ticket de una idea de dos o más, QA la recorre completa y responde por cada requisito y por lo que debía lograr. Lo que no cumpla te llega en `decidir`.
 
 ## Carpetas
 
