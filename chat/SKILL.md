@@ -22,6 +22,7 @@ El programa se llama así, siempre desde la raíz del proyecto:
 | `pedir --archivo <ruta>` | Empezar algo nuevo. Gasta |
 | `seguir` | Los agentes avanzan hasta la próxima decisión. Gasta |
 | `preguntar` | Lo que tiene que decidir la persona |
+| `sugerir <id> --archivo <ruta>` | Ofrecerle a la persona algo que le falta a lo que va a aprobar |
 | `anotar "<idea>"` | Guardar una idea para después |
 | `volver "<motivo>"` | Lo publicado salió mal |
 
@@ -29,7 +30,7 @@ El programa se llama así, siempre desde la raíz del proyecto:
 
 1. `estado`.
 2. Si la persona pidió algo nuevo, escríbelo con sus palabras en un archivo de la carpeta temporal del sistema y usa `pedir --archivo`.
-3. Si espera una decisión, `preguntar`. Muéstrale en el chat el texto completo que salió y llama a AskUserQuestion con el JSON exacto. La respuesta se guarda sola.
+3. Si espera una decisión, `preguntar`. Léelo antes de mostrarlo: si vas a sugerir algo, hazlo primero (abajo). Muéstrale en el chat el texto completo que salió y llama a AskUserQuestion con el JSON exacto. La respuesta se guarda sola.
 4. Si dejó algo para después, `preguntar "T001,T002"` salta esos.
 5. Cuando no quede nada por preguntar, `seguir`. Vuelve al paso 3.
 6. Para cuando no falte nada, o cuando solo quede lo que ella dejó para después.
@@ -37,6 +38,16 @@ El programa se llama así, siempre desde la raíz del proyecto:
 `pedir`, `seguir`, `equipar` y `revisar` pueden tardar mucho: córrelos en segundo plano, sin límite corto, y espera el aviso de que terminaron. Nunca corras dos a la vez ni preguntes mientras uno trabaja. Si se corta, `seguir` continúa donde iba.
 
 No te detengas entre pasos a preguntar si sigues. Detente solo por una decisión de `preguntar`, por un dato que solo ella sabe, o porque algo falló y no tiene arreglo seguro.
+
+## Si ves que falta algo
+
+Antes de mostrarle una especificación, un ticket o un cambio, revisa si falta algo que ella echaría de menos al usarlo o que obligaría a rehacerlo.
+
+- Si lo hay, escribe en la carpeta temporal una lista JSON con una o dos: `[{ "title": "Botón para cerrar sesión", "detail": "Se puede entrar, pero el plan no dice cómo salir." }]`. `title` tiene hasta 60 caracteres y `detail` hasta 300, sin tecnicismos. Corre `sugerir <id> --archivo <ruta>` y después `preguntar` otra vez.
+- Salen como opciones marcadas como tuyas. Si toca una, entra como corrección, los agentes la aplican y se le pregunta de nuevo. No le pidas que la escriba.
+- Si ella te dice en el chat un cambio sobre lo que está por aprobar, haz lo mismo: que solo tenga que tocarlo.
+- Si no falta nada, no inventes. Cada corrección gasta. No repitas una que ya dejó pasar.
+- Una idea que no es parte de lo que se aprueba va con `anotar`, no aquí.
 
 ## Lo que decide ella
 

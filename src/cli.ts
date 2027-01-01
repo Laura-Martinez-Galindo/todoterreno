@@ -9,7 +9,7 @@ import { loadSessions } from './adapters/sessions.ts';
 import { factoryVersion } from './adapters/version.ts';
 import { connect } from './adapters/connect.ts';
 import { changedFiles, type Context, engine, openContext } from './context.ts';
-import { askText } from './chat.ts';
+import { askText, suggest } from './chat.ts';
 import { findMissing } from './core/detector.ts';
 import { improvementText, type Measured } from './core/evals.ts';
 import { healthText } from './core/health.ts';
@@ -35,6 +35,7 @@ const HELP = `Uso: factory <comando>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
   preguntar          Lo mismo, para que Claude Code te lo pregunte en el chat
+  sugerir <id>       Lo que Claude Code propone agregar a algo que vas a aprobar: --archivo <sugerencias.json>
   volver "<motivo>"  Lo último publicado está mal: te ofrece volver a la versión anterior
   anotar "<idea>"    Deja algo en la bandeja para planearlo después. No gasta
   estado             Todo lo que falta, y quién debe hacerlo
@@ -129,12 +130,13 @@ async function health({ repo, store, config }: Context): Promise<void> {
   log(healthText(await loadSessions(repo), await store.state(config)));
 }
 
-const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undefined) => Promise<void>>> = {
+const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undefined, file: string | undefined) => Promise<void>>> = {
   equipar: equip,
   seguir: proceed,
   decidir: decidePending,
   preguntar: async (deps, skip) => { log(await askText(deps, (skip ?? '').split(','))); },
   anotar: (deps, title) => jotDown(title, deps),
+  sugerir: async (deps, id, file) => { log(await suggest(deps, id, file)); },
   volver: async (deps, reason) => {
     if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué está mal en lo publicado.');
     await reject(reason, deps);
@@ -169,7 +171,7 @@ async function main(): Promise<void> {
     log(HELP);
     return;
   }
-  await run(await context(), argument);
+  await run(await context(), argument, values.archivo);
 }
 
 main().catch((error: unknown) => {

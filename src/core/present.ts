@@ -68,7 +68,7 @@ export function chosenText({ proposal, question }: Pick<Decision, 'proposal' | '
 
 function specText(item: Spec | undefined, config: Config): string {
   const spec = required(item);
-  const { errors, permissions, emptyData, personalData, mobile, repeated } = spec.omissions;
+  const { errors, permissions, emptyData, personalData, mobile, repeated, wayBack } = spec.omissions;
   return [
     `${spec.id}: ${spec.title} (riesgo ${RISK[realRisk(spec, config.risk)]})`,
     spec.goal,
@@ -76,7 +76,7 @@ function specText(item: Spec | undefined, config: Config): string {
     `Lo que decidí sin preguntarte. Corrígelo si no es así:\n${list(spec.assumptions)}`,
     `Cómo funciona hoy:\n${list(spec.today.map(({ fact, file }) => `${fact} (${file})`))}`,
     `Requisitos:\n${list(spec.requirements.map(({ id, text }) => `${id}: ${text}`))}`,
-    `Lo que suele olvidarse:\n${list([`Errores: ${errors}`, `Permisos: ${permissions}`, `Sin datos: ${emptyData}`, `Datos personales: ${personalData}`, `Celular: ${mobile}`, `Acción repetida: ${repeated}`])}`,
+    `Lo que suele olvidarse:\n${list([`Errores: ${errors}`, `Permisos: ${permissions}`, `Sin datos: ${emptyData}`, `Datos personales: ${personalData}`, `Celular: ${mobile}`, `Acción repetida: ${repeated}`, `Cómo se sale o se deshace: ${wayBack}`])}`,
     `Queda fuera:\n${list(spec.outOfScope)}`,
   ].join('\n\n');
 }

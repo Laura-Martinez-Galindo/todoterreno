@@ -5,11 +5,13 @@ import { saveKnowledge } from './adapters/prepare.ts';
 import { readJson, writeJson } from './adapters/store.ts';
 import { changedFiles, type Context } from './context.ts';
 import { type Asked, askedFor, askedKnowledge, type Found, type Question, type Reply, together } from './core/chat.ts';
+import { z } from 'zod';
 import { configSchema } from './core/config.ts';
 import { findMissing } from './core/detector.ts';
 import { equipSchema, resourcesOf } from './core/equip.ts';
 import { chosenText, decisionText } from './core/present.ts';
 import type { State } from './core/state.ts';
+import { acceptsSuggestions, type Suggestion, suggestionsSchema, suggestionsText, withSuggestions } from './core/suggest.ts';
 import { decide } from './workflow/decide.ts';
 
 /** Una pregunta lista para mostrarse: lo que hay que leer y cómo se guarda la respuesta. */
@@ -24,11 +26,30 @@ const foundPath = (repo: string): string => join(repo, '.factory', 'equipar.json
 const foundSchema = equipSchema.pick({ documents: true, pages: true });
 export const saveFound = (repo: string, { documents, pages }: Found): Promise<void> => writeJson(foundPath(repo), { documents, pages });
 
+const markOf = (...parts: readonly unknown[]): string => createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 8);
 /** La marca cambia si cambia lo que se leyó: una respuesta vieja no aprueba algo nuevo. */
-const marked = (question: Question, text: string): Question => ({
-  ...question,
-  question: `${question.question} [${createHash('sha256').update(JSON.stringify([question, text])).digest('hex').slice(0, 8)}]`,
-});
+const marked = (question: Question, text: string): Question => ({ ...question, question: `${question.question} [${markOf(question, text)}]` });
+
+/** Cada sugerencia recuerda qué texto leyó Claude: si la fábrica lo cambia, deja de mostrarse. */
+const savedSchema = z.record(z.string(), z.strictObject({ read: z.string(), items: suggestionsSchema }));
+const suggestionsPath = (repo: string): string => join(repo, '.factory', 'sugerencias.json');
+async function suggestedFor(repo: string, id: string, text: string): Promise<readonly Suggestion[]> {
+  const saved = (await readJson(suggestionsPath(repo), savedSchema))?.[id];
+  return saved?.read === markOf(text) ? saved.items : [];
+}
+
+/** Guarda lo que Claude Code sugiere sobre algo que la persona está por aprobar. No cambia el plan ni responde. */
+export async function suggest(deps: Context, id: string | undefined, file: string | undefined): Promise<string> {
+  const items = file === undefined ? null : await readJson(file, suggestionsSchema);
+  if (id === undefined || items === null) throw new Error('Usa: sugerir <id> --archivo <ruta>, con una lista JSON de hasta dos { "title", "detail" }.');
+  const state = await deps.store.state(deps.config);
+  const item = findMissing(state).person.find(({ action }) => action.id === id);
+  if (item === undefined || !acceptsSuggestions(item.action.kind)) throw new Error(`${id} no espera una aprobación que se pueda corregir.`);
+  const text = decisionText(state, item.action, await changedFiles(item.action, deps));
+  const saved = await readJson(suggestionsPath(deps.repo), savedSchema);
+  await writeJson(suggestionsPath(deps.repo), { ...saved, [id]: { read: markOf(text), items } });
+  return `Guardé ${items.length} sugerencia(s) para ${id}. Corre «preguntar» otra vez: ya salen como opciones.`;
+}
 
 async function knowledge({ repo }: Context): Promise<Ready | null> {
   const found = await readJson(foundPath(repo), foundSchema);
@@ -65,8 +86,10 @@ export async function ready(deps: Context, skipped: readonly string[] = []): Pro
   const learned = await knowledge(deps);
   const pending = findMissing(state).person.filter(({ action }) => !skipped.includes(action.id));
   const actions = await Promise.all(pending.map(async (item): Promise<Ready> => {
-    const asked = askedFor(state, item);
-    const text = decisionText(state, item.action, await changedFiles(item.action, deps));
+    const plain = decisionText(state, item.action, await changedFiles(item.action, deps));
+    const items = await suggestedFor(deps.repo, item.action.id, plain);
+    const asked = withSuggestions(askedFor(state, item), items);
+    const text = `${plain}${suggestionsText(items)}`;
     return { ...asked, ...item.action, text, question: marked(asked.question, text), apply: (reply) => decide(state, item.action, wholeReply(state, item.action.id, reply), deps) };
   }));
   return [...(learned === null || skipped.includes(learned.id) ? [] : [learned]), ...actions];

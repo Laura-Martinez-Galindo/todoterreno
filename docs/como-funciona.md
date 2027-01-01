@@ -71,6 +71,8 @@ Las decisiones de arquitectura y tecnología valen para todo el proyecto: les ll
 
 Lo que escribas en lugar de escoger nunca aprueba: llega como corrección.
 
+Si Claude Code ve que falta algo en lo que vas a aprobar, lo deja con `sugerir` y sale como una opción más, hasta dos, con la marca «Sugerencia de Claude Code, no de la fábrica». Escogerla tampoco aprueba: los agentes la aplican y se te pregunta otra vez. Con dos sugerencias no cabe «Dejarlo para después»: cierra la pregunta y queda pendiente.
+
 **Lo que el programa ya no asegura.** En la terminal, `decidir` exige una persona al teclado. En el chat, Claude Code tiene acceso a tu computador, y quien puede correr comandos podría falsificar una respuesta. Se le niegan los atajos conocidos: editar los papeles de la fábrica, llamar al hook o unir una rama `factory/`. Eso evita que lo haga por ayudar, no que lo logre si se lo propone. También puede resumirte mal un documento: el original queda en `.factory/decision.md`. Los agentes que construyen siguen sin terminal, y nada de esto cambia para ellos.
 
 Si quieres la garantía completa en algo delicado, como publicar, déjalo para después en el chat y contéstalo con `factory decidir`.

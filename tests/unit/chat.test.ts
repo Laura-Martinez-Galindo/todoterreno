@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
-import { askText, ready, saveFound } from '../../src/chat.ts';
+import { askText, ready, saveFound, suggest } from '../../src/chat.ts';
 import type { Context } from '../../src/context.ts';
 import { connect } from '../../src/adapters/connect.ts';
 import { inspectProject } from '../../src/adapters/prepare.ts';
@@ -11,7 +11,7 @@ import { replyOf, shortcutProblem } from '../../src/core/chat.ts';
 import { configSchema } from '../../src/core/config.ts';
 import { prepareConfig } from '../../src/core/prepare.ts';
 import { after, before } from '../../src/hooks/chat.ts';
-import { asking, config, type Factory, newFactory, newRepo, research, specDraft } from '../support.ts';
+import { asking, config, type Factory, newFactory, newRepo, research, specDraft, write } from '../support.ts';
 
 const files = { 'factory.config.json': JSON.stringify(config) };
 const contextOf = ({ repo, deps }: Factory): Context => ({ ...deps, repo });
@@ -119,4 +119,33 @@ test('quien escribió isolation: null no vuelve a encontrarlo puesto, y su env s
     const made = configSchema.parse(prepareConfig({ ...found, docker: true }, { business: '', size: '', delicate: '', rules: '', pulls: false, url: '' }).config);
     assert.deepEqual([made.isolation === null, made.env], [expected, ['ORTHANC_URL']]);
   }
+});
+
+test('lo que sugiere Claude Code sale como opción suya, y escogerlo corrige en lugar de aprobar', async () => {
+  const factory = await newFactory({ spec: (_, __, call) => ({ ...specDraft, risk: 'medium', goal: call === 0 ? 'Sumar.' : 'Sumar y salir.' }) }, {}, files);
+  await factory.request();
+  const deps = contextOf(factory);
+  const file = join(factory.repo, '.factory', 'ideas.json');
+  const [exit, print] = [{ title: 'Cerrar sesión', detail: 'Se entra, pero no se sale.' }, { title: 'Imprimir', detail: 'Lo piden en caja.' }];
+  await write(factory.repo, { '.factory/ideas.json': JSON.stringify([exit, print]) });
+  await assert.rejects(suggest(deps, 'S009', file), /no espera/);
+  await suggest(deps, 'S001', file);
+  assert.deepEqual((await only(factory)).question.options.map(({ label }) => label), ['Aceptar', 'Agregar: Cerrar sesión', 'Agregar: Imprimir', 'Agregar las dos']);
+  await write(factory.repo, { '.factory/ideas.json': JSON.stringify([exit]) });
+  await suggest(deps, 'S001', file);
+  const { question, text } = await only(factory);
+  assert.deepEqual(question.options.map(({ label }) => label), ['Aceptar', 'Agregar: Cerrar sesión', 'Dejarlo para después']);
+  assert.match(question.options[1]?.description ?? '', /^Sugerencia de Claude Code, no de la fábrica/);
+  assert.match(text, /No son de la fábrica[^]*Se entra, pero no se sale/);
+  assert.equal(await before(event(factory.repo, [question])), null);
+  // El hook abre sus propios agentes, así que aquí se aplica la respuesta con los del guion.
+  const item = await only(factory);
+  const reply = replyOf(item, 'Agregar: Cerrar sesión', '');
+  assert.ok(reply?.accept === false);
+  await item.apply(reply);
+  const { spec, approved } = (await factory.deps.store.state(config)).specs[0] ?? {};
+  assert.equal(approved, false);
+  assert.match(spec?.request ?? '', /pidió agregar esto: Cerrar sesión/);
+  // Cambió lo que se lee: la sugerencia vieja ya no aparece.
+  assert.deepEqual((await only(factory)).question.options.map(({ label }) => label), ['Aceptar', 'Dejarlo para después']);
 });

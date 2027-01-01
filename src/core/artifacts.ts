@@ -37,6 +37,8 @@ export const specDraftSchema = z.strictObject({
     mobile: text(400),
     /** La misma acción dos veces, o dos personas a la vez. */
     repeated: text(400),
+    /** Entrar y salir, crear y borrar, empezar y cancelar. Una especificación vieja no lo tiene. */
+    wayBack: text(400).default('No se revisó'),
   }),
   /** Lo que se decidió sin preguntar. La persona lo lee antes de aprobar. */
   assumptions: z.array(text(300)).max(8),

@@ -77,7 +77,7 @@ export const specDraft: Output<'spec'> = {
   success: 'sum(2, 3) devuelve 5',
   today: [],
   assumptions: [],
-  omissions: { errors: 'No aplica', permissions: 'No aplica', emptyData: 'No aplica', personalData: 'No aplica', mobile: 'No aplica', repeated: 'No aplica' },
+  omissions: { errors: 'No aplica', permissions: 'No aplica', emptyData: 'No aplica', personalData: 'No aplica', mobile: 'No aplica', repeated: 'No aplica', wayBack: 'No aplica' },
   outOfScope: [],
   questions: [],
   files: ['src/sum.js'],

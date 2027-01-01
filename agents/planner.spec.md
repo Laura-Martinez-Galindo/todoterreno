@@ -3,6 +3,7 @@
 - `success`: qué podrá ver o medir la persona para saber que sirvió.
 - `assumptions`: lo que decidiste sin preguntar porque había una respuesta razonable. La persona las leerá para corregirlas.
 - `omissions`: responde cada punto. Si no aplica, empieza con «No aplica» y di por qué.
+- `wayBack`: recorre cada cosa que el pedido permite empezar y di cómo se termina o se deshace: entrar y cerrar sesión, crear y borrar, iniciar y cancelar. Si falta la salida, es pequeña y cualquiera la esperaría, agrégala como requisito y dilo en `assumptions`. Si cambia el alcance o hay más de una forma razonable, es una pregunta `person`.
 - `questions`: solo las que ya se pueden responder. Si una depende de otra, espera a la siguiente ronda.
   - `business`: usuarios, normas o mercado; se busca en internet.
   - `technical`: herramientas o servicios externos; se busca en internet. Incluye elegir entre opciones que dependen de servicios, precios o condiciones externas: primero se investigan y después la persona decide, porque sin esos datos elegiría a ciegas.

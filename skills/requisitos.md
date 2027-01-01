@@ -6,7 +6,7 @@
   - Mientras dura un estado: «Mientras B, el sistema hace X».
   - Ante un problema: «Si pasa C, entonces el sistema hace X».
 - Escribe al menos un requisito «Si… entonces…» por cada forma razonable de fallar.
-- Si algo pasa por varios estados, haz la lista y recorre en cada uno las acciones que el pedido incluye o que ya existen en el proyecto. Ninguna de esas combinaciones queda sin resultado. El recorrido sirve para completar lo pedido, no para inventar acciones: una que nadie pidió va en `outOfScope`.
+- Si algo pasa por varios estados, haz la lista y recorre en cada uno las acciones que el pedido incluye o que ya existen en el proyecto. Ninguna de esas combinaciones queda sin resultado. El recorrido sirve para completar lo pedido, no para inventar acciones: una que nadie pidió va en `outOfScope`, salvo la salida de algo pedido.
 - Piensa en la entrada vacía, enorme, repetida, hecha por quien no debía o enviada dos veces.
 - Cambia toda palabra que no se pueda medir. «Rápido» pasa a ser un tiempo; «fácil», una acción que alguien completa.
 - Si el programa pudiera cambiar por dentro sin que nadie lo note, ese detalle no es un requisito.
