@@ -77,6 +77,7 @@ class _OrdersState extends State<Orders> {
           TextField(controller: name, decoration: const InputDecoration(labelText: 'Cliente')),
           ElevatedButton(onPressed: () => setState(() => saved = 'Guardado para \${name.text}'), child: const Text('Guardar')),
           ElevatedButton(onPressed: fetch, child: const Text('Traer')),
+          Expanded(child: SizedBox.expand(child: ElevatedButton(onPressed: () => Process.killPid(pid, ProcessSignal.sigsegv), child: const Text('Romper')))),
         ]),
       );
 }
@@ -133,7 +134,10 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
     assert.match(await hands.use('reabrir', { borrarDatos: true }), /Sin pedidos/);
     assert.equal(await hands.use('cierres'), 'No se cerró sola');
     assert.deepEqual(await opened.screenshots(), ['celular-1.png']);
-    assert.deepEqual(await opened.wander(1), []);
+    const [stumble] = await opened.wander(1);
+    assert.match(stumble?.what ?? '', /se cerró sola/, 'los toques al azar no encontraron el botón que la rompe');
+    assert.match(await hands.use('cierres'), /co\.ejemplo\.pedidos/);
+    console.log(stumble);
   } finally {
     hands.close();
     await opened.close();
