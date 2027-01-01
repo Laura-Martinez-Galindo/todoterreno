@@ -105,10 +105,11 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
     for (let count = 0; count < 20 && !screen.includes('Guardar'); count++) screen = await hands.use('ver');
     console.log(screen, await hands.use('cierres'));
     if (!screen.includes('Guardar')) {
-      await hands.use('captura');
-      const [name = ''] = await opened.screenshots();
-      await opened.keep('fallo', [name]);
-      console.log((await readFile(join(repo, 'evidencia', 'fallo', name))).toString('base64'));
+      console.log((await hands.use('captura')).slice(0, 300));
+      for (const name of await opened.screenshots()) {
+        await opened.keep('fallo', [name]);
+        console.log((await readFile(join(repo, 'evidencia', 'fallo', name))).toString('base64'));
+      }
     }
     await hands.use('tocar', { elemento: numberOf(screen, /Cliente/) });
     screen = await hands.use('escribir', { texto: "Ana d'Or" });

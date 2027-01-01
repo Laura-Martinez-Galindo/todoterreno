@@ -61,6 +61,12 @@ function appFrom(folder: string, app: Part['app']): Part['app'] {
   return app.kind === 'escritorio' ? { ...app, start: enter(folder, app.start) } : app;
 }
 
+/** Un comando por carpeta, cada uno desde la suya. Con `||` adentro, los paréntesis evitan que se salte el siguiente. */
+function inTurn(all: readonly { readonly run: string | null; readonly where: string }[]): string | null {
+  const some = all.flatMap(({ run, where }) => (run === null ? [] : [{ run: run.includes('||') ? `(${run})` : run, where }]));
+  return some.length === 0 ? null : some.map(({ run, where }, index) => `${enter(where, run)}${index < some.length - 1 ? leave(where) : ''}`).join(' && ');
+}
+
 /** Todas las partes como un solo proyecto. Las pruebas de aceptación corren en una: la que tiene la aplicación, o la primera. */
 export function joined(parts: readonly Placed[]): Part {
   const [first] = parts;
@@ -68,10 +74,10 @@ export function joined(parts: readonly Placed[]): Part {
   const main = parts.find(({ app }) => app != null) ?? first;
   const { folder } = main;
   const put = (paths: readonly string[], where = folder): string[] => paths.map((path) => `${where}${path}`);
-  const setups = parts.flatMap(({ setup, folder: where }) => (setup === null ? [] : [{ setup, where }]));
   return {
     ...main,
-    setup: setups.length === 0 ? null : setups.map(({ setup, where }, index) => `${enter(where, setup)}${index < setups.length - 1 ? leave(where) : ''}`).join(' && '),
+    setup: inTurn(parts.map(({ setup, folder: where }) => ({ run: setup, where }))),
+    download: inTurn(parts.map(({ setup, download, folder: where }) => ({ run: download ?? setup, where }))),
     gates: parts.flatMap((part) => part.gates.map(({ name, run }) => ({ name: parts.length > 1 ? `${name} de ${part.folder === '' ? part.name : part.folder.slice(0, -1)}` : name, run: enter(part.folder, run) }))),
     acceptance: { ...main.acceptance, run: enter(folder, main.acceptance.run), one: main.acceptance.one === null ? null : enter(folder, main.acceptance.one), paths: put(main.acceptance.paths), e2e: main.acceptance.e2e == null ? null : put(main.acceptance.e2e) },
     lessons: { run: enter(folder, main.lessons.run), paths: put(main.lessons.paths) },

@@ -123,13 +123,14 @@ export function prepareConfig(found: Found, told: Told): { readonly config: obje
   const { app, gates, platform } = settled(whole, commands);
   const screens = screensOf(app, platform, whole);
   const built = gates.length > 0;
+  const isolation = built ? withServices(isolationOf(found, whole), previous) : undecided(found);
   const config = {
-    claude: 'claude', charter: CHARTER_FILE, setup: whole.setup, gates,
+    claude: 'claude', charter: CHARTER_FILE, setup: isolation == null ? whole.setup : (whole.download ?? whole.setup), gates,
     style: screens.length === 0 ? null : 'DESIGN.md',
     acceptance: whole.acceptance, lessons: whole.lessons,
     contracts: ['**/contracts/**', ...whole.rules.filter((rule) => rule.includes('*') || found.files.includes(rule))],
     profiles: profilesOf(screens, platform),
-    isolation: built ? withServices(isolationOf(found, whole), previous) : undecided(found),
+    isolation,
     release: releaseOf(githubBranch, told),
     risk: { high: riskyOf(previous), medium: ['**'] },
     limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 120_000, minutes: 20, usdPerSession: 10 },

@@ -7,7 +7,9 @@ export const maven: Recipe = (place) => {
   const source = `src/test/${language(place)}`;
   const run = (name: string): string => `${tool} test "-Dtest=${name}/**" -Dsurefire.failIfNoSpecifiedTests=false`;
   return {
-    name: 'Java con Maven', setup: `${tool} test-compile dependency:go-offline`,
+    name: 'Java con Maven', setup: null,
+    // Un error de compilación no es de la instalación: lo dice el control. Las pruebas se cargan sin correr.
+    download: `${tool} dependency:go-offline && ${tool} -fn test-compile surefire:test -Djunit.platform.execution.dryRun.enabled=true`,
     gates: [gate('compilar', `${tool} test-compile`), gate('pruebas', `${tool} verify`)],
     ...suites('_', (name) => `${source}/${name}/**`, run, (name) => run(name).replace('/**"', '/**#*{name}*"'), ['acceptance', 'lessons']),
     rules: [], makes: ['target'],
@@ -40,6 +42,6 @@ export const gradle: Recipe = (place) => {
           gates: [gate('linter', `${tool} lintDebug`), gate('compilar', `${tool} assembleDebug`), gate('pruebas', `${tool} testDebugUnitTest`)],
           screens: [`${folder}src/main/res/**`, `${folder}src/main/**/ui/**`, `${folder}src/main/**/*Screen.kt`, `${folder}src/main/**/*Activity.kt`],
         }
-      : { name: 'Java o Kotlin con Gradle', image: 'gradle:8-jdk21', gates: [gate('compilar y pruebas', `${tool} check`)], screens: [] }),
+      : { name: 'Java o Kotlin con Gradle', image: 'gradle:8-jdk21', download: `${tool} -q check test --test-dry-run --continue || ${tool} -q dependencies`, gates: [gate('compilar y pruebas', `${tool} check`)], screens: [] }),
   };
 };

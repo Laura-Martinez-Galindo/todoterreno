@@ -17,6 +17,8 @@ export interface Place {
 export interface Part {
   readonly name: string;
   readonly setup: string | null;
+  /** Aislado, los controles no tienen internet: este comando deja descargado todo lo que usarán. Falta si `setup` ya lo hace. */
+  readonly download?: string | null;
   readonly gates: readonly { readonly name: string; readonly run: string }[];
   readonly acceptance: Pick<Config['acceptance'], 'run' | 'one' | 'paths' | 'separator'> & { readonly e2e?: string[] | null };
   readonly lessons: Config['lessons'];

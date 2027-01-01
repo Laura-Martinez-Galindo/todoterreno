@@ -14,6 +14,7 @@ const jvm = {
   solution: 'src/main/java/app/Sum.java', code: (operator: string): string => `package app;\n\npublic class Sum {\n  public static int sum(int a, int b) {\n    return a ${operator} b;\n  }\n}\n`,
   test: 'src/test/java/acceptance/T001Test.java', body: java,
 };
+const BASE_TEST = { 'src/test/java/app/BaseTest.java': 'package app;\n\nimport org.junit.jupiter.api.Test;\n\nclass BaseTest {\n  @Test\n  void base() {}\n}\n' };
 const POM = `<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>x</groupId><artifactId>x</artifactId><version>1</version>
 <properties><maven.compiler.release>17</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
 <dependencies><dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.4</version><scope>test</scope></dependency></dependencies>
@@ -41,8 +42,8 @@ export const LANGUAGES: Readonly<Record<string, Language>> = {
     solution: 'src/lib.rs', code: (operator) => `pub fn sum(a: i32, b: i32) -> i32 {\n    a ${operator} b\n}\n`,
     test: 'tests/acceptance_t001.rs', body: (name) => `#![allow(non_snake_case)]\n\n#[test]\nfn ${name}_suma() {\n    assert_eq!(ejemplo::sum(2, 3), 5);\n}\n`,
   },
-  Maven: { tool: 'mvn', gates: ['compilar', 'pruebas'], files: { 'pom.xml': POM, '.gitignore': 'target/\n' }, ...jvm },
-  Gradle: { tool: 'gradle', gates: ['compilar y pruebas'], files: { 'settings.gradle': 'rootProject.name = "ejemplo"\n', 'build.gradle': GRADLE, 'src/main/java/app/Base.java': 'package app;\n\nclass Base {}\n', '.gitignore': 'build/\n.gradle/\n' }, ...jvm },
+  Maven: { tool: 'mvn', gates: ['compilar', 'pruebas'], files: { ...BASE_TEST, 'pom.xml': POM, '.gitignore': 'target/\n' }, ...jvm },
+  Gradle: { tool: 'gradle', gates: ['compilar y pruebas'], files: { ...BASE_TEST, 'settings.gradle': 'rootProject.name = "ejemplo"\n', 'build.gradle': GRADLE, 'src/main/java/app/Base.java': 'package app;\n\nclass Base {}\n', '.gitignore': 'build/\n.gradle/\n' }, ...jvm },
   PHP: {
     tool: 'composer', gates: ['pruebas'],
     files: { 'composer.json': '{"name":"x/ejemplo","autoload":{"psr-4":{"App\\\\":"src/"}},"require-dev":{"phpunit/phpunit":"*"}}', 'tests/Unit/BaseTest.php': '<?php\n\nuse PHPUnit\\Framework\\TestCase;\n\nfinal class BaseTest extends TestCase\n{\n    public function testBase(): void\n    {\n        $this->assertSame(1, strlen("a"));\n    }\n}\n', '.gitignore': 'vendor/\ncomposer.lock\n.phpunit.cache/\n.phpunit.result.cache\n' },

@@ -48,7 +48,7 @@ const rust: Recipe = ({ files, text }) => {
     gates: [gate('linter', 'cargo clippy --workspace -- -D warnings'), gate('formato', 'cargo fmt --all --check'), gate('pruebas', 'cargo test --workspace')],
     ...suites('_', (name) => `${member}tests/${name}_*.rs`, (name) => `cargo test${where} --test "${name}_*"`, (name) => `cargo test${where} --test "${name}_*" {name}`, ['acceptance', 'lessons']),
     rules: ['clippy.toml', 'rustfmt.toml'], makes: ['target'],
-    image: 'rust:1-bookworm', cache: { CARGO_HOME: `${CACHE}/cargo` }, screens: [], expected: [],
+    image: 'mcr.microsoft.com/devcontainers/rust:1-bookworm', cache: { CARGO_HOME: `${CACHE}/cargo` }, screens: [], expected: [],
   };
 };
 

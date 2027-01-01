@@ -65,7 +65,10 @@ export async function openPhone(wanted: string | null, waitSeconds: number): Pro
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);
   child.on('error', (error) => { log += error.message; });
+  let closing = false;
+  child.on('exit', (code) => { if (!closing) console.error(`El emulador de Android se cerró solo (${code ?? 'lo cerró el sistema'}).\n${log.slice(-3000)}`); });
   const close = async (): Promise<void> => {
+    closing = true;
     await shellOn(phone, 'emu', 'kill').catch(() => '');
     for (let count = 0; count < 20 && child.exitCode === null; count++) await pause(500);
     await killTree(child);

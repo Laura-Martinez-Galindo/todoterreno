@@ -6,8 +6,10 @@ import test from 'node:test';
 import { projectCommands, shellCommands } from '../../src/adapters/commands.ts';
 import { cleanEnv } from '../../src/adapters/process.ts';
 import { git } from '../../src/adapters/git.ts';
+import { launch } from '../../src/adapters/launch.ts';
 import { inspectProject } from '../../src/adapters/prepare.ts';
 import { configSchema } from '../../src/core/config.ts';
+import { isolationSchema } from '../../src/core/isolation.ts';
 import { prepareConfig } from '../../src/core/prepare.ts';
 import { redProblem } from '../../src/workflow/acceptance.ts';
 import { type Language, LANGUAGES } from '../languages.ts';
@@ -69,5 +71,17 @@ for (const [name, language] of Object.entries(LANGUAGES)) {
     const missing = { id: 'T001', criteria: [{ id: 'C7', given: 'a', when: 'b', then: 'c' }] };
     assert.match((await redProblem(missing, [], copy, { commands, config: made })) ?? '', /no encontró ninguna prueba|ya pasa/);
     assert.ok(paths.length > 0);
+  });
+}
+
+for (const [name, image, start, port] of [['Python', 'python:3.13-bookworm', 'python -m http.server 4741 --bind 127.0.0.1', 4741], ['PHP', 'composer:2', 'php -S 127.0.0.1:4742', 4742]] as const) {
+  test(`${name}: la página se puede abrir aislada, aunque su imagen no traiga Node`, { skip: isolated ? false : 'corre con AISLADO=si', timeout: 300_000 }, async () => {
+    const cwd = await newRepo({ 'grande.txt': 'x'.repeat(300_000) });
+    const url = `http://127.0.0.1:${port}/grande.txt`;
+    const app = await launch({ start, url, waitSeconds: 120 }, cwd, { isolation: isolationSchema.parse({ image }), env: [] });
+    assert.ok(!('problem' in app), JSON.stringify(app));
+    const sizes = await Promise.all(Array.from({ length: 12 }, async () => (await (await fetch(url)).text()).length));
+    await app.stop();
+    assert.deepEqual(sizes, sizes.map(() => 300_000));
   });
 }

@@ -73,10 +73,14 @@ export interface Container {
 
 /**
  * Muchas aplicaciones solo escuchan dentro de su propia máquina, y el contenedor es otra.
- * Este puente recibe afuera y le pasa cada conexión.
+ * Este puente recibe afuera y le pasa cada conexión. Cada imagen trae al menos uno de estos tres programas.
  */
 const door = (port: number): string =>
+  `if command -v node >/dev/null; then node -e '${withNode(port)}'; elif command -v perl >/dev/null; then perl -MIO::Socket::IP -MIO::Socket::INET -e '${withPerl(port)}'; else nc -lk -p ${DOOR} -e nc 127.0.0.1 ${port}; fi`;
+const withNode = (port: number): string =>
   `require("node:net").createServer((o)=>{const i=require("node:net").connect(${port},"localhost");o.pipe(i).pipe(o);const c=()=>{o.destroy();i.destroy()};o.on("error",c);i.on("error",c)}).listen(${DOOR},"0.0.0.0")`;
+const withPerl = (port: number): string =>
+  `$SIG{CHLD}="IGNORE";$s=IO::Socket::INET->new(LocalAddr=>"0.0.0.0",LocalPort=>${DOOR},Listen=>99,ReuseAddr=>1);while($o=$s->accept){if(fork){close $o;next}$i=IO::Socket::IP->new(PeerHost=>"localhost",PeerPort=>${port}) or exit;($a,$z)=fork?($o,$i):($i,$o);while(sysread $a,$b,65536){syswrite $z,$b}shutdown $z,1;exit}`;
 
 /** Argumentos de `docker` para correr código de los agentes sin acceso al resto del computador. */
 export function containerArguments({ name, image, cwd, command, env, variables: values, networks, user, port, cache }: Container): string[] {
@@ -91,7 +95,7 @@ export function containerArguments({ name, image, cwd, command, env, variables: 
     '--env', 'HOME=/tmp', '--env', 'CI=1',
     ...Object.entries(values).flatMap(([key, value]) => ['--env', `${key}=${value}`]),
     ...env.flatMap((item) => ['--env', item]),
-    image, 'sh', '-c', port === null ? command : `node -e '${door(port)}' & ${command}`,
+    image, 'sh', '-c', port === null ? command : `(${door(port)}) & ${command}`,
   ];
 }
 

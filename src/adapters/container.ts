@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../core/config.ts';
@@ -41,8 +41,14 @@ export async function callFor(command: string, isolation: Isolation, { cwd, env,
   return contained(command, isolation, { cwd, named, installs, port: port ?? null });
 }
 
+/** Lo que se descarga para los controles queda en la copia de trabajo, y Git no debe verlo ni limpiarlo. */
+async function ownFolder(cwd: string): Promise<void> {
+  await mkdir(join(cwd, '.factory'), { recursive: true });
+  await writeFile(join(cwd, '.factory', '.gitignore'), '*\n');
+}
+
 async function contained(command: string, { image, services, variables }: Docker, { cwd, named, installs, port }: { readonly cwd: string; readonly named: readonly string[]; readonly installs: boolean; readonly port: number | null }): Promise<Call> {
-  if (installs) await mkdir(CACHE, { recursive: true });
+  if (installs) await Promise.all([mkdir(CACHE, { recursive: true }), ownFolder(cwd)]);
   // Instalar no necesita la base de datos, y abrirla toma tiempo.
   const around = installs ? { networks: ['bridge'], close: () => Promise.resolve() } : await openServices(services, port !== null);
   const name = `todoterreno-${randomUUID()}`;
