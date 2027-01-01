@@ -22,7 +22,7 @@ const ENOUGH = 5;
 const OFTEN = 0.3;
 const HEAVY = 0.5;
 const NAMES: Readonly<Record<Role, string>> = {
-  researcher: 'investigador', planner: 'planificador', architect: 'arquitecto', testAuthor: 'pruebas', builder: 'constructor', qa: 'qa', red: 'rojo', blue: 'azul', evaluator: 'evaluador', releaser: 'publicacion',
+  researcher: 'investigador', planner: 'planificador', architect: 'arquitecto', testAuthor: 'pruebas', designer: 'disenador', builder: 'constructor', qa: 'qa', red: 'rojo', blue: 'azul', evaluator: 'evaluador', releaser: 'publicacion',
 };
 const nameOf = (role: string): string => (role in NAMES ? NAMES[role as Role] : role);
 

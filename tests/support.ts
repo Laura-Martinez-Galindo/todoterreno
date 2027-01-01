@@ -10,6 +10,7 @@ import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
 import { parseWorkflow } from '../src/adapters/pipeline.ts';
 import { cleanEnv } from '../src/adapters/process.ts';
 import { styleChecker } from '../src/adapters/style.ts';
+import { placeFonts } from '../src/adapters/fonts.ts';
 import { previewer } from '../src/adapters/previews.ts';
 import { fileStore } from '../src/adapters/store.ts';
 import type { Design, Question, Research, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
@@ -141,7 +142,7 @@ const DEFAULT: Script = {
     await write(cwd, { 'src/sum.js': RIGHT });
     return delivery;
   },
-  verify: () => approved, audit: () => audited(), attack: () => assault(),
+  critique: () => ({ problems: [] }), verify: () => approved, audit: () => audited(), attack: () => assault(),
 };
 
 export interface Factory {
@@ -169,8 +170,7 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
     commands: shellCommands(1, cleanEnv([])),
     parseWorkflow,
     checkStyle: styleChecker(join(repo, '.factory', 'pantallas', 'estilo')),
-    remote: null,
-    publisher: null,
+    placeFonts, remote: null, publisher: null,
     workspace: () => gitWorkspace(repo),
     openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openApp(settings.app, cwd, join(repo, '.factory', 'evidence'))),
     preview: previewer('chrome', join(repo, '.factory', 'pantallas')),

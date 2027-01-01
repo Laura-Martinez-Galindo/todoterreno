@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { text } from './fields.ts';
 
 /** Quien puede abrir archivos del proyecto. El evaluador y los equipos rojo y azul trabajan solo con el cambio, para que nada los incline. */
-export const INSIDE = ['planner', 'architect', 'testAuthor', 'builder', 'qa', 'releaser'] as const;
+export const INSIDE = ['planner', 'architect', 'testAuthor', 'designer', 'builder', 'qa', 'releaser'] as const;
 const isPage = (where: string): boolean => where.startsWith('https://');
 
 /** Algo que un agente debe conocer de este proyecto y que ninguna fábrica genérica trae: una norma, un manual, una guía de marca. */

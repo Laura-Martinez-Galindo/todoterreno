@@ -6,6 +6,7 @@ import type { Lesson } from './lessons.ts';
 import type { Pipeline, Release } from './release.ts';
 import type { Screens } from './screens.ts';
 import type { Style } from './style.ts';
+import type { Restyle } from './looks.ts';
 import type { Whole } from './whole.ts';
 
 /** Foto del proyecto. `merged` se calcula con Git: nadie tiene que anotarlo. */
@@ -19,8 +20,8 @@ export interface State {
   readonly signals: readonly Signal[];
   /** Trabajo que alguien dejó para planear después. */
   readonly notes: readonly Note[];
-  /** `missing`: el proyecto pide un estilo y todavía no lo tiene. `draft`: la propuesta que espera a la persona. */
-  readonly style: { readonly missing: boolean; readonly draft: Style | null };
+  /** `missing`: el proyecto pide un estilo y todavía no lo tiene. `draft`: la propuesta que espera a la persona. `restyle`: pidió cambiarlo. */
+  readonly style: { readonly missing: boolean; readonly draft: Style | null; readonly restyle: Restyle | null };
   /** Controles que GitHub no corre en los pull requests, y la propuesta para que los corra. */
   readonly pipeline: { readonly missing: readonly string[]; readonly draft: Pipeline | null };
   readonly releases: readonly Release[];

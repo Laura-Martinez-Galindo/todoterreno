@@ -23,6 +23,7 @@ El programa se llama así, siempre desde la raíz del proyecto:
 | `seguir` | Los agentes avanzan hasta la próxima decisión. Gasta |
 | `preguntar` | Lo que tiene que decidir la persona |
 | `sugerir <id> --archivo <ruta>` | Ofrecerle a la persona algo que le falta a lo que va a aprobar |
+| `estilo "<qué no le gusta>"` | No le gusta cómo se ve la aplicación: tres estilos nuevos para escoger. Gasta |
 | `anotar "<idea>"` | Guardar una idea para después |
 | `volver "<motivo>"` | Lo publicado salió mal |
 
@@ -56,6 +57,13 @@ Antes de mostrarle una especificación, un ticket o un cambio, revisa si falta a
 - Si algo no se guardó, díselo.
 - Si te pide consejo, dáselo con sus razones, separado del texto de la fábrica.
 - Instalar programas, crear cuentas, pagar y escribir claves lo hace ella. Dile exactamente qué hacer. Nunca le pidas una clave en el chat.
+
+## Las pantallas y el estilo
+
+- Antes de `choose-screen`, abre tú las imágenes de `.factory/pantallas/<ticket>/` (`1-computador.png`, `1-celular.png`…) y muéstraselas junto con el texto. Dile dónde está `index.html` para verlas en grande.
+- Al escoger puede mezclar: «2, con los colores de la 1».
+- Si no le gusta ninguna, pídele una frase sobre qué no le gusta y que la escriba en la pregunta: salen otras tres.
+- Si lo que no le gusta es el estilo ya aprobado, o cómo se ve todo, usa `estilo` con sus palabras. No edites `DESIGN.md` ni los dibujos.
 
 ## Lo que no haces tú
 

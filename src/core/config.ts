@@ -70,6 +70,8 @@ export const configSchema = z.strictObject({
     planner: agent,
     architect: agent,
     testAuthor: agent,
+    /** Propone las pantallas, las revisa ya abiertas y escribe el estilo. */
+    designer: agent.default({ model: 'opus', maxUsd: 3 }),
     builder: agent,
     qa: agent,
     /** Prepara GitHub y la publicación. Nunca tiene las claves ni publica. */

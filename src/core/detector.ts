@@ -1,7 +1,7 @@
 import type { Failure, Run, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
 import { hasNoBase, NO_BASE } from './foundation.ts';
-import { missingPipeline, missingRelease, missingStyle, needsStyle } from './outside.ts';
+import { missingPipeline, missingRelease, missingStyle, needsStyle, styleLeader } from './outside.ts';
 import { realRisk } from './policy.ts';
 import { type AgentAction, forAgent, forPerson, type Pending, type PersonAction, type State, type TicketState } from './state.ts';
 import { missingWhole } from './whole.ts';
@@ -93,16 +93,24 @@ function missingInTicket(entry: TicketState, state: State): Pending[] {
 function missingBeforeBuild(entry: TicketState, state: State): Pending[] {
   const { ticket } = entry;
   const screen = missingScreen(ticket, state);
-  if (screen !== null) return [screen];
-  return !needsStyle(entry, state) && canStart(ticket, state) ? [forAgent(`Construir ${ticket.id}: ${ticket.title}`, { kind: 'run', ticket: ticket.id })] : [];
+  if (screen !== null) return screen;
+  const waits = ticket.newScreen !== null && state.style.restyle !== null;
+  return !waits && !needsStyle(entry, state) && canStart(ticket, state) ? [forAgent(`Construir ${ticket.id}: ${ticket.title}`, { kind: 'run', ticket: ticket.id })] : [];
 }
 
+/** Mientras se escoge el estilo solo se dibuja una pantalla: las demás todavía no saben cómo verse. */
+const canDraw = (id: string, state: State): boolean =>
+  (!state.style.missing && state.style.restyle === null) || styleLeader(state, (spec) => !hasOpenDecisions(spec, state)) === id;
+
+/** Dibujada con el estilo que la persona ya no quiere. Solo se repite la que escoge el nuevo. */
+const isOld = (screens: State['screens'][number], state: State): boolean => state.style.restyle !== null && screens.restyle !== true && canDraw(screens.id, state);
+
 /** Antes de escribir pruebas o código, la persona escoge cómo se ve. */
-function missingScreen({ id, title, newScreen }: Ticket, { screens }: State): Pending | null {
+function missingScreen({ id, title, newScreen }: Ticket, state: State): Pending[] | null {
   if (newScreen === null) return null;
-  const proposed = screens.find((entry) => entry.id === id);
-  if (proposed === undefined || proposed.correction !== null) return forAgent(`Proponer pantallas para ${id}: ${title}`, { kind: 'screens', ticket: id });
-  return proposed.choice === null ? forPerson(`Escoger la pantalla: ${title}`, 'choose-screen', id) : null;
+  const proposed = state.screens.find((entry) => entry.id === id);
+  if (proposed === undefined || proposed.correction !== null || isOld(proposed, state)) return canDraw(id, state) ? [forAgent(`Proponer pantallas para ${id}: ${title}`, { kind: 'screens', ticket: id })] : [];
+  return proposed.choice === null ? [forPerson(`Escoger la pantalla: ${title}`, 'choose-screen', id)] : null;
 }
 
 const missingInRun = ({ id, title }: Ticket, run: Run): Pending =>

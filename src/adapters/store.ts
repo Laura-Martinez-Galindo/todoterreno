@@ -10,6 +10,7 @@ import { signalSchema } from '../core/evals.ts';
 import { charterFor } from '../core/project.ts';
 import { pipelineSchema, releaseSchema } from '../core/release.ts';
 import { styleSchema } from '../core/style.ts';
+import { restyleSchema } from '../core/looks.ts';
 import { noteSchema } from '../core/inbox.ts';
 import { screensSchema } from '../core/screens.ts';
 import { wholeSchema } from '../core/whole.ts';
@@ -87,14 +88,14 @@ async function proposals(repo: string, root: string, config: Config): Promise<Pi
     return draft === null || (await isMerged(repo, draft.commit)) ? null : draft;
   };
   return {
-    style: { missing: config.style !== null && !(await atHead(repo, config.style)), draft: await pending('style', styleSchema) },
+    style: { missing: config.style !== null && !(await atHead(repo, config.style)), draft: await pending('style', styleSchema), restyle: await readJson(join(root, 'restyle.json'), restyleSchema) },
     pipeline: { missing: await missingInGitHub(repo, config), draft: await pending('pipeline', pipelineSchema) },
   };
 }
 
 const pathIn = (root: string, folder: string, id: string): string => join(root, folder, `${id}.json`);
 
-type Saves = Pick<Store, 'saveSpec' | 'saveDecision' | 'saveTicket' | 'saveRun' | 'saveLesson' | 'saveSignal' | 'saveNote' | 'saveStyle' | 'savePipeline' | 'saveRelease' | 'saveWhole'>;
+type Saves = Pick<Store, 'saveSpec' | 'saveDecision' | 'saveTicket' | 'saveRun' | 'saveLesson' | 'saveSignal' | 'saveNote' | 'saveStyle' | 'saveRestyle' | 'savePipeline' | 'saveRelease' | 'saveWhole'>;
 const saves = (root: string): Saves => ({
   saveSpec: (spec) => writeJson(pathIn(root, 'specs', spec.id), specSchema.parse(spec)),
   saveDecision: (decision) => writeJson(pathIn(root, 'decisions', decision.id), decisionSchema.parse(decision)),
@@ -103,6 +104,7 @@ const saves = (root: string): Saves => ({
   saveLesson: (lesson) => writeJson(pathIn(root, 'lessons', lesson.id), lessonSchema.parse(lesson)),
   saveSignal: (signal) => writeJson(pathIn(root, 'signals', signal.id), signalSchema.parse(signal)),
   saveStyle: (style) => writeJson(join(root, 'style.json'), styleSchema.parse(style)),
+  saveRestyle: (restyle) => (restyle === null ? rm(join(root, 'restyle.json'), { force: true }) : writeJson(join(root, 'restyle.json'), restyleSchema.parse(restyle))),
   savePipeline: (pipeline) => writeJson(join(root, 'pipeline.json'), pipelineSchema.parse(pipeline)),
   saveRelease: (release) => writeJson(pathIn(root, 'releases', release.id), releaseSchema.parse(release)),
   saveWhole: (whole) => writeJson(pathIn(root, 'wholes', whole.id), wholeSchema.parse(whole)),

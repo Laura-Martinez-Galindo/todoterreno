@@ -1,7 +1,7 @@
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/portada-oscuro.svg">
-  <img src="docs/img/portada-claro.svg" width="100%" alt="Todoterreno. Tú decides el camino. Diez agentes lo recorren.">
+  <img src="docs/img/portada-claro.svg" width="100%" alt="Todoterreno. Tú decides el camino. Once agentes lo recorren.">
 </picture>
 </p>
 
@@ -76,6 +76,7 @@ Repite `decidir` y `seguir` hasta terminar. Con `factory estado` ves qué falta 
 | **Investigador** | Busca opciones y las trae con sus fuentes |
 | **Arquitecto** | Propone la estructura y la protege con reglas en código |
 | **Autor de pruebas** | Escribe pruebas que fallan hasta que el cambio funcione |
+| **Diseñador** | Dibuja tres pantallas para que escojas, las mira ya abiertas y guarda el estilo |
 | **Constructor** | Escribe el código, tanto pantallas como servidor |
 | **QA** | Usa la aplicación y guarda capturas de cada criterio |
 | **Equipo rojo** | Busca huecos de seguridad en los cambios delicados |

@@ -14,6 +14,7 @@ import { projectCommands, shellCommands } from './adapters/commands.ts';
 import { publisher } from './adapters/publisher.ts';
 import { saveSession } from './adapters/sessions.ts';
 import { styleChecker } from './adapters/style.ts';
+import { placeFonts } from './adapters/fonts.ts';
 
 export const engine = join(import.meta.dirname, '..');
 
@@ -31,6 +32,7 @@ export async function openContext(cwd: string, log: (message: string) => void): 
     checkFacts,
     parseWorkflow,
     checkStyle: styleChecker(join(repo, '.factory', 'pantallas', 'estilo')),
+    placeFonts,
     remote: config.release === null ? null : gitHub(repo, config.release),
     // Publicar corre un comando que aprobó la persona, no código de un agente: es el único que recibe sus claves.
     publisher: config.release?.production == null ? null : publisher(config.release.production, shellCommands(config.limits.minutes, ENV), repo),

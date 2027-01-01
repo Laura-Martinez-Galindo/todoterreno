@@ -89,6 +89,22 @@ El constructor no puede tocar los archivos que deciden los controles, como `tsco
 
 Si un ticket se detiene dos veces por lo mismo, o cuatro veces en total, la fábrica deja de gastar y te pregunta en `decidir`. Lo que respondas le llega al planificador.
 
+## Cómo se escoge el diseño
+
+Un ticket con una pantalla nueva se detiene antes de construir. Así sale lo que ves:
+
+1. Si el proyecto todavía no tiene `DESIGN.md`, el investigador busca cómo son las pantallas que ya usa la gente de ese oficio. El programa comprueba cada frase citada. Se hace una sola vez.
+2. El diseñador dibuja tres pantallas. Sin estilo aprobado, cada una propone el suyo: fondo, colores, letra, densidad y un rasgo propio. Con estilo aprobado, las tres lo respetan y cambia la distribución.
+3. El programa las abre en un navegador y mide lo que se ve: que quepan, que no se repitan, que se lean sobre su fondo, cuántas cajas, tamaños y etiquetas en mayúsculas tienen, y si usan la letra del computador.
+4. Otra sesión, que no sabe quién las dibujó ni por qué, mira las imágenes y dice qué está mal. El diseñador corrige una vez. Después las ves tú.
+5. De la que escoges sale `DESIGN.md`. Lo apruebas y desde ahí manda. Las letras quedan en `fuentes/`, al lado, con su licencia libre.
+
+Mientras escoges el estilo solo se dibuja una pantalla; las demás esperan.
+
+**Si el estilo no te gusta**, `factory estilo "qué no te gusta"`, o díselo a Claude Code. La siguiente pantalla sin construir propone tres estilos nuevos y el que escojas reemplaza al anterior. Tus aprobaciones se conservan. Si ya todo está construido, queda como un trabajo nuevo.
+
+El programa reconoce costumbres, no el buen gusto: que algo te guste lo decides tú.
+
 ## Cómo mejoran los agentes
 
 `mejorar <agente>` hace esto con el planificador, el investigador, el arquitecto, QA, el autor de pruebas, el constructor y los equipos rojo y azul; los demás se agregan cuando tengan casos propios en `evals/`:

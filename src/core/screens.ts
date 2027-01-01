@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { text } from './fields.ts';
+import { evidenceSchema } from './sources.ts';
 
-/** Carpeta de la copia de trabajo donde el constructor deja las propuestas. Nunca llega al proyecto. */
+/** Carpeta de la copia de trabajo donde el diseñador deja las propuestas. Nunca llega al proyecto. */
 export const PROPOSALS = 'pantallas-propuestas';
 
 export const screensDraftSchema = z.strictObject({
@@ -12,6 +13,8 @@ export const screensDraftSchema = z.strictObject({
         name: text(60),
         /** Qué pone primero esta opción y por qué. */
         idea: text(300),
+        /** Cómo se ve y de qué parte del oficio sale. Solo cuando todavía no hay un estilo aprobado. */
+        look: text(300).optional(),
         better: text(200),
         worse: text(200),
       }),
@@ -28,10 +31,14 @@ export const screensSchema = screensDraftSchema.extend({
   note: z.string(),
   /** Qué cambiar en todas. Pide propuestas nuevas. */
   correction: z.string().nullable(),
+  /** Lo que encontró el investigador sobre las pantallas reales del oficio. */
+  references: z.array(evidenceSchema).optional(),
+  /** Se dibujaron porque la persona pidió otro estilo: la escogida reemplaza al anterior. */
+  restyle: z.boolean().optional(),
 });
 export type Screens = z.infer<typeof screensSchema>;
 
-const MAX_HTML = 20_000;
+const MAX_HTML = 30_000;
 
 /** Una propuesta se abre sin internet ni otros archivos: así se ve igual hoy y en un año, y no puede llamar a nadie. */
 export function htmlProblem(html: string): string | null {
@@ -70,9 +77,12 @@ export function screenAnswer(reply: string): { readonly choice: Screens['choice'
   return picked === null ? { correction: reply.trim() } : { choice: `${picked[1] ?? ''}.html` as Screens['choice'], note: (picked[2] ?? '').trim() };
 }
 
-export const screensText = ({ options, recommendation }: Screens, page: string): string =>
+const sourcesText = (references: Screens['references'] = []): string[] => (references.length === 0 ? [] : [`En qué se basó:\n${references.map(({ claim, url }) => `- ${claim} (${url})`).join('\n')}`]);
+
+export const screensText = ({ options, recommendation, references }: Screens, page: string): string =>
   [
     `Ábrelas aquí, juntas y en tamaño celular y computador: ${page}`,
-    ...options.map(({ name, idea, better, worse }, index) => `${index + 1}. ${name}: ${idea}\n   A favor: ${better}\n   En contra: ${worse}`),
+    ...options.map(({ name, idea, look, better, worse }, index) => `${index + 1}. ${name}: ${idea}${look === undefined ? '' : `\n   Cómo se ve: ${look}`}\n   A favor: ${better}\n   En contra: ${worse}`),
     `Recomendación: ${recommendation}`,
+    ...sourcesText(references),
   ].join('\n\n');

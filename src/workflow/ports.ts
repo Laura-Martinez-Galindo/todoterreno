@@ -9,6 +9,7 @@ import type { Fact, Proof } from '../core/sources.ts';
 import type { Pipeline, Release } from '../core/release.ts';
 import type { Style } from '../core/style.ts';
 import type { Screens } from '../core/screens.ts';
+import type { Look, Restyle } from '../core/looks.ts';
 import type { Whole } from '../core/whole.ts';
 
 interface CommandResult {
@@ -96,6 +97,8 @@ export interface Store {
   saveSignal(signal: Signal): Promise<void>;
   saveNote(note: Note): Promise<void>;
   saveStyle(style: Style): Promise<void>;
+  /** null: el cambio de estilo ya terminó. */
+  saveRestyle(restyle: Restyle | null): Promise<void>;
   savePipeline(pipeline: Pipeline): Promise<void>;
   saveRelease(release: Release): Promise<void>;
   saveWhole(whole: Whole): Promise<void>;
@@ -119,11 +122,17 @@ export interface Store {
 /** Busca cada frase en la página que se cita. */
 type CheckFacts = (facts: readonly Pick<Fact, 'url' | 'quote'>[]) => Promise<Proof[]>;
 
-/** Abre las propuestas en un navegador vacío y las deja juntas en una página, o dice qué está mal. */
-export type Preview = (id: string, folder: string, files: readonly string[]) => Promise<{ readonly pages: readonly ScreenPage[] } | { readonly problem: string }>;
+/** Abre las propuestas en un navegador vacío y las deja juntas en una página, o dice qué está mal. Las capturas quedan dentro de `folder`. */
+export type Preview = (id: string, folder: string, files: readonly string[]) => Promise<Previewed | { readonly problem: string }>;
+export interface Previewed {
+  readonly pages: readonly ScreenPage[];
+  /** Rutas desde `folder`. */
+  readonly pictures: readonly string[];
+}
 export interface ScreenPage {
   readonly file: string;
   readonly html: string;
+  readonly look: Look;
 }
 
 /** Dice qué está mal en un DESIGN.md, o null y deja una muestra para la persona. */
@@ -154,6 +163,8 @@ export interface Dependencies {
   readonly remote: Remote | null;
   readonly publisher: Publisher | null;
   readonly checkStyle: CheckStyle;
+  /** Copia al lado de ese DESIGN.md las letras que nombra, con su licencia. */
+  readonly placeFonts: (style: string) => Promise<void>;
   /** Lee un archivo de GitHub Actions. null si está mal escrito. */
   readonly parseWorkflow: (source: string) => unknown;
   readonly config: Config;

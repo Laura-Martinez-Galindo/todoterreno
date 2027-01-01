@@ -1,0 +1,25 @@
+# Escoger cómo se ve
+
+Sin decidir, toda pantalla sale igual: la letra del computador, fondo blanco o crema, un color vivo, cajas redondeadas. Decide en este orden, antes de dibujar.
+
+1. **Haz la lista de lo propio.** Ocho cosas que existen en este oficio y no en otro: dónde trabaja la persona, con qué luz, en qué aparato, a qué distancia; qué objetos, papeles, rótulos y máquinas usa; qué colores ya significan algo; qué palabras dice. `charter` y `references` son la primera fuente. Lo que pongas en pantalla sale de aquí.
+2. **Escoge tres puntos de partida distintos de esa lista**, uno por opción. Una se apoya en lo que la gente del oficio ya conoce. Otra, en un objeto o papel de su mundo. Otra se aleja más, sin dejar de servir para trabajar ocho horas.
+3. **Cierra cada una en cinco decisiones**, y dilas en `look`:
+   - **Fondo:** claro u oscuro según la luz del lugar y lo que se mira, no por moda. El neutro tiene un tinte propio: ni blanco puro para todo, ni gris sin intención.
+   - **Color:** de cuatro a seis, cada uno con un solo papel. El vivo es para la acción, lo seleccionado y el estado, y ocupa poco. Un color que en el oficio ya significa algo no se usa para otra cosa.
+   - **Letra:** una de `fonts`, escogida por lo que se lee: cifras, nombres largos, notas. Una familia con pesos distintos casi siempre basta.
+   - **Densidad y forma:** filas apretadas si se compara mucho, aire si se decide una cosa. Un solo criterio de esquinas y de líneas en toda la pantalla.
+   - **Rasgo propio:** una sola cosa que se recuerde y que sea útil: cómo se muestra el dato principal, una marca de estado del oficio, la forma de ordenar. El resto, callado.
+4. **Prueba del vecino.** Cambia el nombre por el de otro negocio. Si la pantalla sigue sirviendo, falta decidir. Y si se adivina con solo saber el sector, es el lugar común de ese sector: muévela.
+
+**Herramienta o vitrina.** En una herramienta de trabajo, el contenido es lo protagonista: letra de 13 a 16 píxeles, pocos saltos de tamaño, todo a la vista. En una página para atraer clientes, el tamaño y el ritmo cuentan más.
+
+**Lo que delata que nadie decidió:** crema con terracota y letra de remates; casi negro con un verde o naranja ácido; morado o índigo; degradados, brillos y vidrio; todo en cajas iguales con sombra; raya de color a un lado; etiquetitas en mayúsculas encima de los títulos; un icono dentro de un cuadrito por cada punto; cifras gigantes que nadie pidió; letra de máquina para parecer técnico.
+
+## Fuentes
+Escrita con palabras propias a partir de:
+- Anthropic, `frontend-design` (Apache 2.0): https://github.com/anthropics/skills
+- Hallmark (MIT): https://github.com/Nutlope/hallmark
+- Impeccable (Apache 2.0): https://github.com/pbakaus/impeccable
+- Dow y otros, varias propuestas a la vez dan mejores resultados que una tras otra: https://hci.stanford.edu/publications/2010/parallel-prototyping/ParallelPrototyping2010-submitted.pdf
+- Letras de Fontsource, con licencia OFL: https://fontsource.org

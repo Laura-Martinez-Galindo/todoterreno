@@ -6,6 +6,7 @@ import { decisionSchema, deliverySchema, designSchema, failureSchema, planSchema
 import { lessonDraftSchema } from './lessons.ts';
 import { contractsDraftSchema } from './design.ts';
 import { screensDraftSchema } from './screens.ts';
+import { critiqueSchema } from './looks.ts';
 import { auditSchema } from './audit.ts';
 import { pipelineDraftSchema, releaseConfigSchema } from './release.ts';
 import { equipSchema } from './equip.ts';
@@ -59,7 +60,7 @@ export const STEPS = {
     delivers: researchSchema,
   },
   evidence: {
-    role: 'researcher', tools: 'web', artifact: 'datos para una decisión de arquitectura', usedBy: ['architect', 'persona'],
+    role: 'researcher', tools: 'web', artifact: 'datos para decidir la arquitectura o el estilo', usedBy: ['architect', 'designer', 'persona'],
     receives: z.strictObject({ question: questionSchema, charter, stack, sites: z.array(z.string()) }),
     delivers: evidenceDraftSchema,
   },
@@ -101,14 +102,23 @@ export const STEPS = {
     delivers: testsSchema,
   },
   style: {
-    role: 'builder', tools: 'edit', artifact: 'estilo del proyecto', usedBy: ['persona', 'builder'],
+    role: 'designer', tools: 'edit', artifact: 'estilo del proyecto', usedBy: ['persona', 'designer', 'builder'],
     receives: z.strictObject({ charter, screen: z.string(), correction: z.string().nullable(), folders }),
     delivers: styleDraftSchema,
   },
   screens: {
-    role: 'builder', tools: 'edit', artifact: 'tres pantallas para escoger', usedBy: ['persona', 'builder', 'qa'],
-    receives: z.strictObject({ ticket: ticketSchema, decisions, correction: z.string().nullable(), folders, style }),
+    role: 'designer', tools: 'edit', artifact: 'tres pantallas para escoger', usedBy: ['persona', 'designer', 'builder', 'qa'],
+    receives: z.strictObject({ ticket: ticketSchema, decisions, charter, correction: z.string().nullable(), folders, style,
+      /** Solo cuando hay que escoger el estilo: letras disponibles y cómo son las pantallas reales del oficio. */
+      fonts: z.array(z.string()), references: z.array(evidenceSchema),
+      /** El estilo que la persona ya no quiere, y por qué. */
+      rejected: z.string().nullable() }),
     delivers: screensDraftSchema,
+  },
+  critique: {
+    role: 'designer', tools: 'read', artifact: 'revisión de las pantallas abiertas', usedBy: ['designer'],
+    receives: z.strictObject({ need: z.string(), charter, style, correction: z.string().nullable(), pictures: z.array(z.string()).min(1) }),
+    delivers: critiqueSchema,
   },
   build: {
     role: 'builder', tools: 'edit', artifact: 'código y nota de entrega', usedBy: ['programa', 'persona'],

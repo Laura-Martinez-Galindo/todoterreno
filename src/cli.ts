@@ -22,6 +22,7 @@ import type { Bench } from './workflow/attempt.ts';
 import { jot } from './workflow/inbox.ts';
 import { improve, settle } from './workflow/improve.ts';
 import { createSpec } from './workflow/planning.ts';
+import { restyle } from './workflow/style.ts';
 import { reject } from './workflow/release.ts';
 import { reproduce } from './workflow/signals.ts';
 
@@ -36,6 +37,7 @@ const HELP = `Uso: factory <comando>
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
   preguntar          Lo mismo, para que Claude Code te lo pregunte en el chat
   sugerir <id>       Lo que Claude Code propone agregar a algo que vas a aprobar: --archivo <sugerencias.json>
+  estilo "<motivo>"  No te gusta cómo se ve: te propone tres estilos nuevos y reemplaza el que tenías
   volver "<motivo>"  Lo último publicado está mal: te ofrece volver a la versión anterior
   anotar "<idea>"    Deja algo en la bandeja para planearlo después. No gasta
   estado             Todo lo que falta, y quién debe hacerlo
@@ -140,6 +142,12 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
   volver: async (deps, reason) => {
     if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué está mal en lo publicado.');
     await reject(reason, deps);
+  },
+  estilo: async (deps, reason) => {
+    if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué no te gusta de cómo se ve.');
+    await requireDoctor(deps.repo, deps.config);
+    await restyle(reason, deps);
+    await proceed(deps);
   },
   salud: health,
   mejorar: (deps, agent) => improveAgent(agent, deps),

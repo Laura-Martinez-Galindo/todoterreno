@@ -44,9 +44,9 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.research.md](../agents/researcher.research.md)
 
-### evidence: datos para una decisión de arquitectura
+### evidence: datos para decidir la arquitectura o el estilo
 - **Recibe:** `question`, `charter`, `stack`, `sites`
-- **Lo usa:** arquitecto, tú
+- **Lo usa:** arquitecto, diseñador, tú
 - **Puede:** buscar y abrir páginas en internet
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.evidence.md](../agents/researcher.evidence.md)
@@ -98,25 +98,38 @@ Escribe la prueba de cada criterio antes de que exista el código, y la regla qu
 - **Skills:** `reglas-aprendidas`, `diseno-de-pruebas`
 - **Instrucciones:** [testAuthor.md](../agents/testAuthor.md), [testAuthor.lesson.md](../agents/testAuthor.lesson.md)
 
-## Constructor
+## Diseñador
 
-Propone pantallas, escribe el estilo del proyecto y construye el ticket.
+Dibuja tres pantallas para que escojas, las revisa ya abiertas y escribe el estilo del proyecto.
 
-**Nunca puede:** ver las pruebas de aceptación de su ticket, ni tocar contratos, reglas o carpetas ajenas.
+**Nunca puede:** tocar el código de la aplicación, ni cambiar un estilo que ya aprobaste sin que lo pidas.
 
 ### style: estilo del proyecto
 - **Recibe:** `charter`, `screen`, `correction`, `folders`
-- **Lo usa:** tú, constructor
+- **Lo usa:** tú, diseñador, constructor
 - **Puede:** leer el código y escribir en las carpetas de su paso
 - **Skills:** ninguna
-- **Instrucciones:** [builder.md](../agents/builder.md), [builder.style.md](../agents/builder.style.md)
+- **Instrucciones:** [designer.md](../agents/designer.md), [designer.style.md](../agents/designer.style.md)
 
 ### screens: tres pantallas para escoger
-- **Recibe:** `ticket`, `decisions`, `correction`, `folders`, `style`
-- **Lo usa:** tú, constructor, QA
+- **Recibe:** `ticket`, `decisions`, `charter`, `correction`, `folders`, `style`, `fonts`, `references`, `rejected`
+- **Lo usa:** tú, diseñador, constructor, QA
 - **Puede:** leer el código y escribir en las carpetas de su paso
-- **Skills:** `proponer-pantallas`, `frontend`
-- **Instrucciones:** [builder.md](../agents/builder.md), [builder.screens.md](../agents/builder.screens.md)
+- **Skills:** `proponer-pantallas`, `direccion-visual` si todavía no hay un estilo o pediste otro
+- **Instrucciones:** [designer.md](../agents/designer.md), [designer.screens.md](../agents/designer.screens.md)
+
+### critique: revisión de las pantallas abiertas
+- **Recibe:** `need`, `charter`, `style`, `correction`, `pictures`
+- **Lo usa:** diseñador
+- **Puede:** leer y buscar en el código
+- **Skills:** `mirar-pantallas`
+- **Instrucciones:** [designer.md](../agents/designer.md), [designer.critique.md](../agents/designer.critique.md)
+
+## Constructor
+
+Construye el ticket, servidor y pantalla.
+
+**Nunca puede:** ver las pruebas de aceptación de su ticket, ni tocar contratos, reglas o carpetas ajenas.
 
 ### build: código y nota de entrega
 - **Recibe:** `ticket`, `decisions`, `profile`, `skills`, `failure`, `folders`, `screen`, `style`, `docs`

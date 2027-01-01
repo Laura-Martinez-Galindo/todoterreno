@@ -14,7 +14,8 @@ const AGENTS: Readonly<Record<Role, About>> = {
   researcher: { name: 'Investigador', does: 'Busca en internet datos del negocio y compara opciones. El programa abre cada página y confirma la frase citada.', never: 'Ver el código ni los datos delicados del proyecto.' },
   architect: { name: 'Arquitecto', does: 'Compara formas de construir algo y vuelve la que escoges tipos y reglas que se comprueban solas.', never: 'Cambiar un contrato sin tu aprobación.' },
   testAuthor: { name: 'Autor de pruebas', does: 'Escribe la prueba de cada criterio antes de que exista el código, y la regla que evita un error ya visto.', never: 'Ver la implementación.' },
-  builder: { name: 'Constructor', does: 'Propone pantallas, escribe el estilo del proyecto y construye el ticket.', never: 'Ver las pruebas de aceptación de su ticket, ni tocar contratos, reglas o carpetas ajenas.' },
+  designer: { name: 'Diseñador', does: 'Dibuja tres pantallas para que escojas, las revisa ya abiertas y escribe el estilo del proyecto.', never: 'Tocar el código de la aplicación, ni cambiar un estilo que ya aprobaste sin que lo pidas.' },
+  builder: { name: 'Constructor', does: 'Construye el ticket, servidor y pantalla.', never: 'Ver las pruebas de aceptación de su ticket, ni tocar contratos, reglas o carpetas ajenas.' },
   qa: { name: 'QA', does: 'Usa la aplicación en un navegador vacío y reúne evidencia de cada criterio.', never: 'Leer la nota del constructor, ni salir de la aplicación.' },
   red: { name: 'Equipo rojo', does: 'Lee el cambio como lo haría un atacante y señala qué protección falta.', never: 'Tocar algo fuera de la copia de prueba.' },
   blue: { name: 'Equipo azul', does: 'Comprueba cada sospecha del equipo rojo con una prueba y propone la defensa.', never: 'Dar por cierto un hueco que ninguna prueba confirma.' },
@@ -29,6 +30,7 @@ const SOMETIMES: Partial<Record<StepName, string>> = {
   verify: '`explorar-app` si la aplicación se puede abrir',
   whole: '`explorar-app` si la aplicación se puede abrir',
   attack: '`explorar-app` si la aplicación se puede abrir',
+  screens: '`direccion-visual` si todavía no hay un estilo o pediste otro',
   build: '`backend` y `frontend`, según lo que toque el ticket',
 };
 const EXTRA: Partial<Record<StepName, string>> = {
@@ -37,7 +39,7 @@ const EXTRA: Partial<Record<StepName, string>> = {
   attack: 'un navegador aparte y peticiones directas, solo a la aplicación. Apagado por defecto',
   build: 'los controles del proyecto, que el programa corre antes de aceptar su entrega (hook `Stop`)',
 };
-const FIXED: Partial<Record<StepName, readonly string[]>> = { tests: ['diseno-de-pruebas'], verify: ['revision-con-evidencia'], whole: ['revision-con-evidencia'], attack: ['ataque'], ...STEP_SKILLS };
+const FIXED: Partial<Record<StepName, readonly string[]>> = { tests: ['diseno-de-pruebas'], verify: ['revision-con-evidencia'], whole: ['revision-con-evidencia'], attack: ['ataque'], screens: ['proponer-pantallas'], ...STEP_SKILLS };
 
 function stepText(step: StepName): string {
   const { role, tools, receives, artifact, usedBy } = STEPS[step];

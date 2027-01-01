@@ -1,37 +1,106 @@
-import type { State } from '../core/state.ts';
+import { type Input, InvalidDelivery, type Output } from '../core/handoffs.ts';
+import { critiqueText, fontList, lookSigns, referenceQuestion, sameLook } from '../core/looks.ts';
 import { PROPOSALS, type Screens } from '../core/screens.ts';
+import type { State } from '../core/state.ts';
 import { tells } from '../core/style.ts';
 import { outsideProblem, withWorkspace } from './gates.ts';
-import { reachable, find } from './planning.ts';
-import type { Dependencies, ScreenPage } from './ports.ts';
+import { find, reachable } from './planning.ts';
+import type { Dependencies, Previewed, Workspace } from './ports.ts';
+import { gather } from './research.ts';
+
+type Draft = Output<'screens'>;
+interface Opened extends Previewed {
+  readonly draft: Draft;
+}
 
 /** Tres pantallas para escoger, antes de escribir pruebas o código. Cambiar un dibujo es barato; cambiar una pantalla construida, no. */
 export async function proposeScreens(state: State, id: string, deps: Dependencies): Promise<void> {
+  const input = await brief(state, id, deps);
+  deps.log(`Diseñador: dibuja tres pantallas para ${id}`);
+  const { draft, pages } = await withWorkspace(deps, async (workspace) => {
+    const cwd = await workspace.open(await deps.repository.head());
+    return drawn(id, input, cwd, workspace, deps);
+  });
+  const extra = { ...(input.references.length === 0 ? {} : { references: input.references }), ...(state.style.restyle === null ? {} : { restyle: true }) };
+  await deps.store.saveScreens({ ...draft, ...extra, id, choice: null, note: '', correction: null } satisfies Screens, pages);
+}
+
+async function brief(state: State, id: string, deps: Dependencies): Promise<Input<'screens'>> {
   const { ticket } = find(state.tickets, (entry) => entry.ticket.id === id, id);
   const previous = state.screens.find((entry) => entry.id === id);
-  const decisions = reachable(state, ticket.spec).filter((decision) => ticket.decisions.includes(decision.id));
-  const folders = [`${PROPOSALS}/**`];
-  deps.log(`Constructor: propone tres pantallas para ${id}`);
-  await withWorkspace(deps, async (workspace) => {
-    const cwd = await workspace.open(await deps.repository.head());
-    const input = { ticket, decisions, correction: previous?.correction ?? null, folders, style: await deps.store.style() };
-    let returned = false;
-    let pages: readonly ScreenPage[] = [];
-    const draft = await deps.agents.ask('screens', input, cwd, async ({ options }) => {
-      const outside = await outsideProblem(workspace, cwd, folders);
-      if (outside !== null) return outside;
-      for (const { file } of options) if (!(await workspace.exists(cwd, `${PROPOSALS}/${file}`))) return `Falta ${PROPOSALS}/${file}`;
-      const result = await deps.preview(id, `${cwd}/${PROPOSALS}`, options.map(({ file }) => file));
-      if ('problem' in result) return result.problem;
-      ({ pages } = result);
-      const signs = pages.flatMap(({ file, html }) => tells(html).map((sign) => `${file}: ${sign}`));
-      if (signs.length > 0 && !returned) {
-        // Una de estas señales puede ser a propósito, así que solo se devuelve una vez.
-        returned = true;
-        return `Parece una plantilla. Cambia esto, salvo que lo pida el estilo del proyecto: ${signs.join('; ')}`;
-      }
-      return null;
-    });
-    await deps.store.saveScreens({ ...draft, id, choice: null, note: '', correction: null } satisfies Screens, pages);
+  return {
+    ticket,
+    decisions: reachable(state, ticket.spec).filter((decision) => ticket.decisions.includes(decision.id)),
+    charter: await deps.store.charter('screens'),
+    correction: previous?.correction ?? null,
+    folders: [`${PROPOSALS}/**`],
+    ...(await direction(state, ticket.newScreen ?? ticket.title, previous, deps)),
+  };
+}
+
+/** Sin un estilo aprobado, o si la persona pidió otro, las tres propuestas también escogen cómo se ve la aplicación. */
+async function direction({ style: { missing, restyle } }: State, screen: string, previous: Screens | undefined, deps: Dependencies): Promise<Pick<Input<'screens'>, 'style' | 'fonts' | 'references' | 'rejected'>> {
+  const current = await deps.store.style();
+  if (!missing && restyle === null) return { style: current, fonts: [], references: [], rejected: null };
+  return {
+    style: null,
+    fonts: fontList(),
+    references: previous?.references ?? (await references(screen, deps)),
+    rejected: restyle === null ? null : `Lo que dijo la persona: ${restyle.reason}\n\n${current ?? ''}`,
+  };
+}
+
+/** Se buscan una sola vez, al escoger el estilo. Dibujar sin ellas es peor que con ellas, pero mejor que detenerse. */
+async function references(screen: string, deps: Dependencies): Promise<Input<'screens'>['references']> {
+  const input = { question: referenceQuestion(screen), charter: await deps.store.charter('evidence'), stack: [], sites: [] };
+  return withWorkspace(deps, async (workspace) => gather(input, await workspace.empty(), deps, 'diseñador')).catch((error: unknown) => {
+    if (error instanceof InvalidDelivery) return [];
+    throw error;
   });
+}
+
+async function drawn(id: string, input: Input<'screens'>, cwd: string, workspace: Workspace, deps: Dependencies): Promise<Opened> {
+  const folder = `${cwd}/${PROPOSALS}`;
+  const opened: Opened[] = [];
+  try {
+    await deps.agents.ask('screens', input, cwd, async (draft) => {
+      const missing = (await outsideProblem(workspace, cwd, input.folders)) ?? (await absent(draft, cwd, workspace)) ?? undressed(draft, input);
+      if (missing !== null) return missing;
+      const result = await deps.preview(id, folder, draft.options.map(({ file }) => file));
+      if ('problem' in result) return result.problem;
+      opened.push({ draft, ...result });
+      // Se miran una vez: otra vuelta cuesta casi lo mismo y mejora poco.
+      return opened.length === 1 ? await looked(result, input, cwd, deps) : null;
+    });
+  } catch (error) {
+    // Si al corregir dañó algo, sirven las que ya se abrían bien.
+    const { pages } = opened.at(-1) ?? { pages: [] };
+    if (!(error instanceof InvalidDelivery) || pages.length === 0) throw error;
+    deps.log('La corrección no abrió bien. Quedan las pantallas anteriores.');
+    for (const { file, html } of pages) await workspace.place(cwd, `${PROPOSALS}/${file}`, html);
+    await deps.preview(id, folder, pages.map(({ file }) => file));
+  }
+  const last = opened.at(-1);
+  if (last === undefined) throw new Error(`No quedó ninguna pantalla para ${id}.`);
+  return last;
+}
+
+async function absent({ options }: Draft, cwd: string, workspace: Workspace): Promise<string | null> {
+  for (const { file } of options) if (!(await workspace.exists(cwd, `${PROPOSALS}/${file}`))) return `Falta ${PROPOSALS}/${file}`;
+  return null;
+}
+
+const undressed = ({ options }: Draft, { fonts }: Input<'screens'>): string | null =>
+  fonts.length > 0 && options.some(({ look }) => look === undefined) ? 'Todavía no hay un estilo: di en `look` cómo se ve cada opción y de qué parte del oficio sale' : null;
+
+/** Lo que mide el programa y lo que ve otra sesión que no sabe quién las dibujó ni por qué. */
+async function looked({ pages, pictures }: Previewed, { ticket, charter, style, correction, fonts }: Input<'screens'>, cwd: string, deps: Dependencies): Promise<string | null> {
+  const choosing = fonts.length > 0;
+  const signs = pages.flatMap(({ file, html, look }) => [...new Set([...lookSigns(look, choosing), ...tells(html)])].map((sign) => `- ${file}: ${sign}`));
+  const same = choosing ? sameLook(pages.map(({ file, look }) => ({ name: file, ...look }))) : null;
+  deps.log('Diseñador: otra sesión mira las pantallas ya abiertas');
+  const need = `${ticket.title}. ${ticket.problem}\nPantalla: ${ticket.newScreen ?? ''}`;
+  const seen = critiqueText(await deps.agents.ask('critique', { need, charter, style, correction, pictures: pictures.map((file) => `${PROPOSALS}/${file}`) }, cwd));
+  const parts = [...(signs.length === 0 ? [] : [`Lo que midió el programa. Cámbialo, salvo que el estilo del proyecto o el oficio lo pida:\n${signs.join('\n')}`]), ...(same === null ? [] : [same]), ...(seen === null ? [] : [`Lo que vio alguien que solo miró las imágenes:\n${seen}`])];
+  return parts.length === 0 ? null : `Las pantallas abren bien. Antes de mostrarlas, mira tus capturas en ${PROPOSALS}/capturas y corrige los archivos.\n\n${parts.join('\n\n')}`;
 }
