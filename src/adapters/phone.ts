@@ -1,9 +1,13 @@
 import { chromium } from 'playwright';
 import type { AppConfig } from '../core/config.ts';
+import type { Look } from '../core/looks.ts';
+import type { Measures } from '../workflow/ports.ts';
+import { MEASURE_LOOK } from './measure.ts';
 import { allowOnly } from './proxy.ts';
 
 /** El celular más angosto que se revisa. */
 export const PHONE = { width: 360, height: 740 };
+export const DESK = { width: 1280, height: 800 };
 
 /**
  * Corre dentro de la página: los textos y controles que se salen de la pantalla o de una caja que los recorta.
@@ -26,8 +30,8 @@ const OUTSIDE = `[...document.querySelectorAll('body *')].filter((element) => {
   return text.right > limit + 1 && text.left < innerWidth * 3;
 }).map((element) => (element.textContent.trim() || element.getAttribute('aria-label') || element.tagName.toLowerCase()).slice(0, 60)).slice(0, 3)`;
 
-/** Mide la primera pantalla en celular. Devuelve qué no cabe, o null. */
-export async function tooWide(url: string, channel: AppConfig['browser'], hosts: readonly string[]): Promise<string | null> {
+/** Mide la primera pantalla: qué no cabe en un celular y cómo se ve en un computador. */
+export async function measureApp(url: string, channel: AppConfig['browser'], hosts: readonly string[]): Promise<Measures> {
   const proxy = await allowOnly(hosts);
   try {
     const browser = await chromium.launch({ channel, proxy: { server: proxy.url, bypass: '<-loopback>' } });
@@ -37,8 +41,10 @@ export async function tooWide(url: string, channel: AppConfig['browser'], hosts:
       await page.waitForTimeout(500);
       const real = await page.evaluate<number>('document.documentElement.scrollWidth');
       const texts = await page.evaluate<string[]>(OUTSIDE);
-      if (real <= PHONE.width && texts.length === 0) return null;
-      return `En un celular de ${PHONE.width} píxeles, la primera pantalla no cabe o recorta algo${texts.length > 0 ? `: «${texts.join('», «')}»` : ` (mide ${real} de ancho)`}`;
+      const fits = real <= PHONE.width && texts.length === 0;
+      await page.setViewportSize(DESK);
+      const look = await page.evaluate<Look>(MEASURE_LOOK);
+      return { look, tooWide: fits ? null : `En un celular de ${PHONE.width} píxeles, la primera pantalla no cabe o recorta algo${texts.length > 0 ? `: «${texts.join('», «')}»` : ` (mide ${real} de ancho)`}` };
     } finally {
       await browser.close();
     }

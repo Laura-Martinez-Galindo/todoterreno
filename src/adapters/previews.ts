@@ -8,10 +8,10 @@ import { alikeProblem, htmlProblem, type Places } from '../core/screens.ts';
 import type { Preview, ScreenPage } from '../workflow/ports.ts';
 import { withFonts } from './fonts.ts';
 import { MEASURE_LOOK } from './measure.ts';
-import { PHONE } from './phone.ts';
+import { DESK, PHONE } from './phone.ts';
 
 const PICTURES = 'capturas';
-const SIZES = [{ name: 'celular', ...PHONE }, { name: 'computador', width: 1280, height: 800 }];
+const SIZES = [{ name: 'celular', ...PHONE }, { name: 'computador', ...DESK }];
 
 /** Corre dentro de la página: devuelve dónde quedó cada texto visible. */
 const READ_PLACES = `(() => {

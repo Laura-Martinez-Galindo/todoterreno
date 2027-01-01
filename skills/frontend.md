@@ -8,6 +8,12 @@
 - **Accesible:** cada campo con su etiqueta, botones que sean botones, foco visible, uso con teclado y avisos que un lector de pantalla anuncie.
 - **Celular:** cabe en 360 píxeles sin moverse de lado, y se puede tocar con el dedo.
 - **Textos:** dicen qué pasó y qué puede hacer la persona. El botón nombra la acción, y esa palabra se repite en el aviso.
+- **Movimiento:** solo si explica de dónde salió algo o confirma lo que pasó.
+  - Nada en lo que se hace cien veces al día ni en lo que se abre con el teclado.
+  - Menos de 300 milisegundos, con salida más corta que la entrada. Empieza rápido y frena (`ease-out`).
+  - Solo `transform` y `opacity`. Nunca `transition: all`. Al pasar el cursor, la caja no salta de sitio.
+  - Un menú crece desde el botón que lo abrió, y se puede interrumpir.
+  - Con `prefers-reduced-motion`, sin desplazamientos.
 - La lógica del negocio vive fuera de los componentes. La pantalla no es un control de seguridad.
 
 ## Fuentes
@@ -15,4 +21,5 @@
 - daily.dev, qué instrucciones quitan señales de IA en 1.600 páginas: https://github.com/dailydotdev/slop-bench
 - Addy Osmani, `frontend-ui-engineering` (MIT): https://github.com/addyosmani/agent-skills
 - Anthropic, `frontend-design` (Apache 2.0): https://github.com/anthropics/skills
+- Emil Kowalski, movimiento en interfaces (MIT): https://github.com/emilkowalski/skills
 - WCAG 2.2: https://www.w3.org/TR/WCAG22/

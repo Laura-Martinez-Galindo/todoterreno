@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { text } from './fields.ts';
+import { evidenceSchema } from './sources.ts';
 
 /** Letras que trae el motor, todas de licencia libre (OFL). Un dibujo no puede llamar a internet, y con la letra del computador todo se parece. */
 const FONTS: Readonly<Record<string, string>> = {
@@ -40,6 +41,14 @@ export interface Look {
   readonly capitals: number;
   /** Textos que no se distinguen bien de su fondo. */
   readonly faint: readonly string[];
+  /** Textos que su caja corta. */
+  readonly clipped: readonly string[];
+  /** Cajas dentro de cajas. */
+  readonly nested: number;
+  /** Iconos dentro de un cuadrito, encima de un título. */
+  readonly tiles: number;
+  /** Párrafos con renglones demasiado largos. */
+  readonly longLines: number;
 }
 
 type Rgb = readonly [red: number, green: number, blue: number];
@@ -52,22 +61,37 @@ const far = (one: Rgb, other: Rgb): number => Math.max(...one.map((value, index)
 const MAX_SIZES = 6;
 const MAX_CARDS = 6;
 const MIN_LETTER = 12;
+const MAX_LINE = 95;
 
-/** Costumbres de pantalla hecha sin decidir. Cada una puede ser a propósito: sirven para devolver un dibujo una vez, nunca para bloquear. */
-export function lookSigns(look: Look, choosing: boolean): string[] {
-  const vivid = look.vivid.map(rgb);
+/** Lo que está mal en cualquier estilo: no se puede leer. */
+export const lookFaults = ({ faint, clipped, smallest }: Look): string[] => [
+  ...(faint.length > 0 ? [`no se lee bien sobre su fondo: ${faint.slice(0, 4).join(', ')}`] : []),
+  ...(clipped.length > 0 ? [`texto cortado: ${clipped.slice(0, 4).join(', ')}`] : []),
+  ...(smallest < MIN_LETTER ? [`hay letra de ${smallest} píxeles; la mínima es ${MIN_LETTER}`] : []),
+];
+
+/** Costumbres de pantalla hecha sin decidir. Cada una puede ser a propósito: sirven para avisar o devolver un dibujo una vez, nunca para bloquear. */
+export const lookHabits = ({ sizes, cards, nested, stripes, tiles, capitals, longLines }: Look): string[] => {
   const signs: readonly (readonly [boolean, string])[] = [
-    [look.faint.length > 0, `no se lee bien sobre su fondo: ${look.faint.slice(0, 4).join(', ')}`],
-    [look.smallest < MIN_LETTER, `hay letra de ${look.smallest} píxeles; la mínima es ${MIN_LETTER}`],
-    [look.sizes > MAX_SIZES, `usa ${look.sizes} tamaños de letra y ninguno manda; deja tres o cuatro`],
-    [look.cards > MAX_CARDS, `${look.cards} cajas redondeadas iguales; agrupa con espacio, alineación o una tabla`],
-    [look.stripes > 0, 'rayas de color a un lado de las cajas'],
-    [look.capitals > 2, `${look.capitals} etiquetas en mayúsculas`],
-    [choosing && !(look.font in FONTS), `está escrita con ${look.font === '' ? 'la letra del navegador' : look.font}, no con una de \`fonts\``],
-    [choosing && vivid.some(isPurple), 'el morado o índigo que sale por defecto'],
-    [choosing && isCream(rgb(look.ground)) && vivid.some(isTerracotta), 'fondo crema con terracota, la combinación más repetida'],
+    [sizes > MAX_SIZES, `usa ${sizes} tamaños de letra y ninguno manda; deja tres o cuatro`],
+    [cards > MAX_CARDS, `${cards} cajas redondeadas iguales; agrupa con espacio, alineación o una tabla`],
+    [nested > 0, `${nested} cajas dentro de otras cajas`],
+    [stripes > 0, 'rayas de color a un lado de las cajas'],
+    [tiles > 1, `${tiles} iconos en cuadrito encima de un título`],
+    [capitals > 2, `${capitals} etiquetas en mayúsculas`],
+    [longLines > 0, `${longLines} párrafos con renglones de más de ${MAX_LINE} letras`],
   ];
   return signs.filter(([found]) => found).map(([, sign]) => sign);
+};
+
+/** Lo que sale cuando nadie escogió el estilo. */
+export function defaultSigns({ font, ground, vivid }: Look): string[] {
+  const colors = vivid.map(rgb);
+  return [
+    ...(font in FONTS ? [] : [`está escrita con ${font === '' ? 'la letra del navegador' : font}, no con una de \`fonts\``]),
+    ...(colors.some(isPurple) ? ['el morado o índigo que sale por defecto'] : []),
+    ...(isCream(rgb(ground)) && colors.some(isTerracotta) ? ['fondo crema con terracota, la combinación más repetida'] : []),
+  ];
 }
 
 /** Cuando se escoge el estilo, tres propuestas con la misma letra y el mismo fondo son una sola. */
@@ -108,10 +132,15 @@ export type Restyle = z.infer<typeof restyleSchema>;
 export const restyleRequest = (reason: string): string =>
   `Cambiar el estilo visual de las pantallas que ya existen (colores, letras, espacios y componentes), sin cambiar lo que hacen. Lo que no gustó: ${reason}\n\nEl primer ticket propone la pantalla principal con el estilo nuevo, así que lleva \`newScreen\`. Los demás lo aplican al resto.`;
 
-/** El investigador mira cómo son las herramientas reales del oficio antes de que alguien dibuje. */
-export const referenceQuestion = (newScreen: string) => ({
-  id: 'Q1', kind: 'business' as const, suggestion: null,
-  question: `¿Cómo son las pantallas que ya usan a diario las personas de este oficio, para algo como: ${newScreen.slice(0, 200)}?`,
-  context: 'Interesan los programas reales del oficio y las guías de quienes los diseñan o los usan: con qué luz y en qué aparato se trabaja, qué se mira primero, qué colores y símbolos ya significan algo ahí, qué costumbres esperan encontrar y de qué se quejan. Busca además dos productos actuales, de este oficio o cercanos, reconocidos por su diseño, y qué decisión concreta los distingue. No sirven listas de tendencias.',
-  why: 'De esto salen los colores, la letra y la densidad que se le proponen a la persona',
+const inspirationSchema = z.strictObject({
+  url: z.string().startsWith('https://').max(500),
+  shows: text(200),
+  take: text(200),
+  avoid: text(200),
+  software: z.boolean(),
+});
+export const inspirationsSchema = z.array(inspirationSchema);
+export const referencesSchema = z.strictObject({
+  facts: z.array(evidenceSchema).min(2).max(6),
+  looks: inspirationsSchema.min(3).max(4).refine((looks) => looks.some(({ software }) => !software), 'al menos una referencia no es software'),
 });

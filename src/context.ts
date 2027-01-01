@@ -13,6 +13,7 @@ import { previewer } from './adapters/previews.ts';
 import { projectCommands, shellCommands } from './adapters/commands.ts';
 import { publisher } from './adapters/publisher.ts';
 import { saveSession } from './adapters/sessions.ts';
+import { snapshotter } from './adapters/snapshots.ts';
 import { styleChecker } from './adapters/style.ts';
 import { placeFonts } from './adapters/fonts.ts';
 
@@ -37,6 +38,7 @@ export async function openContext(cwd: string, log: (message: string) => void): 
     // Publicar corre un comando que aprobó la persona, no código de un agente: es el único que recibe sus claves.
     publisher: config.release?.production == null ? null : publisher(config.release.production, shellCommands(config.limits.minutes, ENV), repo),
     preview: previewer(config.app?.browser ?? 'chrome', join(repo, '.factory', 'pantallas')),
+    snapshot: snapshotter(config.app?.browser ?? 'chrome'),
     agents: claudeAgents(config, engine, log, { record: (session) => saveSession(repo, session) }),
     commands: projectCommands(config, config.limits.minutes),
     repository: gitRepository(repo),

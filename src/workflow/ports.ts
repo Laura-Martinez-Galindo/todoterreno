@@ -22,13 +22,19 @@ export interface Browser {
   readonly configFile: string;
   readonly tools: readonly string[];
 }
+export interface Measures {
+  /** Qué no cabe en un celular, o null. */
+  readonly tooWide: string | null;
+  /** null si no se pudo medir. */
+  readonly look: Look | null;
+}
 export interface OpenApp {
   readonly url: string;
   readonly browser: Browser;
   /** Navegador y peticiones directas, para el equipo rojo. */
   readonly attacker: Browser;
-  /** Qué no cabe en un celular en la primera pantalla, medido por el programa, o null. */
-  tooWide(): Promise<string | null>;
+  /** La primera pantalla, medida por el programa. */
+  measure(): Promise<Measures>;
   /** Capturas y peticiones guardadas que de verdad existen. */
   screenshots(): Promise<string[]>;
   /** Guarda las capturas para la persona y devuelve la carpeta. */
@@ -138,6 +144,9 @@ export interface ScreenPage {
 /** Dice qué está mal en un DESIGN.md, o null y deja una muestra para la persona. */
 export type CheckStyle = (markdown: string) => Promise<string | null>;
 
+/** Toma una foto de cada página y la deja en la carpeta. null en las que no abrieron. */
+export type Snapshot = (urls: readonly string[], folder: string) => Promise<(string | null)[]>;
+
 interface Checks {
   readonly state: 'none' | 'pending' | 'pass' | 'fail';
   readonly detail: string;
@@ -176,6 +185,7 @@ export interface Dependencies {
   /** Abre la aplicación de esa carpeta, o dice por qué no abrió. null si el proyecto no tiene. */
   readonly openApp: (cwd: string) => Promise<OpenApp | { readonly problem: string } | null>;
   readonly preview: Preview;
+  readonly snapshot: Snapshot;
   readonly checkFacts: CheckFacts;
   readonly log: (message: string) => void;
 }

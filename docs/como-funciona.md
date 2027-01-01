@@ -104,7 +104,7 @@ El reparto exacto es criterio nuestro: todavía no se ha medido con los casos de
 
 Un ticket con una pantalla nueva se detiene antes de construir. Así sale lo que ves:
 
-1. Si el proyecto todavía no tiene `DESIGN.md`, el investigador busca cómo son las pantallas que ya usa la gente de ese oficio. El programa comprueba cada frase citada. Se hace una sola vez.
+1. Si el proyecto todavía no tiene `DESIGN.md`, el investigador busca cómo son las pantallas que ya usa la gente de ese oficio. El programa comprueba cada frase citada y toma fotos de tres o cuatro referencias, al menos una que no es software. Se hace una sola vez.
 2. El diseñador dibuja tres pantallas. Sin estilo aprobado, cada una propone el suyo: fondo, colores, letra, densidad y un rasgo propio. Con estilo aprobado, las tres lo respetan y cambia la distribución.
 3. El programa las abre en un navegador y mide lo que se ve: que quepan, que no se repitan, que se lean sobre su fondo, cuántas cajas, tamaños y etiquetas en mayúsculas tienen, y si usan la letra del computador.
 4. Otra sesión, que no sabe quién las dibujó ni por qué, mira las imágenes y dice qué está mal. El diseñador corrige una vez. Después las ves tú.
@@ -113,6 +113,8 @@ Un ticket con una pantalla nueva se detiene antes de construir. Así sale lo que
 Mientras escoges el estilo solo se dibuja una pantalla; las demás esperan.
 
 **Si el estilo no te gusta**, `factory estilo "qué no te gusta"`, o díselo a Claude Code. La siguiente pantalla sin construir propone tres estilos nuevos y el que escojas reemplaza al anterior. Tus aprobaciones se conservan. Si ya todo está construido, queda como un trabajo nuevo.
+
+**Después de construir**, el programa mide igual la primera pantalla real. Lo que no se lee o se corta lo revisa QA; lo que solo parece plantilla te lo avisa al aprobar el cambio, sin bloquearlo.
 
 El programa reconoce costumbres, no el buen gusto: que algo te guste lo decides tú.
 

@@ -21,6 +21,8 @@ export const MEASURE_LOOK = `(() => {
   const contrast = (one, other) => { const [a, b] = [light(one), light(other)]; return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
   const isVivid = (color) => color[3] > 200 && Math.max(...color.slice(0, 3)) - Math.min(...color.slice(0, 3)) > 60;
   const fonts = {}, sizes = {}, vivid = {}, faint = [];
+  const clipped = [], boxes = [];
+  let nested = 0, tiles = 0, longLines = 0;
   let smallest = 99, cards = 0, stripes = 0, capitals = 0;
   for (const element of document.querySelectorAll('body *')) {
     if (element instanceof SVGElement) continue;
@@ -30,7 +32,13 @@ export const MEASURE_LOOK = `(() => {
     const fill = read(style.backgroundColor);
     if (isVivid(fill)) vivid[hex(fill)] = (vivid[hex(fill)] ?? 0) + box.width * box.height;
     const isBox = box.width > 120 && box.height > 48 && !/^(INPUT|BUTTON|SELECT|TEXTAREA|TABLE|TR|TD|TH)$/.test(element.tagName);
-    if (isBox && parseFloat(style.borderTopLeftRadius) >= 6 && (style.boxShadow !== 'none' || sides.every((side) => side > 0))) cards++;
+    if (isBox && parseFloat(style.borderTopLeftRadius) >= 6 && (style.boxShadow !== 'none' || sides.every((side) => side > 0))) {
+      cards++;
+      if (boxes.some((other) => other.contains(element))) nested++;
+      boxes.push(element);
+    }
+    const filled = fill[3] > 0 || style.backgroundImage !== 'none';
+    if (filled && box.width >= 24 && box.width <= 72 && Math.abs(box.width - box.height) < 4 && parseFloat(style.borderTopLeftRadius) >= 4 && element.querySelector('svg, img, i') !== null && /^H[2-4]$/.test(element.nextElementSibling?.tagName ?? '')) tiles++;
     const thick = [sides[1], sides[3]].filter((side) => side >= 3).length;
     if (isBox && thick === 1 && isVivid(read(sides[3] >= 3 ? style.borderLeftColor : style.borderRightColor))) stripes++;
     const text = [...element.childNodes].filter((node) => node.nodeType === 3).map((node) => node.textContent.trim()).join(' ').trim();
@@ -39,6 +47,8 @@ export const MEASURE_LOOK = `(() => {
     fonts[family] = (fonts[family] ?? 0) + text.length;
     sizes[size] = true;
     smallest = Math.min(smallest, size);
+    if (text.length > 200 && box.width / (size * 0.48) > 95) longLines++;
+    if (/hidden|clip/.test(style.overflowX) && style.textOverflow !== 'ellipsis' && element.scrollWidth > element.clientWidth + 2 && box.width > 1) clipped.push('«' + text.slice(0, 30) + '»');
     if (style.textTransform === 'uppercase' && text.length > 3) capitals++;
     const ground = painted(element), ink = read(style.color);
     if (ground === null || element.disabled || element.closest('[disabled],[aria-disabled=true]') !== null) continue;
@@ -46,5 +56,5 @@ export const MEASURE_LOOK = `(() => {
     if (contrast(over(ink, ground), ground) < needed) faint.push('«' + text.slice(0, 30) + '»');
   }
   const most = (counted) => Object.entries(counted).sort((one, other) => other[1] - one[1]).map(([name]) => name);
-  return { font: most(fonts)[0] ?? '', ground: hex(painted(document.body) ?? [255, 255, 255, 255]), vivid: most(vivid).slice(0, 5), sizes: Object.keys(sizes).length, smallest, cards, stripes, capitals, faint: [...new Set(faint)] };
+  return { font: most(fonts)[0] ?? '', ground: hex(painted(document.body) ?? [255, 255, 255, 255]), vivid: most(vivid).slice(0, 5), sizes: Object.keys(sizes).length, smallest, cards, stripes, capitals, faint: [...new Set(faint)], clipped: [...new Set(clipped)], nested, tiles, longLines };
 })()`;

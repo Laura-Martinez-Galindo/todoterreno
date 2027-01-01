@@ -1,31 +1,33 @@
 import { type Input, InvalidDelivery, type Output } from '../core/handoffs.ts';
-import { critiqueText, fontList, lookSigns, referenceQuestion, sameLook } from '../core/looks.ts';
+import { critiqueText, defaultSigns, fontList, lookFaults, lookHabits, sameLook } from '../core/looks.ts';
 import { PROPOSALS, type Screens } from '../core/screens.ts';
 import type { State } from '../core/state.ts';
 import { tells } from '../core/style.ts';
 import { outsideProblem, withWorkspace } from './gates.ts';
 import { find, reachable } from './planning.ts';
 import type { Dependencies, Previewed, Workspace } from './ports.ts';
-import { gather } from './research.ts';
+import { findReferences } from './references.ts';
 
 type Draft = Output<'screens'>;
+type Inspirations = NonNullable<Screens['looks']>;
+type Brief = Omit<Input<'screens'>, 'looks'> & { readonly looks: Inspirations };
 interface Opened extends Previewed {
   readonly draft: Draft;
 }
 
 /** Tres pantallas para escoger, antes de escribir pruebas o código. Cambiar un dibujo es barato; cambiar una pantalla construida, no. */
 export async function proposeScreens(state: State, id: string, deps: Dependencies): Promise<void> {
-  const input = await brief(state, id, deps);
+  const { looks, ...rest } = await brief(state, id, deps);
   deps.log(`Diseñador: dibuja tres pantallas para ${id}`);
   const { draft, pages } = await withWorkspace(deps, async (workspace) => {
     const cwd = await workspace.open(await deps.repository.head());
-    return drawn(id, input, cwd, workspace, deps);
+    return drawn(id, { ...rest, looks: await photographed(looks, cwd, deps) }, cwd, workspace, deps);
   });
-  const extra = { ...(input.references.length === 0 ? {} : { references: input.references }), ...(state.style.restyle === null ? {} : { restyle: true }) };
+  const extra = { ...(rest.references.length === 0 ? {} : { references: rest.references }), ...(looks.length === 0 ? {} : { looks }), ...(state.style.restyle === null ? {} : { restyle: true }) };
   await deps.store.saveScreens({ ...draft, ...extra, id, choice: null, note: '', correction: null } satisfies Screens, pages);
 }
 
-async function brief(state: State, id: string, deps: Dependencies): Promise<Input<'screens'>> {
+async function brief(state: State, id: string, deps: Dependencies): Promise<Brief> {
   const { ticket } = find(state.tickets, (entry) => entry.ticket.id === id, id);
   const previous = state.screens.find((entry) => entry.id === id);
   return {
@@ -39,24 +41,25 @@ async function brief(state: State, id: string, deps: Dependencies): Promise<Inpu
 }
 
 /** Sin un estilo aprobado, o si la persona pidió otro, las tres propuestas también escogen cómo se ve la aplicación. */
-async function direction({ style: { missing, restyle } }: State, screen: string, previous: Screens | undefined, deps: Dependencies): Promise<Pick<Input<'screens'>, 'style' | 'fonts' | 'references' | 'rejected'>> {
+async function direction({ style: { missing, restyle } }: State, screen: string, previous: Screens | undefined, deps: Dependencies): Promise<Pick<Brief, 'style' | 'fonts' | 'references' | 'rejected' | 'looks'>> {
   const current = await deps.store.style();
-  if (!missing && restyle === null) return { style: current, fonts: [], references: [], rejected: null };
+  if (!missing && restyle === null) return { style: current, fonts: [], references: [], looks: [], rejected: null };
+  // Se buscan una sola vez, al escoger el estilo.
+  const found = previous?.references === undefined ? await findReferences(screen, deps) : { facts: previous.references, looks: previous.looks ?? [] };
   return {
     style: null,
     fonts: fontList(),
-    references: previous?.references ?? (await references(screen, deps)),
+    references: found.facts,
+    looks: found.looks,
     rejected: restyle === null ? null : `Lo que dijo la persona: ${restyle.reason}\n\n${current ?? ''}`,
   };
 }
 
-/** Se buscan una sola vez, al escoger el estilo. Dibujar sin ellas es peor que con ellas, pero mejor que detenerse. */
-async function references(screen: string, deps: Dependencies): Promise<Input<'screens'>['references']> {
-  const input = { question: referenceQuestion(screen), charter: await deps.store.charter('evidence'), stack: [], sites: [] };
-  return withWorkspace(deps, async (workspace) => gather(input, await workspace.empty(), deps, 'diseñador')).catch((error: unknown) => {
-    if (error instanceof InvalidDelivery) return [];
-    throw error;
-  });
+/** El programa toma las fotos: el diseñador no tiene internet. */
+async function photographed(looks: Inspirations, cwd: string, deps: Dependencies): Promise<string[]> {
+  if (looks.length === 0) return [];
+  const taken = await deps.snapshot(looks.map(({ url }) => url), `${cwd}/${PROPOSALS}/referencias`);
+  return looks.flatMap(({ shows, take, avoid }, index) => (taken[index] == null ? [] : [`${PROPOSALS}/referencias/${taken[index]}: ${shows} Toma: ${take} No copies: ${avoid}`]));
 }
 
 async function drawn(id: string, input: Input<'screens'>, cwd: string, workspace: Workspace, deps: Dependencies): Promise<Opened> {
@@ -96,7 +99,7 @@ const undressed = ({ options }: Draft, { fonts }: Input<'screens'>): string | nu
 /** Lo que mide el programa y lo que ve otra sesión que no sabe quién las dibujó ni por qué. */
 async function looked({ pages, pictures }: Previewed, { ticket, charter, style, correction, fonts }: Input<'screens'>, cwd: string, deps: Dependencies): Promise<string | null> {
   const choosing = fonts.length > 0;
-  const signs = pages.flatMap(({ file, html, look }) => [...new Set([...lookSigns(look, choosing), ...tells(html)])].map((sign) => `- ${file}: ${sign}`));
+  const signs = pages.flatMap(({ file, html, look }) => [...new Set([...lookFaults(look), ...lookHabits(look), ...(choosing ? defaultSigns(look) : []), ...tells(html)])].map((sign) => `- ${file}: ${sign}`));
   const same = choosing ? sameLook(pages.map(({ file, look }) => ({ name: file, ...look }))) : null;
   deps.log('Diseñador: otra sesión mira las pantallas ya abiertas');
   const need = `${ticket.title}. ${ticket.problem}\nPantalla: ${ticket.newScreen ?? ''}`;

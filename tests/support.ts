@@ -16,9 +16,11 @@ import { fileStore } from '../src/adapters/store.ts';
 import type { Design, Question, Research, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
 import { type Config, configSchema } from '../src/core/config.ts';
 import { findMissing } from '../src/core/detector.ts';
-import { type Input, InvalidDelivery, inputText, type Output, type StepName, STEPS } from '../src/core/handoffs.ts';
+import { type Input, InvalidDelivery, type Output, type StepName, STEPS } from '../src/core/handoffs.ts';
+import { inputText } from '../src/core/input-text.ts';
 import { advance } from '../src/workflow/advance.ts';
 import { type Answer, decide } from '../src/workflow/decide.ts';
+import { references } from './references.ts';
 import { createSpec } from '../src/workflow/planning.ts';
 import type { Dependencies } from '../src/workflow/ports.ts';
 
@@ -31,10 +33,7 @@ export const config: Config = configSchema.parse({
   acceptance: { run: 'node --test "tests/acceptance/**/*.test.js"', one: 'node --test --test-name-pattern "{name}" "tests/acceptance/**/*.test.js"', paths: ['tests/acceptance/**'] },
   lessons: { run: 'node --test "tests/lessons/**/*.test.js"', paths: ['tests/lessons/**'] },
   contracts: ['src/contracts/**'],
-  profiles: {
-    backend: { paths: ['src/**', '!src/ui/**'], skills: ['factory:backend'] },
-    frontend: { paths: ['src/ui/**'], skills: ['factory:frontend'] },
-  },
+  profiles: { backend: { paths: ['src/**', '!src/ui/**'], skills: ['factory:backend'] }, frontend: { paths: ['src/ui/**'], skills: ['factory:frontend'] } },
   risk: { high: ['src/pagos/**'], medium: ['src/**'] },
   limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 60_000, minutes: 1, usdPerSession: 100 },
   agents: { researcher: agent, planner: agent, architect: agent, testAuthor: agent, builder: agent, qa: agent },
@@ -142,7 +141,7 @@ const DEFAULT: Script = {
     await write(cwd, { 'src/sum.js': RIGHT });
     return delivery;
   },
-  critique: () => ({ problems: [] }), verify: () => approved, audit: () => audited(), attack: () => assault(),
+  references: () => references, critique: () => ({ problems: [] }), verify: () => approved, audit: () => audited(), attack: () => assault(),
 };
 
 export interface Factory {
@@ -173,6 +172,7 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
     placeFonts, remote: null, publisher: null,
     workspace: () => gitWorkspace(repo),
     openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openApp(settings.app, cwd, join(repo, '.factory', 'evidence'))),
+    snapshot: (urls) => Promise.resolve(urls.map((_, index) => (index === 0 ? null : `${index + 1}.png`))),
     preview: previewer('chrome', join(repo, '.factory', 'pantallas')),
     checkFacts: (facts) => Promise.resolve(facts.map(({ url }) => (url.includes('roto') ? 'broken' : url.includes('cerrado') ? 'closed' : 'found'))),
     log: () => undefined,

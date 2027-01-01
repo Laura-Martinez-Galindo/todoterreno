@@ -48,13 +48,21 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.research.md](../agents/researcher.research.md)
 
-### evidence: datos para decidir la arquitectura o el estilo
+### evidence: datos para una decisión de arquitectura
 - **Recibe:** `question`, `charter`, `stack`, `sites`
-- **Lo usa:** arquitecto, diseñador, tú
+- **Lo usa:** arquitecto, tú
 - **Puede:** buscar y abrir páginas en internet
 - **Modelo:** sonnet, esfuerzo medio
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.evidence.md](../agents/researcher.evidence.md)
+
+### references: referencias para el diseño
+- **Recibe:** `screen`, `charter`
+- **Lo usa:** diseñador, tú
+- **Puede:** buscar y abrir páginas en internet
+- **Modelo:** sonnet, esfuerzo medio
+- **Skills:** `investigar`
+- **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.references.md](../agents/researcher.references.md)
 
 ### equip: conocimiento del negocio
 - **Recibe:** `charter`, `stack`, `known`
@@ -123,7 +131,7 @@ Dibuja tres pantallas para que escojas, las revisa ya abiertas y escribe el esti
 - **Instrucciones:** [designer.md](../agents/designer.md), [designer.style.md](../agents/designer.style.md)
 
 ### screens: tres pantallas para escoger
-- **Recibe:** `ticket`, `decisions`, `charter`, `correction`, `folders`, `style`, `fonts`, `references`, `rejected`
+- **Recibe:** `ticket`, `decisions`, `charter`, `correction`, `folders`, `style`, `fonts`, `references`, `looks`, `rejected`
 - **Lo usa:** tú, diseñador, constructor, QA
 - **Puede:** leer el código y escribir en las carpetas de su paso
 - **Modelo:** opus, esfuerzo medio

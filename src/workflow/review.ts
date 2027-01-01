@@ -1,5 +1,6 @@
 import type { Failure, Report } from '../core/artifacts.ts';
 import type { Input } from '../core/handoffs.ts';
+import { lookFaults, lookHabits } from '../core/looks.ts';
 import { reportFailure } from '../core/prompt.ts';
 import { ATTACKS, type Attack } from '../core/security.ts';
 import type { Dependencies, OpenApp } from './ports.ts';
@@ -62,20 +63,22 @@ export function attackProblem(attacks: readonly Attack[], taken: readonly string
 
 async function judge(request: Request, cwd: string, app: OpenApp | null, deps: Tools): Promise<Result> {
   deps.log(`QA comprueba cada criterio${app === null ? '' : ' usando la aplicación'}`);
-  const notes = await measured(app);
-  const results = [...request.results, ...notes.map((note) => `${note}. Míralo tú. Es un fallo si lo causa este cambio; si ya pasaba, no lo reportes: el programa ya le avisa a la persona`)];
+  const { faults, habits } = await measured(app);
+  const results = [...request.results, ...faults.map((note) => `${note}. Míralo tú. Es un fallo si lo causa este cambio; si ya pasaba, no lo reportes: el programa ya le avisa a la persona`)];
   const input = { ...request, results, app: app?.url ?? null };
   const reject = async (report: Report): Promise<string | null> => reportProblem(report, request.ticket.criteria.map(({ id }) => id), app === null ? null : await app.screenshots());
   const report = await deps.agents.ask('verify', input, cwd, reject, app?.browser);
   await app?.keep(request.ticket.id, cited(report));
   const detail = reportFailure(report);
-  return { report, notes, failure: detail === null ? null : { source: 'QA', detail } };
+  return { report, notes: [...faults, ...habits], failure: detail === null ? null : { source: 'QA', detail } };
 }
 
 /** Lo que el programa puede medir en la aplicación sin gastar un agente. */
-async function measured(app: OpenApp | null): Promise<string[]> {
-  const wide = await app?.tooWide() ?? null;
-  return wide === null ? [] : [wide];
+async function measured(app: OpenApp | null): Promise<{ readonly faults: string[]; readonly habits: string[] }> {
+  if (app === null) return { faults: [], habits: [] };
+  const { tooWide, look } = await app.measure();
+  const named = (signs: readonly string[]): string[] => (signs.length === 0 ? [] : [`En la primera pantalla: ${signs.join('; ')}`]);
+  return { faults: [...(tooWide === null ? [] : [tooWide]), ...(look === null ? [] : named(lookFaults(look)))], habits: look === null ? [] : named(lookHabits(look)).map((sign) => `Puede parecer plantilla. ${sign}`) };
 }
 
 /** El navegador muestra la ruta completa; solo cuenta el nombre. */

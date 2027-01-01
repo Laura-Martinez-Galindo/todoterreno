@@ -28,9 +28,9 @@ export async function research(input: Input<'research'>, cwd: string, { agents, 
   return { proposal, unproven };
 }
 
-/** Busca lo que otros ya aprendieron antes de que el arquitecto compare o el diseñador dibuje. Solo sigue lo que el programa encontró en su página. */
-export async function gather(input: Input<'evidence'>, cwd: string, { agents, log, checkFacts }: Tools, reader = 'arquitecto'): Promise<Evidence[]> {
-  log(`Investigador: busca fuentes para el ${reader}`);
+/** Busca lo que otros ya aprendieron antes de que el arquitecto compare. Solo sigue lo que el programa encontró en su página. */
+export async function gather(input: Input<'evidence'>, cwd: string, { agents, log, checkFacts }: Tools): Promise<Evidence[]> {
+  log('Investigador: busca fuentes para el arquitecto');
   let returned = false;
   let proven: Evidence[] = [];
   await agents.ask('evidence', input, cwd, async ({ facts }) => {
@@ -46,6 +46,6 @@ export async function gather(input: Input<'evidence'>, cwd: string, { agents, lo
     returned = true;
     return wrong;
   });
-  if (proven.length === 0) log(`No encontré ninguna fuente que se pudiera comprobar. El ${reader} sigue con tu proyecto y lo que ya sabe.`);
+  if (proven.length === 0) log('No encontré ninguna fuente que se pudiera comprobar. El arquitecto compara con tu proyecto y lo que ya sabe.');
   return proven;
 }

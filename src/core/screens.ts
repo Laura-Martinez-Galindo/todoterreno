@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { text } from './fields.ts';
+import { inspirationsSchema } from './looks.ts';
 import { evidenceSchema } from './sources.ts';
 
 /** Carpeta de la copia de trabajo donde el diseñador deja las propuestas. Nunca llega al proyecto. */
@@ -33,6 +34,8 @@ export const screensSchema = screensDraftSchema.extend({
   correction: z.string().nullable(),
   /** Lo que encontró el investigador sobre las pantallas reales del oficio. */
   references: z.array(evidenceSchema).optional(),
+  /** Páginas que el diseñador miró. */
+  looks: inspirationsSchema.optional(),
   /** Se dibujaron porque la persona pidió otro estilo: la escogida reemplaza al anterior. */
   restyle: z.boolean().optional(),
 });

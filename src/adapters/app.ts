@@ -8,7 +8,7 @@ import type { AppConfig, Config } from '../core/config.ts';
 import { trimOutput } from '../core/prompt.ts';
 import type { Browser, OpenApp } from '../workflow/ports.ts';
 import { callFor, requireContainer } from './container.ts';
-import { tooWide } from './phone.ts';
+import { measureApp } from './phone.ts';
 import { cleanEnv, killTree } from './process.ts';
 import { allowOnly } from './proxy.ts';
 import { writeJson } from './store.ts';
@@ -101,7 +101,7 @@ export async function openApp(app: AppConfig, cwd: string, evidence: string, con
     browser: session.browser,
     attacker: session.attacker,
     // Es una ayuda para QA: si la medición falla, la revisión sigue y se dice.
-    tooWide: () => tooWide(app.url, app.browser, hosts).catch(() => 'No se pudo medir si la primera pantalla cabe en un celular'),
+    measure: () => measureApp(app.url, app.browser, hosts).catch(() => ({ look: null, tooWide: 'No se pudo medir si la primera pantalla cabe en un celular' })),
     screenshots: async () => (await readdir(session.output)).filter((name) => /\.(png|jpe?g|txt)$/i.test(name)),
     async keep(name, files) {
       const target = join(evidence, name);

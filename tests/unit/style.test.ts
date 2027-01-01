@@ -5,9 +5,11 @@ import test from 'node:test';
 import { git } from '../../src/adapters/git.ts';
 import type { Config } from '../../src/core/config.ts';
 import type { Output } from '../../src/core/handoffs.ts';
-import { type Look, lookSigns, sameLook } from '../../src/core/looks.ts';
+import { type Look, defaultSigns, lookFaults, lookHabits, sameLook } from '../../src/core/looks.ts';
+import { previewer } from '../../src/adapters/previews.ts';
+import { snapshotter } from '../../src/adapters/snapshots.ts';
 import { restyle } from '../../src/workflow/style.ts';
-import { config, delivery, type Factory, newFactory, RIGHT, type Script, ticketDraft, untilBuilt, write } from '../support.ts';
+import { config, delivery, type Factory, newFactory, newRepo, RIGHT, type Script, ticketDraft, untilBuilt, write } from '../support.ts';
 
 const page = (font: string, ground: string, place: string) => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>body{margin:0;font:16px "${font}";background:${ground};color:#111}</style></head><body><h2>Otros estados</h2><div style="${place}"><p>Ana</p><p>Bruno</p><p>Carla</p><button>Guardar</button></div></body></html>`;
 const PAGES = { '1.html': page('Figtree', '#f2f5f3', ''), '2.html': page('Archivo', '#dfe6ee', 'margin:200px 0 0 60px'), '3.html': page('Public Sans', '#ffffff', 'margin:500px 0 0 120px') };
@@ -88,7 +90,8 @@ test('sin estilo, el diseñador recibe letras y datos del oficio, y otra sesión
   const factory = await factoryWith({ critique: () => ({ problems: [{ file: '2.html', sees: 'No se sabe de quién es', change: 'Pon la planilla', weight: 'grave' }] }) });
   await untilBuilt(factory);
   const [given = ''] = ask(factory, 'screens');
-  assert.match(given, /## fonts[^]*Figtree[^]*## references[^]*caso\.test/);
+  assert.match(given, /## fonts[^]*Figtree[^]*## references[^]*caso\.test[^]*referencias\/2\.png: Una tabla Toma: La hora manda/);
+  assert.doesNotMatch(given, /referencias\/1\.png/, 'la que no abrió no se ofrece');
   assert.match(ask(factory, 'critique')[0] ?? '', /pantallas-propuestas\/capturas\/1-celular\.png/);
   // Si la corrección no sirve, no se pierde lo que ya abría bien.
   const { screens: [screens] } = await factory.deps.store.state(factory.deps.config);
@@ -98,7 +101,7 @@ test('sin estilo, el diseñador recibe letras y datos del oficio, y otra sesión
 
   await factory.answer('choose-screen', { accept: false, correction: 'Menos gris' });
   await factory.advance();
-  assert.equal(ask(factory, 'evidence').length, 1, 'no vuelve a pagar la búsqueda');
+  assert.equal(ask(factory, 'references').length, 1, 'no vuelve a pagar la búsqueda');
 });
 
 test('sin estilo, cada opción debe decir cómo se ve', async () => {
@@ -157,15 +160,31 @@ test('un estilo que no gustó se cambia antes de construir, y el nuevo reemplaza
   assert.match(ask(factory, 'spec').at(-1) ?? '', /Muy apagado/);
 });
 
-const LOOK: Look = { font: 'Figtree', ground: '#f2f5f3', vivid: ['#0b6b4f'], sizes: 4, smallest: 13, cards: 2, stripes: 0, capitals: 0, faint: [] };
+const LOOK: Look = { font: 'Figtree', ground: '#f2f5f3', vivid: ['#0b6b4f'], sizes: 4, smallest: 13, cards: 2, stripes: 0, capitals: 0, faint: [], clipped: [], nested: 0, tiles: 0, longLines: 0 };
+const signs = (look: Look): string[] => [...lookFaults(look), ...lookHabits(look), ...defaultSigns(look)];
 test('el programa reconoce las costumbres de una pantalla sin decidir', () => {
-  assert.deepEqual(lookSigns(LOOK, true), []);
+  assert.deepEqual(signs(LOOK), []);
   const cases: readonly (readonly [Partial<Look>, RegExp])[] = [
     [{ font: 'system-ui' }, /system-ui, no con una/], [{ font: '' }, /letra del navegador/], [{ vivid: ['#6366f1'] }, /morado/], [{ vivid: ['#7c3aed'] }, /morado/],
-    [{ ground: '#faf6ee', vivid: ['#c2613a'] }, /crema con terracota/], [{ cards: 9 }, /9 cajas/], [{ stripes: 1 }, /rayas/], [{ sizes: 8 }, /8 tamaños/], [{ smallest: 10 }, /10 píxeles/], [{ faint: ['«Ana»'] }, /«Ana»/], [{ capitals: 4 }, /mayúsculas/],
+    [{ ground: '#faf6ee', vivid: ['#c2613a'] }, /crema con terracota/], [{ cards: 9 }, /9 cajas/], [{ stripes: 1 }, /rayas/], [{ sizes: 8 }, /8 tamaños/], [{ smallest: 10 }, /10 píxeles/], [{ faint: ['«Ana»'] }, /«Ana»/], [{ capitals: 4 }, /mayúsculas/], [{ clipped: ['«Ana»'] }, /cortado/], [{ nested: 2 }, /dentro de otras/], [{ tiles: 3 }, /cuadrito/], [{ longLines: 1 }, /95 letras/],
   ];
-  for (const [change, sign] of cases) assert.match(lookSigns({ ...LOOK, ...change }, true).join('; '), sign);
-  assert.deepEqual(lookSigns({ ...LOOK, font: 'Arial', vivid: ['#6366f1'] }, false), [], 'un estilo aprobado manda');
+  for (const [change, sign] of cases) assert.match(signs({ ...LOOK, ...change }).join('; '), sign);
   assert.match(sameLook([{ ...LOOK, name: '1' }, { ...LOOK, name: '2', ground: '#f4f6f5' }]) ?? '', /1 y 2/);
   assert.equal(sameLook([{ ...LOOK, name: '1' }, { ...LOOK, name: '2', ground: '#14201c' }]), null);
+});
+
+test('el programa mide en el navegador lo que se ve, no lo que dice el código', async () => {
+  const body = `<h2>Otros estados</h2><style>.caja{border:1px solid #ccc;border-radius:12px;width:300px;height:120px}.raya{border-left:4px solid #d22}</style>
+    <div class="caja"><div class="caja" style="width:200px;height:60px">Dentro</div></div><div class="caja raya">Raya</div>
+    <p style="color:#bbb;font-size:10px">Casi no se lee</p><p style="width:60px;overflow:hidden;white-space:nowrap">Un texto que su caja corta</p>
+    <div><span style="display:block;width:40px;height:40px;border-radius:8px;background:#def"><svg></svg></span><h3>Rápido</h3></div>`;
+  const html = PAGES['1.html'].replace('<h2>Otros estados</h2>', body);
+  const folder = await newRepo({ 'p/1.html': html, 'p/2.html': PAGES['2.html'], 'p/3.html': PAGES['3.html'] });
+  const result = await previewer('chrome', join(folder, 'salida'))('T001', join(folder, 'p'), ['1.html', '2.html', '3.html']);
+  assert.ok('pages' in result, JSON.stringify(result));
+  const [first, second] = result.pages;
+  const { nested, stripes, tiles, smallest, faint, clipped, font } = first?.look ?? LOOK;
+  assert.deepEqual({ nested, stripes, tiles, smallest, faint, clipped, font }, { nested: 1, stripes: 1, tiles: 1, smallest: 10, faint: ['«Casi no se lee»'], clipped: ['«Un texto que su caja corta»'], font: 'Figtree' });
+  assert.deepEqual(second === undefined ? null : signs(second.look), []);
+  assert.deepEqual(await snapshotter('chrome')(['https://localhost/x', 'https://192.168.0.1/'], join(folder, 'fotos')), [null, null]);
 });

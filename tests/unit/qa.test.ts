@@ -63,7 +63,7 @@ test('el programa mide si la primera pantalla cabe en un celular', async (t) => 
     const opened = await openApp(appOn(await freePort()), await newRepo({ 'server.js': page(style) }), tmpdir());
     assert.ok('url' in opened);
     t.after(() => opened.close());
-    return opened.tooWide();
+    return (await opened.measure()).tooWide;
   };
   assert.equal(await measure('margin:0'), null);
   assert.match(await measure('width:600px') ?? '', /mide 6\d\d de ancho/);

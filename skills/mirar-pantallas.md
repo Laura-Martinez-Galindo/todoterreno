@@ -10,6 +10,8 @@ Mira cada imagen dos veces: primero de lejos, un segundo, y después de cerca.
 6. **Celular:** ¿se pensó para ese ancho o solo se apiló? Lo principal debe verse sin bajar.
 7. **Entre las tres:** si dos se sienten iguales, dilo en la más débil.
 
+Revisa en orden: primero si la idea de la pantalla se sostiene, después su estructura y al final lo visual. En una página larga, que la idea siga más allá de la primera pantalla. Si algo funciona, dilo en el cambio para que no se dañe al corregir.
+
 Di el lugar y el cambio: «en la segunda, la hora de entrega se pierde al final de la fila: ponla de primera y en negrita». «Mejorar la jerarquía» no sirve. Primero lo grave. No pidas adornos: casi siempre el arreglo es quitar, alinear, agrandar lo importante o decidir un color.
 
 ## Fuentes

@@ -1,12 +1,11 @@
 import { z } from 'zod';
-import { brief, plain } from './brief.ts';
 import type { Role } from './config.ts';
 import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
 import { decisionSchema, deliverySchema, designSchema, failureSchema, planSchema, questionSchema, reportSchema, researchSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema } from './artifacts.ts';
 import { lessonDraftSchema } from './lessons.ts';
 import { contractsDraftSchema } from './design.ts';
 import { screensDraftSchema } from './screens.ts';
-import { critiqueSchema } from './looks.ts';
+import { critiqueSchema, referencesSchema } from './looks.ts';
 import { auditSchema } from './audit.ts';
 import { pipelineDraftSchema, releaseConfigSchema } from './release.ts';
 import { equipSchema } from './equip.ts';
@@ -60,9 +59,14 @@ export const STEPS = {
     delivers: researchSchema,
   },
   evidence: {
-    role: 'researcher', tools: 'web', artifact: 'datos para decidir la arquitectura o el estilo', usedBy: ['architect', 'designer', 'persona'],
+    role: 'researcher', tools: 'web', artifact: 'datos para una decisión de arquitectura', usedBy: ['architect', 'persona'],
     receives: z.strictObject({ question: questionSchema, charter, stack, sites: z.array(z.string()) }),
     delivers: evidenceDraftSchema,
+  },
+  references: {
+    role: 'researcher', tools: 'web', artifact: 'referencias para el diseño', usedBy: ['designer', 'persona'],
+    receives: z.strictObject({ screen: z.string(), charter }),
+    delivers: referencesSchema,
   },
   equip: {
     role: 'researcher', tools: 'web', artifact: 'conocimiento del negocio', usedBy: ['persona', 'programa'],
@@ -111,6 +115,8 @@ export const STEPS = {
     receives: z.strictObject({ ticket: ticketSchema, decisions, charter, correction: z.string().nullable(), folders, style,
       /** Solo cuando hay que escoger el estilo: letras disponibles y cómo son las pantallas reales del oficio. */
       fonts: z.array(z.string()), references: z.array(evidenceSchema),
+      /** Fotos de las referencias, ya en la copia de trabajo, con qué tomar de cada una. */
+      looks: z.array(z.string()),
       /** El estilo que la persona ya no quiere, y por qué. */
       rejected: z.string().nullable() }),
     delivers: screensDraftSchema,
@@ -208,12 +214,3 @@ export type StepName = keyof typeof STEPS;
 export class InvalidDelivery extends Error {}
 export type Input<S extends StepName> = z.infer<(typeof STEPS)[S]['receives']>;
 export type Output<S extends StepName> = z.infer<(typeof STEPS)[S]['delivers']>;
-
-/** Convierte la entrada validada en el único texto que ve el agente. */
-export function inputText(step: StepName, input: unknown): string {
-  const checked: Record<string, unknown> = STEPS[step].receives.parse(input);
-  return Object.entries(brief(step, checked))
-    .filter(([, value]) => value !== null && !(Array.isArray(value) && value.length === 0))
-    .map(([name, value]) => `## ${name}\n${plain(value)}`)
-    .join('\n\n');
-}
