@@ -10,6 +10,7 @@ import { git } from '../../src/adapters/git.ts';
 import { replyOf, shortcutProblem } from '../../src/core/chat.ts';
 import { configSchema } from '../../src/core/config.ts';
 import { prepareConfig } from '../../src/core/prepare.ts';
+import { nodeIn } from '../found.ts';
 import { after, before } from '../../src/hooks/chat.ts';
 import { asking, config, type Factory, newFactory, newRepo, research, specDraft, write } from '../support.ts';
 
@@ -105,7 +106,7 @@ test('al completar un proyecto nuevo siguen las rutas delicadas y los servicios'
   const service = { name: 'db', image: 'postgres:17-alpine', variables: {}, ready: 'pg_isready' };
   const previous = configSchema.parse({ ...config, gates: [], risk: { high: ['src/dicom/**'], medium: [] }, isolation: { image: 'node:22', services: [service], variables: { DATABASE_URL: 'x' } } });
   const manifest = { scripts: { test: 'node --test' }, dependencies: {}, devDependencies: {} };
-  const made = configSchema.parse(prepareConfig({ manifest, files: [], githubBranch: null, docker: true, playwright: null, previous, unisolated: false }, { business: '', size: '', delicate: '', rules: '', pulls: false, url: '' }).config);
+  const made = configSchema.parse(prepareConfig(nodeIn(manifest, { docker: true, previous }), { business: '', size: '', delicate: '', rules: '', pulls: false, url: '' }).config);
   assert.ok(made.risk.high.includes('src/dicom/**') && made.risk.high.includes('**/auth/**'));
   assert.partialDeepStrictEqual(made.isolation, { services: [{ name: 'db' }], variables: { DATABASE_URL: 'x' } });
 });

@@ -29,7 +29,7 @@ test('el constructor recibe lo que se decidió, no las opciones descartadas ni c
   assert.match(text, /then: Devuelve 5/);
   assert.doesNotMatch(text, /Opción B|https:\/\/uno\.test|requirements|Solo es un cálculo/);
   assert.ok(text.length < JSON.stringify(input).length / 2);
-  assert.match(inputText('tests', { ticket, decisions: [], folders: ['tests/**'], e2e: [], command: 'npm test' }), /title: Sumar/);
+  assert.match(inputText('tests', { ticket, decisions: [], folders: ['tests/**'], e2e: [], names: 'T001-C1: ...', command: 'npm test' }), /title: Sumar/);
   const whole = brief('replan', { ticket }).ticket;
   assert.deepEqual(whole, ticket);
 });

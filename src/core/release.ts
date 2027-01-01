@@ -111,8 +111,16 @@ export const lastLive = (releases: readonly Release[]): Release | undefined => r
 interface Commands {
   readonly setup: string | null;
   readonly gates: readonly { readonly run: string }[];
-  readonly acceptance: { readonly run: string };
-  readonly lessons: { readonly run: string };
+  readonly acceptance: { readonly run: string; readonly paths: readonly string[] };
+  readonly lessons: { readonly run: string; readonly paths: readonly string[] };
 }
-/** Todo lo que un cambio debe pasar, en orden. */
-export const projectCommands = ({ setup, gates, acceptance, lessons }: Commands): string[] => [...(setup === null ? [] : [setup]), ...gates.map(({ run }) => run), lessons.run, acceptance.run];
+/** GitHub corre en Linux, aunque la persona trabaje en Windows. */
+const onLinux = (command: string): string =>
+  command.replaceAll('.venv\\Scripts\\', '.venv/bin/').replace(/^python -m venv/, 'python3 -m venv').replaceAll('gradlew.bat', './gradlew').replaceAll('mvnw.cmd', './mvnw');
+/** Estas herramientas fallan si la carpeta no tiene pruebas, y al comienzo no las tiene. */
+const FAILS_EMPTY = /\b(pytest|go test|cargo test|flutter test|dart test|gradlew?)\b/;
+const ifAny = ({ run, paths }: Commands['lessons']): string =>
+  FAILS_EMPTY.test(run) ? `if [ -n "$(git ls-files ${paths.map((path) => `':(glob)${path}'`).join(' ')})" ]; then ${onLinux(run)}; fi` : run;
+
+/** Todo lo que un cambio debe pasar en GitHub, en orden. */
+export const projectCommands = ({ setup, gates, acceptance, lessons }: Commands): string[] => [...(setup === null ? [] : [setup]), ...gates.map(({ run }) => run)].map(onLinux).concat(ifAny(lessons), ifAny(acceptance));

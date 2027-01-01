@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireDoctor } from './adapters/doctor.ts';
 import { git } from './adapters/git.ts';
 import { inspectProject, saveKnowledge, saveProject } from './adapters/prepare.ts';
-import type { Told } from './core/prepare.ts';
+import { commandsSchema, type Found, type Told } from './core/prepare.ts';
 import { type Equip, resourcesOf } from './core/equip.ts';
 import { saveFound } from './chat.ts';
 import { readJson } from './adapters/files.ts';
@@ -15,7 +15,7 @@ import type { Dependencies } from './workflow/ports.ts';
 const NOTHING: Told = { business: '', size: '', delicate: '', rules: '', pulls: false, url: '' };
 
 /** Los datos del negocio los puede pasar Claude, con lo que la persona le contó: no aprueban nada y ella los lee en la ficha. */
-const toldSchema = z.strictObject({ business: z.string().min(1), size: z.string(), delicate: z.string(), rules: z.string(), pulls: z.boolean(), url: z.string() });
+const toldSchema = z.strictObject({ business: z.string().default(''), size: z.string().default(''), delicate: z.string().default(''), rules: z.string().default(''), pulls: z.boolean().default(false), url: z.string().default(''), commands: commandsSchema.optional() });
 
 async function readTold(file: string): Promise<Told> {
   const told = await readJson(file, toldSchema);
@@ -23,18 +23,26 @@ async function readTold(file: string): Promise<Told> {
   return told;
 }
 
-export async function prepare(log: (message: string) => void, file?: string): Promise<void> {
+/** La segunda vez solo cuentan los comandos: la ficha ya existe. */
+async function toldOf(found: Found, file: string | undefined): Promise<Told> {
   const told = file === undefined ? null : await readTold(file);
-  const repo = (await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim();
-  const found = await inspectProject(repo);
-  if (told === null && found.previous === null) requirePerson();
+  if (found.previous !== null) return { ...NOTHING, commands: told?.commands };
+  if (told?.business === '') throw new Error('Falta `business`: qué negocio es, en qué país y quién usa la aplicación.');
+  if (told !== null) return told;
+  requirePerson();
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
   try {
-    const gaps = await saveProject(repo, found, found.previous === null ? (told ?? (await askProject(terminal, found))) : NOTHING);
-    log(`\nCreé factory.config.json y ficha.md. Léelos.${gaps.length > 0 ? `\n\nPara completar:\n${gaps.map((gap) => `- ${gap}`).join('\n')}` : ''}\n\nCuando estén bien, guárdalos en Git y sigue con: factory revisar\nDespués, para que los agentes aprendan de tu negocio: factory equipar`);
+    return await askProject(terminal, found);
   } finally {
     terminal.close();
   }
+}
+
+export async function prepare(log: (message: string) => void, file?: string): Promise<void> {
+  const repo = (await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim();
+  const found = await inspectProject(repo);
+  const gaps = await saveProject(repo, found, await toldOf(found, file));
+  log(`\nCreé factory.config.json y ficha.md. Léelos.${gaps.length > 0 ? `\n\nPara completar:\n${gaps.map((gap) => `- ${gap}`).join('\n')}` : ''}\n\nCuando estén bien, guárdalos en Git y sigue con: factory revisar\nDespués, para que los agentes aprendan de tu negocio: factory equipar`);
 }
 
 /** Le da a la fábrica lo que le falta saber de este negocio. */

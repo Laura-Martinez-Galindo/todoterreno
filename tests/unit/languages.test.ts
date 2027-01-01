@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import test from 'node:test';
+import { shellCommands } from '../../src/adapters/commands.ts';
+import { git } from '../../src/adapters/git.ts';
+import { inspectProject } from '../../src/adapters/prepare.ts';
+import { configSchema } from '../../src/core/config.ts';
+import { prepareConfig } from '../../src/core/prepare.ts';
+import { redProblem } from '../../src/workflow/acceptance.ts';
+import { type Language, LANGUAGES } from '../languages.ts';
+import { config, delivery, newFactory, newRepo, ticketDraft, untilBuilt, write } from '../support.ts';
+
+/** Los que descargan mucho corren aparte, en GitHub y con LENGUAJES=todos. */
+const QUICK = ['Python', 'Go'];
+const all = process.env['LENGUAJES'];
+const installed = (tool: string): boolean => {
+  try {
+    execFileSync(process.platform === 'win32' ? 'where' : 'which', [tool], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+};
+const skipOf = (name: string, { tool }: Language): string | false => {
+  if (all === undefined ? !QUICK.includes(name) : all !== 'todos' && !all.split(',').includes(name)) return 'corre con LENGUAJES=todos';
+  return installed(tool) ? false : `aquí no está instalado ${tool}`;
+};
+
+/** Lo que `preparar` deja en un proyecto recién creado. */
+async function prepared(files: Language['files']): Promise<ReturnType<typeof configSchema.parse>> {
+  const repo = await newRepo(files);
+  for (const extra of ['package.json', 'src/index.js']) await rm(join(repo, extra));
+  await git(repo, 'commit', '-qam', 'sin Node');
+  const { config: raw, gaps } = prepareConfig({ ...(await inspectProject(repo)), docker: false }, { business: 'x', size: '', delicate: '', rules: '', pulls: false, url: '' });
+  assert.doesNotMatch(gaps.join('\n'), /gitignore/);
+  return configSchema.parse(raw);
+}
+
+for (const [name, language] of Object.entries(LANGUAGES)) {
+  test(`${name}: las pruebas nacen en rojo, detectan el error y pasan con la solución`, { skip: skipOf(name, language), timeout: 900_000 }, async () => {
+    const made = await prepared(language.files);
+    assert.deepEqual(made.gates.map((gate) => gate.name), language.gates);
+    const { separator, paths } = made.acceptance;
+    const factory = await newFactory({
+      tickets: () => ({ tickets: [{ ...ticketDraft, files: [language.solution] }] }),
+      async tests(_, cwd) {
+        await write(cwd, { [language.test]: language.body(`T001${separator}C1`) });
+        return { summary: 'Listas', already: [], offScreen: [], later: [] };
+      },
+      build: (_, cwd, call) => write(cwd, { [language.solution]: language.code(call === 0 ? '-' : '+') }).then(() => delivery),
+    }, { setup: made.setup, gates: made.gates, acceptance: made.acceptance, lessons: made.lessons, profiles: made.profiles, limits: { ...config.limits, minutes: 10 } }, language.files);
+    const commands = shellCommands(10, process.env);
+    Object.assign(factory.deps, { commands });
+    await untilBuilt(factory);
+    const { run } = await factory.ticket();
+    // En varios lenguajes el control de pruebas corre todas, también las de aceptación.
+    assert.match(run.failures[0]?.source ?? '', /aceptación|pruebas/, JSON.stringify(run));
+    assert.equal(run.status, 'ready', JSON.stringify(run));
+    assert.equal(run.failures.length, 1, JSON.stringify(run));
+    // Un nombre que no existe no cuenta como prueba en rojo.
+    const copy = await newRepo({ ...language.files, [language.test]: language.body(`T001${separator}C1`), [language.solution]: language.code('+') });
+    if (made.setup !== null) await commands.run(made.setup, copy);
+    const missing = { id: 'T001', criteria: [{ id: 'C7', given: 'a', when: 'b', then: 'c' }] };
+    assert.match((await redProblem(missing, [], copy, { commands, config: made })) ?? '', /no encontró ninguna prueba|ya pasa/);
+    assert.ok(paths.length > 0);
+  });
+}

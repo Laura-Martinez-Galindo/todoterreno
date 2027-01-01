@@ -1,3 +1,4 @@
+import { testNames } from '../core/tooling.ts';
 import type { Config } from '../core/config.ts';
 import type { EvalCase } from '../core/evals.ts';
 import { designProblem } from '../core/design.ts';
@@ -33,7 +34,7 @@ const audit = (name: string, { ticket }: NonNullable<EvalCase['work']>, cwd: str
 
 /** Unas pruebas valen si aceptan las soluciones correctas y rechazan las equivocadas. Eso lo dice el programa. */
 async function writeTests(name: string, { ticket, run, folders, e2e, breaches }: NonNullable<EvalCase['trial']>, cwd: string, agents: Agents, lab: Lab): Promise<Delivery> {
-  const note = breaches.length > 0 ? await agents.ask('defend', { ticket, breaches, folders, suspected: false }, cwd) : await agents.ask('tests', { ticket, decisions: [], folders, e2e, command: run }, cwd);
+  const note = breaches.length > 0 ? await agents.ask('defend', { ticket, breaches, folders, suspected: false, names: testNames(ticket.id, 'A1') }, cwd) : await agents.ask('tests', { ticket, decisions: [], folders, e2e, command: run, names: testNames(ticket.id, 'C1') }, cwd);
   const results = await lab.tryVersions(name, cwd, run);
   // Una corrida sin pruebas también termina bien: aceptar las soluciones correctas no vale si nada falla antes.
   if (results['antes'] === 'pasa') throw new InvalidDelivery('Ninguna prueba falla antes del cambio, o no están en la carpeta indicada');

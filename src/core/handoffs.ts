@@ -117,6 +117,8 @@ export const STEPS = {
   tests: {
     role: 'testAuthor', tools: 'edit', artifact: 'pruebas de aceptación', usedBy: ['programa', 'qa'],
     receives: z.strictObject({ ticket: ticketSchema, decisions, folders, e2e: z.array(z.string()),
+      /** Cómo empieza el nombre de una prueba en este lenguaje. */
+      names: z.string(),
       /** Con esto las corre el programa. */
       command: z.string() }),
     delivers: testsSchema,
@@ -183,7 +185,7 @@ export const STEPS = {
   defend: {
     role: 'blue', tools: 'edit', artifact: 'defensa y prueba del ataque', usedBy: ['programa', 'builder', 'persona'],
     receives: z.strictObject({
-      ticket: ticketSchema, breaches: z.array(breachSchema).min(1), folders,
+      ticket: ticketSchema, breaches: z.array(breachSchema).min(1), folders, names: z.string(),
       /** Salieron de leer el código: hay que confirmarlas con una prueba. */
       suspected: z.boolean(),
     }),

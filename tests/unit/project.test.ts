@@ -8,6 +8,7 @@ import { configSchema } from '../../src/core/config.ts';
 import { identityProblem } from '../../src/core/identity.ts';
 import { builderPaths, filesOutside } from '../../src/core/policy.ts';
 import { charterText, prepareConfig } from '../../src/core/prepare.ts';
+import { nodeIn } from '../found.ts';
 import { cleanEnv } from '../../src/adapters/process.ts';
 import { charterFor, docsOf, nodeStack } from '../../src/core/project.ts';
 import { tells } from '../../src/core/style.ts';
@@ -66,7 +67,7 @@ const told = { business: 'Floristería en Colombia', size: '', delicate: 'Direcc
 
 test('preparar un proyecto usa los controles que ya tiene y dice lo que falta', () => {
   const manifest = { scripts: { dev: 'next dev', lint: 'eslint .', test: 'vitest run' }, dependencies: { next: '16' }, devDependencies: { vitest: '4', typescript: '5' } };
-  const { config: raw, gaps } = prepareConfig({ manifest, files: ['pnpm-lock.yaml', 'eslint.config.mjs'], githubBranch: 'main', docker: false, playwright: null, previous: null, unisolated: false }, told);
+  const { config: raw, gaps } = prepareConfig(nodeIn(manifest, { files: ['pnpm-lock.yaml', 'eslint.config.mjs'], githubBranch: 'main' }), told);
   const made = configSchema.parse(raw);
   assert.deepEqual(made.gates.map(({ run }) => run), ['pnpm run lint', 'pnpm run test']);
   assert.deepEqual([made.setup, made.app?.url, made.style, made.release?.production?.url], ['pnpm install --frozen-lockfile', 'http://localhost:3000/', 'DESIGN.md', 'https://flor.test']);
@@ -79,7 +80,7 @@ test('preparar un proyecto usa los controles que ya tiene y dice lo que falta', 
 });
 
 test('un proyecto sin ningún control no se puede preparar', () => {
-  assert.throws(() => prepareConfig({ manifest: { scripts: { test: 'echo "Error: no test specified" && exit 1' }, dependencies: {}, devDependencies: {} }, files: [], githubBranch: null, docker: false, playwright: null, previous: null, unisolated: false }, told), /ningún control/);
+  assert.throws(() => prepareConfig(nodeIn({ scripts: { test: 'echo "Error: no test specified" && exit 1' } }), told), /ningún control/);
 });
 
 test('preparar deja una configuración que la fábrica entiende y nunca pisa la que existe', async () => {
@@ -92,7 +93,7 @@ test('preparar deja una configuración que la fábrica entiende y nunca pisa la 
 
 test('con Playwright, preparar separa las pruebas de la aplicación completa', () => {
   const manifest = { scripts: { dev: 'vite', test: 'vitest run' }, dependencies: { vite: '8' }, devDependencies: { vitest: '4', '@playwright/test': '1' } };
-  const { config: raw } = prepareConfig({ manifest, files: ['package-lock.json'], githubBranch: null, docker: false, playwright: null, previous: null, unisolated: false }, told);
+  const { config: raw } = prepareConfig(nodeIn(manifest, { files: ['package-lock.json'] }), told);
   const { acceptance } = configSchema.parse(raw);
   assert.deepEqual(acceptance.e2e, ['tests/acceptance/e2e/**']);
   assert.match(acceptance.run, /--exclude "tests\/acceptance\/e2e\/\*\*".*&& npx playwright test tests\/acceptance\/e2e/);

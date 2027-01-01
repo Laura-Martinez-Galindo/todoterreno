@@ -15,7 +15,7 @@ const PAPERS = ['factory/**', '.factory/**'].map((folder) => `Read(${folder})`);
 
 /** Antes de entregar, el constructor recibe el resultado de los controles que puede ver. Los corre el programa, no él. */
 const selfCheckSettings = ({ gates, lessons, env, isolation, limits: { minutes } }: Config): string => {
-  const plan = JSON.stringify({ gates: [...gates, { name: 'reglas aprendidas', run: lessons.run }], env, isolation, minutes });
+  const plan = JSON.stringify({ gates: [...gates, { name: 'reglas aprendidas', ...lessons }], env, isolation, minutes });
   const hook = { type: 'command', command: process.execPath, args: [join(import.meta.dirname, '..', 'hooks', 'self-check.ts'), plan], timeout: minutes * 60 };
   return JSON.stringify({ hooks: { Stop: [{ hooks: [hook] }] } });
 };

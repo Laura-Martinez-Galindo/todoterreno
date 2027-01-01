@@ -1,8 +1,9 @@
 import type { Decision, Failure, Ticket } from '../core/artifacts.ts';
+import type { Config } from '../core/config.ts';
 import { matches } from '../core/policy.ts';
 import { InvalidDelivery, type Output } from '../core/handoffs.ts';
 import { secretsIn, weakTests } from '../core/inspect.ts';
-import { missingTool } from '../core/tooling.ts';
+import { missingTool, ranNothing, testNames } from '../core/tooling.ts';
 import { type Mutant, mutants, mutantText } from '../core/mutants.ts';
 import { trimOutput } from '../core/prompt.ts';
 import { outsideProblem, setup, Stop } from './gates.ts';
@@ -35,7 +36,7 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
     const unfit = await unfitProblem(ticket, output, [...files], await workspace.diff(base, commit), cwd, workspace, deps);
     if (unfit !== null) return unfit;
     checkDir ??= await openCheck();
-    const idle = await idleProblem(await withTests(ticket, [...files].filter((file) => !seen.has(file)), cwd, workspace), checkDir, { ticket, base }, workspace, deps);
+    const idle = await idleProblem(await withTests(ticket, [...files].filter((file) => !seen.has(file)), cwd, workspace, deps.config.acceptance), checkDir, { ticket, base }, workspace, deps);
     if (idle !== null) return idle;
     for (const file of files) seen.add(file);
     await workspace.combine(checkDir, commit);
@@ -43,7 +44,7 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
     return redProblem(ticket, output.already, checkDir, deps);
   };
   try {
-    await deps.agents.ask('tests', { ticket, decisions: [...decisions], folders, e2e: ticket.profiles.includes('frontend') ? (e2e ?? []) : [], command: deps.config.acceptance.run }, cwd, reject);
+    await deps.agents.ask('tests', { ticket, names: testNames(ticket.id, 'C1', deps.config.acceptance.separator), decisions: [...decisions], folders, e2e: ticket.profiles.includes('frontend') ? (e2e ?? []) : [], command: deps.config.acceptance.run }, cwd, reject);
   } catch (error) {
     // Unas pruebas que no sirven son un problema del ticket: lo recibe el planificador.
     if (error instanceof InvalidDelivery) throw new Stop(error.message);
@@ -54,11 +55,11 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
 
 /** Lo que está mal sin necesidad de correr nada. */
 const unfitProblem = async (ticket: Ticket, { offScreen }: Output<'tests'>, files: readonly string[], diff: string, cwd: string, workspace: Workspace, deps: Dependencies): Promise<string | null> =>
-  (await missingTest(ticket, files, cwd, workspace)) ?? qualityProblem(diff) ?? (await screenProblem(ticket, offScreen, files, cwd, workspace, deps));
+  (await missingTest(ticket, files, cwd, workspace, deps.config.acceptance)) ?? qualityProblem(diff) ?? (await screenProblem(ticket, offScreen, files, cwd, workspace, deps));
 
 /** Los que nombran un criterio. Los demás son ayudas que las pruebas importan, o archivos que el autor ya borró. */
-async function withTests({ id }: Ticket, files: readonly string[], cwd: string, workspace: Workspace): Promise<string[]> {
-  const named = await Promise.all(files.map((file) => workspace.contains(cwd, [file], `${id}-`)));
+async function withTests({ id }: Ticket, files: readonly string[], cwd: string, workspace: Workspace, { separator }: Config['acceptance']): Promise<string[]> {
+  const named = await Promise.all(files.map((file) => workspace.contains(cwd, [file], `${id}${separator}`)));
   return files.filter((_, index) => named[index]);
 }
 
@@ -71,26 +72,26 @@ async function idleProblem(files: readonly string[], cwd: string, { ticket, base
   for (const file of files) {
     await workspace.combine(cwd, base);
     await workspace.place(cwd, file, `${ticket.id}-C0 roto a propósito (((\n`);
-    const { ok } = await commands.run(config.acceptance.run, cwd);
+    const { ok, output } = await commands.run(config.acceptance.run, cwd);
     await workspace.discard(cwd, await workspace.changed(cwd));
-    if (ok) return `El comando de pruebas del proyecto no corre ${file}, así que esas pruebas no comprueban nada. Corre esto: ${config.acceptance.run}. Pásalas a un archivo con el nombre, la carpeta y la herramienta que ese comando sí lee`;
+    if (ok || ranNothing(output)) return `El comando de pruebas del proyecto no corre ${file}, así que esas pruebas no comprueban nada. Corre esto: ${config.acceptance.run}. Pásalas a un archivo con el nombre, la carpeta y la herramienta que ese comando sí lee`;
   }
   return null;
 }
 
-async function missingTest({ id: ticket, criteria }: Ticket, files: readonly string[], cwd: string, workspace: Workspace): Promise<string | null> {
-  for (const { id } of criteria) if (!(await workspace.contains(cwd, files, `${ticket}-${id}`))) return `Falta la prueba del criterio ${ticket}-${id}`;
+async function missingTest({ id: ticket, criteria }: Ticket, files: readonly string[], cwd: string, workspace: Workspace, { separator }: Config['acceptance']): Promise<string | null> {
+  for (const { id } of criteria) if (!(await workspace.contains(cwd, files, `${ticket}${separator}${id}`))) return `Falta la prueba del criterio ${ticket}${separator}${id}`;
   return null;
 }
 
 /** En un ticket con pantalla, lo que ve la persona se prueba usando la aplicación completa. */
 async function screenProblem({ id: ticket, criteria, profiles }: Ticket, offScreen: readonly string[], files: readonly string[], cwd: string, workspace: Workspace, { config }: Dependencies): Promise<string | null> {
-  const { e2e } = config.acceptance;
+  const { e2e, separator } = config.acceptance;
   if (e2e === null || !profiles.includes('frontend')) return null;
   const visible = criteria.filter(({ id }) => !offScreen.includes(id));
   if (visible.length === 0) return 'El ticket tiene pantalla: al menos un criterio debe probarse en la aplicación completa';
   const inApp = files.filter((file) => matches(file, e2e));
-  for (const { id } of visible) if (!(await workspace.contains(cwd, inApp, `${ticket}-${id}`))) return `Falta la prueba E2E de ${ticket}-${id} en ${e2e.join(', ')}. Si no se ve en pantalla, ponlo en \`offScreen\``;
+  for (const { id } of visible) if (!(await workspace.contains(cwd, inApp, `${ticket}${separator}${id}`))) return `Falta la prueba E2E de ${ticket}${separator}${id} en ${e2e.join(', ')}. Si no se ve en pantalla, ponlo en \`offScreen\``;
   return null;
 }
 
@@ -115,6 +116,7 @@ export async function repeat(cwd: string, { commands, config, log }: Dependencie
 
 function resultProblem(name: string, expected: boolean, { ok, output }: { readonly ok: boolean; readonly output: string }): string | null {
   if (ok) return expected ? null : `La prueba de ${name} ya pasa sin haber construido nada, así que no demuestra el cambio. Si solo protege algo que ya funciona, ponlo en \`already\``;
+  if (ranNothing(output)) return `El comando no encontró ninguna prueba que se llame ${name}. Ponlo al comienzo de su nombre`;
   const missing = missingTool(output);
   if (missing !== null) return `La prueba de ${name} no falla porque falte el cambio, sino porque ${missing}. Usa las herramientas que el proyecto ya tiene`;
   return expected ? `Dijiste que ${name} ya se cumple hoy, pero su prueba falla:\n${trimOutput(output)}` : null;
@@ -122,12 +124,12 @@ function resultProblem(name: string, expected: boolean, { ok, output }: { readon
 
 /** Una prueba que ya pasa no demuestra el cambio, salvo que su autor diga que solo protege algo que ya funciona. */
 export async function redProblem({ id: ticket, criteria }: Pick<Ticket, 'id' | 'criteria'>, already: readonly string[], cwd: string, { commands, config }: Pick<Dependencies, 'commands' | 'config'>): Promise<string | null> {
-  const { run, one } = config.acceptance;
+  const { run, one, separator } = config.acceptance;
   if (criteria.every(({ id }) => already.includes(id))) return 'Pusiste todos los criterios en `already`: ninguna prueba demuestra el cambio';
   if (one === null) return (await commands.run(run, cwd)).ok ? 'Las pruebas nuevas pasan sin haber construido nada, así que no demuestran el cambio' : null;
   for (const { id } of criteria) {
-    const result = await commands.run(one.replaceAll('{name}', `${ticket}-${id}`), cwd);
-    const problem = resultProblem(`${ticket}-${id}`, already.includes(id), result);
+    const result = await commands.run(one.replaceAll('{name}', `${ticket}${separator}${id}`), cwd);
+    const problem = resultProblem(`${ticket}${separator}${id}`, already.includes(id), result);
     if (problem !== null) return problem;
   }
   return null;

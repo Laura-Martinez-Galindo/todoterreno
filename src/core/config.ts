@@ -37,6 +37,8 @@ export const configSchema = z.strictObject({
     /** Corre solo las pruebas cuyo nombre contiene `{name}`. Con null se comprueban todas juntas, que es más débil. */
     one: z.string().includes('{name}').nullable().default(null),
     paths,
+    /** Une ticket y criterio en el nombre de cada prueba: `T001-C1`, o `T001_C1` donde el nombre es una función. */
+    separator: z.enum(['-', '_']).default('-'),
     /** Dónde van las pruebas E2E. Si existe, cada criterio que se ve en pantalla debe tener una. */
     e2e: paths.nullable().default(null),
   }),

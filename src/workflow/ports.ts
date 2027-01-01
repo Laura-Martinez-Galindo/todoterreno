@@ -66,8 +66,12 @@ export interface Repository {
 }
 
 export interface Commands {
-  /** `network` solo importa si el proyecto corre aislado: ahí los controles no tienen internet. */
-  run(command: string, cwd: string, options?: { readonly timeoutMs?: number; readonly network?: boolean }): Promise<CommandResult>;
+  /**
+   * `paths`: dónde están las pruebas que corre. Sin ningún archivo ahí no hay nada que correr y se da por bueno:
+   * varios lenguajes fallan con una carpeta vacía.
+   * `network` solo importa si el proyecto corre aislado: ahí los controles no tienen internet.
+   */
+  run(command: string, cwd: string, options?: { readonly timeoutMs?: number; readonly network?: boolean; readonly paths?: readonly string[] | undefined }): Promise<CommandResult>;
 }
 
 export interface Store extends TasteBook {

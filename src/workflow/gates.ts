@@ -25,10 +25,10 @@ export async function setup(cwd: string, { commands, config }: Dependencies): Pr
 export async function runGates(cwd: string, deps: Dependencies, { acceptance: withAcceptance = true, prepared = false } = {}): Promise<Omit<Failure, 'commit'> | null> {
   if (!prepared) await setup(cwd, deps);
   const { gates, lessons, acceptance } = deps.config;
-  const all = [...gates, { name: 'reglas aprendidas', run: lessons.run }, ...(withAcceptance ? [{ name: 'aceptación', run: acceptance.run }] : [])];
+  const all: { name: string; run: string; paths?: readonly string[] }[] = [...gates, { name: 'reglas aprendidas', ...lessons }, ...(withAcceptance ? [{ name: 'aceptación', run: acceptance.run, paths: acceptance.paths }] : [])];
   for (const gate of all) {
     deps.log(`  control: ${gate.name}`);
-    const result = await deps.commands.run(gate.run, cwd);
+    const result = await deps.commands.run(gate.run, cwd, { paths: gate.paths });
     if (!result.ok) return { source: gate.name, detail: trimOutput(result.output) };
   }
   return null;

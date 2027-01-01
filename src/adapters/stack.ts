@@ -4,7 +4,7 @@ import { nodeStack, siteOf } from '../core/project.ts';
 import { git } from './git.ts';
 
 /** De otros lenguajes se muestra el comienzo del archivo donde declaran sus dependencias. */
-const MANIFESTS = /(^|\/)(requirements\.txt|pyproject\.toml|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(\.kts)?|Gemfile|composer\.json|pubspec\.yaml|[^/]+\.csproj)$/;
+export const MANIFESTS = /(^|\/)(requirements[\w-]*\.txt|pyproject\.toml|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(\.kts)?|Gemfile|composer\.json|pubspec\.yaml|[^/]+\.csproj)$/;
 const MAX_FILES = 4;
 const MAX_CHARS = 1500;
 

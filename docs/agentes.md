@@ -117,7 +117,7 @@ Escribe la prueba de cada criterio antes de que exista el código, y la regla qu
 **Nunca puede:** ver la implementación.
 
 ### tests: pruebas de aceptación
-- **Recibe:** `ticket`, `decisions`, `folders`, `e2e`, `command`
+- **Recibe:** `ticket`, `decisions`, `folders`, `e2e`, `names`, `command`
 - **Lo usa:** el programa, QA
 - **Puede:** leer el código y escribir en las carpetas de su paso
 - **Modelo:** opus, esfuerzo bajo
@@ -227,7 +227,7 @@ Comprueba cada sospecha del equipo rojo con una prueba y propone la defensa.
 **Nunca puede:** dar por cierto un hueco que ninguna prueba confirma.
 
 ### defend: defensa y prueba del ataque
-- **Recibe:** `ticket`, `breaches`, `folders`, `suspected`
+- **Recibe:** `ticket`, `breaches`, `folders`, `names`, `suspected`
 - **Lo usa:** el programa, constructor, tú
 - **Puede:** leer el código y escribir en las carpetas de su paso
 - **Modelo:** opus, esfuerzo medio

@@ -11,7 +11,7 @@ import { trimOutput } from '../core/prompt.ts';
  * Corre los controles visibles cuando el constructor cree que terminó. Si uno falla, lo corrige en la misma sesión,
  * con el código que ya leyó, en lugar de gastar otro intento. Las pruebas de aceptación no están aquí: no las puede ver.
  */
-export const planSchema = z.strictObject({ gates: z.array(z.strictObject({ name: z.string(), run: z.string() })), env: z.array(z.string()), isolation: configSchema.shape.isolation, minutes: z.number() });
+export const planSchema = z.strictObject({ gates: z.array(z.strictObject({ name: z.string(), run: z.string(), paths: z.array(z.string()).optional() })), env: z.array(z.string()), isolation: configSchema.shape.isolation, minutes: z.number() });
 const eventSchema = z.object({ cwd: z.string(), stop_hook_active: z.boolean().default(false) });
 
 /** Lo que falla, o null. Deja la carpeta como estaba: lo que genere un control no es trabajo del constructor. */
@@ -20,8 +20,8 @@ export async function selfCheck(cwd: string, { gates, env, isolation, minutes }:
   const before = new Set(await untracked());
   const commands = projectCommands({ env, isolation }, minutes);
   try {
-    for (const { name, run } of gates) {
-      const { ok, output } = await commands.run(run, cwd);
+    for (const { name, run, paths } of gates) {
+      const { ok, output } = await commands.run(run, cwd, { paths });
       if (!ok) return `El control «${name}» falla con tu cambio. Corrige la causa y vuelve a entregar:\n${trimOutput(output)}`;
     }
     return null;

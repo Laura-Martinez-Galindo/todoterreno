@@ -1,19 +1,19 @@
 import type { Config } from './config.ts';
 import { z } from 'zod';
+import { appSchema, configSchema } from './config.ts';
 import { NO_BASE } from './foundation.ts';
-import { imageFor, isWindows } from './isolation.ts';
-
-export const manifestSchema = z.object({
-  scripts: z.record(z.string(), z.string()).default({}),
-  dependencies: z.record(z.string(), z.string()).default({}),
-  devDependencies: z.record(z.string(), z.string()).default({}),
-});
-type Manifest = z.infer<typeof manifestSchema>;
+import { isWindows } from './isolation.ts';
+import { type Manifest, nodePart } from './node-part.ts';
+import { joined, partsOf, type Placed, unwatched } from './parts.ts';
+import type { Part } from './recipes.ts';
 
 export interface Found {
-  /** package.json, o null si el proyecto no es de Node. */
-  readonly manifest: Manifest | null;
   readonly files: readonly string[];
+  /** Los archivos donde cada tecnología declara sus dependencias, con su texto. */
+  readonly texts: Readonly<Record<string, string>>;
+  /** Carpetas que crean las herramientas del proyecto y que Git no ignora. */
+  readonly unignored: readonly string[];
+  readonly windows: boolean;
   /** Rama principal, si el repositorio está en GitHub. */
   readonly githubBranch: string | null;
   /** Si este computador tiene Docker, el código de los agentes corre aislado. */
@@ -34,111 +34,94 @@ export interface Told {
   readonly pulls: boolean;
   /** Dirección donde la ven los usuarios. */
   readonly url: string;
+  readonly commands?: z.infer<typeof commandsSchema> | undefined;
 }
 
+const { setup, gates, acceptance, lessons, contracts, profiles } = configSchema.shape;
+/** Para una tecnología que el programa no conoce, o para corregir lo que dedujo. */
+export const commandsSchema = z.strictObject({
+  setup: setup.optional(), gates: gates.min(1).optional(), acceptance: acceptance.optional(), lessons: lessons.optional(),
+  app: appSchema.optional(), contracts: contracts.optional(), profiles: profiles.optional(),
+});
+
 export const CHARTER_FILE = 'ficha.md';
-const SCRIPTS = [['tipos', ['typecheck', 'type-check', 'types', 'tsc']], ['linter', ['lint']], ['pruebas', ['test:unit', 'test']], ['compilar', ['build']]] as const;
-const MANAGERS = [['pnpm-lock.yaml', 'pnpm', 'pnpm install --frozen-lockfile'], ['yarn.lock', 'yarn', 'yarn install --immutable'], ['bun.lock', 'bun', 'bun install --frozen-lockfile'], ['package-lock.json', 'npm', 'npm ci']] as const;
-const PORTS = [['next', 3000], ['nuxt', 3000], ['astro', 4321], ['@sveltejs/kit', 5173], ['vite', 5173], ['react-scripts', 3000]] as const;
 const SCREENS = ['**/components/**', '**/pages/**', '**/views/**', '**/ui/**', '**/*.css', '**/*.scss', '**/*.tsx', '**/*.jsx', '**/*.vue', '**/*.svelte', '**/*.astro'];
 /** Lo que nadie construye a mano, aunque esté en la raíz. */
 const NEVER = ['!**/.env*', '!.env*', '!node_modules/**'];
 
-type Runner = readonly [run: string, one: string];
-const E2E = 'tests/acceptance/e2e';
-/** Las pruebas de la aplicación completa corren con Playwright, aparte de las demás. */
-const withE2e = ([run, one]: Runner): Runner => [`${run} && npx playwright test ${E2E} --pass-with-no-tests`, `${one} && npx playwright test ${E2E} -g "{name}" --pass-with-no-tests`];
-
-/** `alone`: las de la aplicación completa van aparte, y este comando no debe intentar correrlas. */
-function runnerOf(uses: (name: string) => boolean, typed: boolean, alone = false): Runner {
-  const vitest = alone ? ` --exclude "${E2E}/**"` : '';
-  const jest = alone ? ` --testPathIgnorePatterns "/node_modules/" "/${E2E}/"` : '';
-  if (uses('vitest')) return [`npx vitest run {folder}${vitest} --passWithNoTests`, `npx vitest run {folder}${vitest} -t "{name}" --passWithNoTests`];
-  if (uses('jest')) return [`npx jest {folder}${jest} --passWithNoTests`, `npx jest {folder}${jest} -t "{name}" --passWithNoTests`];
-  const glob = `"{folder}/**/*.test.${typed ? 'ts' : 'js'}"`;
-  return [`node --test ${glob}`, `node --test --test-name-pattern "{name}" ${glob}`];
-}
-
-const inFolder = (command: string, folder: string): string => command.replaceAll('{folder}', folder);
-
-function acceptanceOf(uses: (name: string) => boolean, hasApp: boolean, runner: Runner): { run: string; one: string; paths: string[]; e2e: string[] | null } {
-  const e2e = hasApp && (uses('@playwright/test') || uses('playwright'));
-  const [run, one] = e2e ? withE2e(runnerOf(uses, uses('typescript'), true)) : runner;
-  return { run: inFolder(run, 'tests/acceptance'), one: inFolder(one, 'tests/acceptance'), paths: ['tests/acceptance/**'], e2e: e2e ? [`${E2E}/**`] : null };
-}
-
 /** Lo que hay en un repositorio recién creado: textos y archivos de Git. */
 const PAPER = /(^|\/)(LICEN[CS]E[^/]*|\.git[^/]*|[^/]+\.(md|txt|pdf|png|jpe?g|svg))$/i;
-const EMPTY: Manifest = { scripts: {}, dependencies: {}, devDependencies: {} };
 /** Lo que se conserva al completar la configuración de un proyecto nuevo. */
 const KEPT = ['env', 'charter', 'resources', 'mcp', 'release', 'limits', 'agents'] as const;
 
-const isolationOf = ({ docker, playwright, unisolated }: Found, hasBase: boolean): { image: string; services: []; variables: Record<string, string> } | null => (docker && hasBase && !unisolated ? { image: imageFor(playwright), services: [], variables: {} } : null);
+const isolationOf = ({ docker, unisolated }: Found, { image, cache }: Part): { image: string; services: []; variables: Record<string, string> } | null => (docker && !unisolated && image !== null ? { image, services: [], variables: { ...cache } } : null);
 const RISKY = ['**/auth/**', '**/*auth*', '**/*pago*', '**/*cobr*', '**/*factura*', '**/*checkout*', '**/*payment*', '**/*billing*', '**/migrations/**', '**/middleware.*'];
 /** Las bases de datos y las rutas delicadas que ya se escribieron siguen ahí al completar la configuración. */
 function withServices(fresh: ReturnType<typeof isolationOf>, previous: Found['previous']): Config['isolation'] {
   const before = previous?.isolation ?? null;
   if (isWindows(before)) return before;
-  return fresh === null || before === null ? fresh : { ...fresh, services: before.services, variables: before.variables };
+  return fresh === null || before === null ? fresh : { ...fresh, services: before.services, variables: { ...fresh.variables, ...before.variables } };
 }
 /** Sin base todavía no se escoge: un null aquí se leería después como una decisión de la persona. */
 const undecided = ({ unisolated }: Found): null | undefined => (unisolated ? null : undefined);
 const riskyOf = (previous: Found['previous']): string[] => [...new Set([...(previous?.risk.high ?? []), ...RISKY])];
 const keptFrom = (previous: Found['previous']): object => (previous === null ? {} : Object.fromEntries(KEPT.filter((name) => name in previous).map((name) => [name, previous[name]])));
 
-function manifestOf({ manifest, files }: Found): Manifest {
-  if (manifest !== null) return manifest;
-  if (files.every((name) => name === '' || PAPER.test(name))) return EMPTY;
-  throw new Error('Todavía solo sé preparar proyectos con package.json. Para otro lenguaje, copia el factory.config.json de la fábrica y cambia los comandos.');
+/** Un repositorio donde todavía no hay nada que preparar. */
+const isBlank = (files: readonly string[]): boolean => files.every((name) => name === '' || PAPER.test(name));
+const NODE_BASE: Manifest = { scripts: { test: 'node --test' }, dependencies: {}, devDependencies: {} };
+const UNKNOWN = 'No reconozco la tecnología de este proyecto. Busca en su documentación oficial cómo se instala y cómo corre sus pruebas, escribe esos comandos en `commands` dentro de un archivo .json y corre: factory preparar --archivo <archivo>. El formato está en docs/tecnologias.md de la fábrica';
+
+/** Una tecnología que el programa no conoce, con los comandos que alguien buscó. */
+function unknownPart({ gates: given, acceptance: accepts, lessons: learned }: NonNullable<Told['commands']> = {}, problem: string): Part {
+  if (given === undefined || accepts === undefined || learned === undefined) throw new Error(problem);
+  return { name: 'otra', setup: null, gates: given, acceptance: accepts, lessons: learned, rules: [], makes: [], image: null, cache: {}, screens: [], expected: [] };
 }
 
-/** Configuración de un proyecto de Node a partir de lo que ya tiene, y lo que la persona debe completar. */
+/** Lo que se encontró en el proyecto, o null si solo se pueden usar los comandos que dio la persona. */
+function wholeOf(found: Found, { commands }: Told): { readonly whole: Part; readonly parts: Placed[]; readonly problems: string[] } {
+  const { parts, problems } = partsOf(found);
+  if (parts.length > 0) return { whole: joined(parts), parts, problems };
+  // Un proyecto vacío se completa después; mientras tanto, estos comandos no corren.
+  if (problems.length === 0 && isBlank(found.files)) return { whole: { ...nodePart(NODE_BASE, found, null), gates: [] }, parts, problems: [] };
+  return { whole: unknownPart(commands, problems[0] ?? UNKNOWN), parts, problems: [] };
+}
+
+/** Sin una aplicación web, una carpeta con pantallas también puede tener lógica: las dos partes la tocan. */
+const profilesOf = (screens: readonly string[], web: boolean): Config['profiles'] => ({
+  backend: { paths: ['**', ...(web ? screens.map((pattern) => `!${pattern}`) : []), ...NEVER], skills: ['factory:backend'] },
+  ...(screens.length === 0 ? {} : { frontend: { paths: [...screens, ...NEVER], skills: ['factory:frontend'] } }),
+});
+const screensOf = (app: unknown, { screens }: Part): readonly string[] => (app === null ? screens : [...new Set([...SCREENS, ...screens])]);
+
+/** Configuración a partir de lo que el proyecto ya tiene, y lo que la persona debe completar. */
 export function prepareConfig(found: Found, told: Told): { readonly config: object; readonly gaps: string[] } {
-  const { files, githubBranch, previous } = found;
-  const manifest = manifestOf(found);
-  const { scripts } = manifest;
-  const uses = (name: string): boolean => name in manifest.dependencies || name in manifest.devDependencies;
-  const [, manager, setup] = MANAGERS.find(([lock]) => files.includes(lock)) ?? [null, 'npm', null];
-  const gates = gatesOf(scripts, manager);
+  const { githubBranch, previous } = found;
+  const { whole, parts, problems } = wholeOf(found, told);
+  const { commands = {} } = told;
+  const { app = null, gates = [] } = { ...whole, ...commands };
+  const screens = screensOf(app, whole);
   const built = gates.length > 0;
-  if (!built && manifest !== EMPTY) throw new Error('El proyecto no tiene ningún control: ni tipos, ni linter, ni pruebas. Agrega al menos uno a `scripts` en package.json; sin eso nadie puede saber si un cambio sirve.');
-  const runner = runnerOf(uses, uses('typescript'));
-  const app = appOf(scripts, manager, uses);
-  const isolation = withServices(isolationOf(found, built), previous);
   const config = {
-    claude: 'claude', charter: CHARTER_FILE, setup, gates,
-    style: app === null ? null : 'DESIGN.md',
-    acceptance: acceptanceOf(uses, app !== null, runner),
-    lessons: { run: inFolder(runner[0], 'tests/lessons'), paths: ['tests/lessons/**'] },
-    contracts: ['**/contracts/**', ...files.filter((name) => /^(eslint\.config\.\w+|\.eslintrc.*|\.dependency-cruiser\.\w+)$/.test(name))],
-    profiles: {
-      backend: { paths: ['**', ...(app === null ? [] : SCREENS.map((pattern) => `!${pattern}`)), ...NEVER], skills: ['factory:backend'] },
-      ...(app === null ? {} : { frontend: { paths: [...SCREENS, ...NEVER], skills: ['factory:frontend'] } }),
-    },
-    app,
-    isolation,
+    claude: 'claude', charter: CHARTER_FILE, setup: whole.setup, gates,
+    style: screens.length === 0 ? null : 'DESIGN.md',
+    acceptance: whole.acceptance, lessons: whole.lessons,
+    contracts: ['**/contracts/**', ...whole.rules.filter((rule) => rule.includes('*') || found.files.includes(rule))],
+    profiles: profilesOf(screens, app !== null),
+    isolation: built ? withServices(isolationOf(found, whole), previous) : undecided(found),
     release: releaseOf(githubBranch, told),
     risk: { high: riskyOf(previous), medium: ['**'] },
     limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 120_000, minutes: 20, usdPerSession: 10 },
     ...keptFrom(previous),
+    ...commands,
+    app,
   };
-  if (built) return { config, gaps: gapsOf(gates.map(({ name }) => name), config) };
-  return { config: { ...config, isolation: undecided(found) }, gaps: [NO_BASE] };
+  if (!built) return { config, gaps: [NO_BASE] };
+  return { config, gaps: [...ignoreGap(found, whole), ...problems, ...unwatched(parts), ...partsGap(parts), ...lockGap(whole), ...appGap(app, whole), ...isolationGaps(found, config.isolation ?? null), ...releaseGap(config.release)] };
 }
-
-const gatesOf = (scripts: Manifest['scripts'], manager: string): { name: string; run: string }[] =>
-  SCRIPTS.flatMap(([name, options]) => {
-    const script = options.find((option) => option in scripts && !scripts[option]?.includes('no test specified'));
-    return script === undefined ? [] : [{ name, run: `${manager} run ${script}` }];
-  });
 
 const releaseOf = (branch: string | null, { pulls, url }: Told): { branch: string; production: object | null } | null =>
   pulls && branch !== null ? { branch, production: url === '' ? null : { run: null, url, version: null, rollback: null } } : null;
-
-function appOf(scripts: Manifest['scripts'], manager: string, uses: (name: string) => boolean): { start: string; url: string } | null {
-  const port = PORTS.find(([name]) => uses(name))?.[1];
-  return 'dev' in scripts && port !== undefined ? { start: `${manager} run dev`, url: `http://localhost:${port}/` } : null;
-}
 
 const isolationGap = (isolation: Config['isolation']): string =>
   isolation === null
@@ -147,14 +130,22 @@ const isolationGap = (isolation: Config['isolation']): string =>
       ? 'El código de los agentes correrá con otra cuenta de Windows, sin entrar a tu carpeta. Prepárala una vez: factory aislar'
       : `El código de los agentes correrá en un contenedor de Docker, sin ver tus archivos. Descarga su imagen una vez: docker pull ${isolation.image}`;
 
-const gapsOf = (names: readonly string[], { setup, app, release, acceptance, isolation }: { isolation: Config['isolation']; setup: string | null; acceptance: { e2e: string[] | null }; app: object | null; release: { production: object | null } | null }): string[] => [
-  ...SCRIPTS.slice(0, 3).filter(([name]) => !names.includes(name)).map(([name]) => `No encontré el control «${name}». Sin él, ese tipo de error pasa sin que nadie lo note`),
-  ...(setup === null ? ['No hay un archivo que fije las versiones, como package-lock.json. Cada instalación puede ser distinta'] : []),
-  ...(app !== null && acceptance.e2e === null ? ['El proyecto no tiene Playwright. Sin él, lo que se ve en pantalla solo lo comprueba QA, no una prueba que quede guardada. Instala `@playwright/test`, crea su `playwright.config` con `testDir` en la raíz y corre `preparar` otra vez'] : []),
-  ...(app === null ? ['No sé cómo se abre la aplicación. Si tiene pantallas, completa `app` para que QA la use'] : []),
-  isolationGap(isolation),
-  ...(release === null ? ['Los cambios se quedan en este computador: no se abren pull requests'] : release.production === null ? [] : ['Supuse que el servicio publica solo al recibir la rama principal. Si no, completa `release.production.run`', 'Completa `release.production.version` y `rollback`: sin ellos no se comprueba qué versión quedó ni se puede volver atrás']),
-];
+const ignoreGap = ({ unignored }: Found, { makes }: Part): string[] => {
+  const loose = makes.filter((folder) => unignored.includes(folder));
+  return loose.length === 0 ? [] : [`Agrega esto a .gitignore antes de seguir, o la fábrica creerá que el constructor lo escribió: ${loose.join(', ')}`];
+};
+const partsGap = (parts: readonly Placed[]): string[] => (parts.length < 2 ? [] : [`El proyecto tiene ${parts.length} partes: ${parts.map(({ name, folder }) => (folder === '' ? name : `${name} en ${folder}`)).join(', ')}. Los controles cubren todas, pero las pruebas de aceptación corren solo en ${(parts.find(({ app }) => app != null) ?? parts[0])?.name ?? ''}. Cámbialo en \`acceptance\` si lo importante está en otra`]);
+const isolationGaps = ({ docker, unisolated }: Found, isolation: Config['isolation']): string[] => [isolationGap(isolation), ...(docker && !unisolated && isolation === null ? ['Tienes Docker, pero ninguna imagen oficial trae todo lo que este proyecto usa. Para aislarlo, arma una y ponla en `isolation.image`'] : [])];
+
+const lockGap = ({ setup: install, name }: Part): string[] => (install === null && name === 'Node' ? ['No hay un archivo que fije las versiones, como package-lock.json. Cada instalación puede ser distinta'] : []);
+function appGap(app: unknown, { acceptance: { e2e } }: Part): string[] {
+  if (app === null) return ['No sé cómo se abre la aplicación. Si tiene pantallas, completa `app` para que QA la use'];
+  return e2e == null ? ['El proyecto no tiene Playwright. Sin él, lo que se ve en pantalla solo lo comprueba QA, no una prueba que quede guardada. Instala `@playwright/test`, crea su `playwright.config` con `testDir` en la raíz y corre `preparar` otra vez'] : [];
+}
+function releaseGap(release: ReturnType<typeof releaseOf>): string[] {
+  if (release === null) return ['Los cambios se quedan en este computador: no se abren pull requests'];
+  return release.production === null ? [] : ['Supuse que el servicio publica solo al recibir la rama principal. Si no, completa `release.production.run`', 'Completa `release.production.version` y `rollback`: sin ellos no se comprueba qué versión quedó ni se puede volver atrás'];
+}
 
 /** Ficha corta: solo lo que el código no dice. */
 export const charterText = ({ business, size, delicate, rules }: Told): string =>

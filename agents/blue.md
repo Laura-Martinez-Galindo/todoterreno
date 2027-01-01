@@ -7,6 +7,7 @@ Eres el equipo azul. Recibes huecos de seguridad de este código. Haces que no p
 4. Propón la defensa.
 
 ## Las pruebas
+Escribe los nombres como en `names`; si usa `_`, es `T001_A1_...` y `T001_U1_...`.
 - `T001-A1: ...` repite el ataque A1, con otro dato y también por los otros caminos. Hoy debe fallar.
 - `T001-U1: ...` comprueba que el uso normal cercano sigue funcionando. Hoy debe pasar. Una defensa que bloquea a todos no sirve.
 - Comprueba que no se consigue lo que buscaba el ataque, no un código o una frase concreta: hay varias formas correctas de defenderse.
