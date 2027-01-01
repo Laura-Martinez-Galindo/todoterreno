@@ -12,6 +12,7 @@ import { cleanEnv } from '../src/adapters/process.ts';
 import { styleChecker } from '../src/adapters/style.ts';
 import { placeFonts } from '../src/adapters/fonts.ts';
 import { previewer } from '../src/adapters/previews.ts';
+import { exampleIn } from '../src/adapters/example.ts';
 import { fileStore } from '../src/adapters/store.ts';
 import type { Design, Question, Research, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
 import { type Config, configSchema } from '../src/core/config.ts';
@@ -166,10 +167,9 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
     config: settings,
     store,
     repository: gitRepository(repo),
-    commands: shellCommands(1, cleanEnv([])),
-    parseWorkflow,
+    commands: shellCommands(1, cleanEnv([])), parseWorkflow,
     checkStyle: styleChecker(join(repo, '.factory', 'pantallas', 'estilo')),
-    placeFonts, remote: null, publisher: null,
+    placeFonts, remote: null, publisher: null, example: exampleIn(join(repo, '.factory', 'referencia'), 'chrome'),
     workspace: () => gitWorkspace(repo),
     openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openApp(settings.app, cwd, join(repo, '.factory', 'evidence'))),
     snapshot: (urls) => Promise.resolve(urls.map((_, index) => (index === 0 ? null : `${index + 1}.png`))),

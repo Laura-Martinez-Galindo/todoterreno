@@ -129,6 +129,8 @@ Si la pantalla es para mirar datos, vender, hacer un trámite, usar en el celula
 
 Mientras escoges el estilo solo se dibuja una pantalla; las demás esperan.
 
+**Si tienes una captura de algo que te gusta**, `factory estilo "qué te gusta de ahí" --archivo captura.png`. El programa mide sus colores y cuánto ocupa cada uno. Una de las tres propuestas toma de ahí colores, letra y espacios; las otras dos, solo el carácter. Ninguna copia logos, textos ni imágenes. La captura queda en `.factory`, que no va a Git.
+
 **Si el estilo no te gusta**, `factory estilo "qué no te gusta"`, o díselo a Claude Code. La siguiente pantalla sin construir propone tres estilos nuevos y el que escojas reemplaza al anterior. Tus aprobaciones se conservan. Si ya todo está construido, queda como un trabajo nuevo.
 
 **Después de construir**, el programa mide igual la primera pantalla real. Lo que no se lee o se corta lo revisa QA; lo que solo parece plantilla te lo avisa al aprobar el cambio, sin bloquearlo.

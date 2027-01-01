@@ -34,12 +34,13 @@ export async function writeStyle(state: State, ticket: string, deps: Dependencie
 }
 
 /** La persona quiere que se vea distinto. La siguiente pantalla sin construir propone otros estilos; si no queda ninguna, es un trabajo nuevo. */
-export async function restyle(reason: string, deps: Dependencies): Promise<void> {
+export async function restyle(reason: string, deps: Dependencies, picture?: string): Promise<void> {
   if (deps.config.style === null) throw new Error('Este proyecto no guarda su estilo. Agrega `"style": "DESIGN.md"` en factory.config.json y guárdalo en Git.');
   const state = await deps.store.state(deps.config);
-  const wish: Restyle = { reason };
+  const wish: Restyle = { reason, ...(picture === undefined ? {} : { example: await deps.example.save(picture) }) };
   await deps.store.saveRestyle(wish);
-  await propose({ about: 'pantallas', text: reason }, deps.store);
+  // Con una captura, el motivo habla de ella y solo no dice nada.
+  if (picture === undefined) await propose({ about: 'pantallas', text: reason }, deps.store);
   // Las que se dibujaron en un cambio anterior ya no cuentan como nuevas.
   for (const screens of state.screens.filter((entry) => entry.restyle === true)) await deps.store.saveScreens({ ...screens, restyle: false });
   const { draft } = state.style;

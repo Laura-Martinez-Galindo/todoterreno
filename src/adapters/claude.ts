@@ -80,9 +80,10 @@ export function claudeAgents(config: Config, engine: string, log: (message: stri
     meter.usd += reply.total_cost_usd;
     if (step === 'build') log(`  autocontrol: ${await selfCheckNote(cwd).catch(() => 'sin datos')}`);
     log(`  costo: ${reply.total_cost_usd.toFixed(2)} USD`);
+    const { read, searched } = readChars(result.stdout);
     await record?.({
       at: new Date().toISOString(), step, role: STEPS[step].role, attempt, usd: reply.total_cost_usd,
-      seconds: Math.round(reply.duration_ms / 1000), given: instructions.length + prompt.length - code, read: readChars(result.stdout) + code,
+      seconds: Math.round(reply.duration_ms / 1000), given: instructions.length + prompt.length - code, read: read + code, searched,
     });
     if (result.code !== 0 || reply.is_error) throw failure(result.stdout, `El paso ${step} falló: ${reply.result ?? 'sin detalle'}`);
     return reply.structured_output;

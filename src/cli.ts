@@ -45,7 +45,7 @@ const HELP = `Uso: factory <comando>
   sugerir <id>       Lo que Claude Code propone agregar a algo que vas a aprobar: --archivo <sugerencias.json>
   recordar           Lo que ya corregiste o pediste siempre. Para agregar: --archivo <gusto.json>; después te pregunta dónde vale
   olvidar <id>       Quita uno de esos
-  estilo "<motivo>"  No te gusta cómo se ve: te propone tres estilos nuevos y reemplaza el que tenías
+  estilo "<motivo>"  No te gusta cómo se ve: te propone tres estilos nuevos y reemplaza el que tenías. Con --archivo <captura>, parte de algo que te guste
   volver "<motivo>"  Lo último publicado está mal: te ofrece volver a la versión anterior
   anotar "<idea>"    Deja algo en la bandeja para planearlo después. No gasta
   estado             Todo lo que falta, y quién debe hacerlo
@@ -159,10 +159,10 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
     if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué está mal en lo publicado.');
     await reject(reason, deps);
   },
-  estilo: async (deps, reason) => {
+  estilo: async (deps, reason, file) => {
     if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué no te gusta de cómo se ve.');
     await requireDoctor(deps.repo, deps.config);
-    await restyle(reason, deps);
+    await restyle(reason, deps, file);
     await proceed(deps);
   },
   salud: health,

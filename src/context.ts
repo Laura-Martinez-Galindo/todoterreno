@@ -14,6 +14,7 @@ import { projectCommands, shellCommands } from './adapters/commands.ts';
 import { publisher } from './adapters/publisher.ts';
 import { copiesFolder } from './adapters/sandbox.ts';
 import { saveSession } from './adapters/sessions.ts';
+import { exampleIn } from './adapters/example.ts';
 import { snapshotter } from './adapters/snapshots.ts';
 import { styleChecker } from './adapters/style.ts';
 import { placeFonts } from './adapters/fonts.ts';
@@ -27,6 +28,7 @@ export interface Context extends Dependencies {
 export async function openContext(cwd: string, log: (message: string) => void): Promise<Context> {
   const repo = (await git(cwd, 'rev-parse', '--show-toplevel')).trim();
   const config = await loadConfig(repo, 'HEAD');
+  const browser = config.app?.browser ?? 'chrome';
   const store = fileStore(repo, join(engine, 'skills'), config);
   return {
     repo,
@@ -39,8 +41,9 @@ export async function openContext(cwd: string, log: (message: string) => void): 
     remote: config.release === null ? null : gitHub(repo, config.release),
     // Publicar corre un comando que aprobó la persona, no código de un agente: es el único que recibe sus claves.
     publisher: config.release?.production == null ? null : publisher(config.release.production, shellCommands(config.limits.minutes, ENV), repo),
-    preview: previewer(config.app?.browser ?? 'chrome', join(repo, '.factory', 'pantallas')),
-    snapshot: snapshotter(config.app?.browser ?? 'chrome'),
+    preview: previewer(browser, join(repo, '.factory', 'pantallas')),
+    snapshot: snapshotter(browser),
+    example: exampleIn(join(repo, '.factory', 'referencia'), browser),
     agents: claudeAgents(config, engine, log, { record: (session) => saveSession(repo, session), tastes: () => store.tastes() }),
     commands: projectCommands(config, config.limits.minutes),
     repository: gitRepository(repo),

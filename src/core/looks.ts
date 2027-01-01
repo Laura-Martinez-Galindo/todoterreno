@@ -125,8 +125,15 @@ export const critiqueText = ({ problems }: Critique): string | null =>
   problems.some(({ weight }) => weight === 'grave') ? problems.map(({ file, sees, change, weight }) => `- ${file} (${weight}): ${sees} Cambio: ${change}`).join('\n') : null;
 
 /** La persona pidió otro estilo. Se borra cuando aprueba el nuevo. */
-export const restyleSchema = z.strictObject({ reason: text(2000) });
+export const restyleSchema = z.strictObject({
+  reason: text(2000),
+  /** Colores medidos en la captura que mandó como ejemplo. */
+  example: z.string().optional(),
+});
 export type Restyle = z.infer<typeof restyleSchema>;
+
+export const exampleText = (path: string, colors: string): string =>
+  `${path}: captura que mandó la persona de algo que le gusta. Colores medidos y cuánto ocupan: ${colors}. La opción 1 toma de ahí los colores, el tipo de letra, los espacios y las esquinas, con el trabajo de este negocio. Las otras dos toman solo su carácter. No copies su logo, sus textos ni sus imágenes.`;
 
 /** Si ya no queda ninguna pantalla por construir, cambiar el estilo es un trabajo nuevo. */
 export const restyleRequest = (reason: string): string =>

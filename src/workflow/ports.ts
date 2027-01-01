@@ -11,7 +11,7 @@ import type { Style } from '../core/style.ts';
 import type { Screens } from '../core/screens.ts';
 import type { Look, Restyle } from '../core/looks.ts';
 import type { TasteBook } from './tastes.ts';
-import type { Browser, OpenApp } from './open-app.ts';
+import type { Browser, Example, OpenApp } from './open-app.ts';
 import type { Whole } from '../core/whole.ts';
 
 interface CommandResult {
@@ -163,6 +163,7 @@ export interface Dependencies {
   readonly openApp: (cwd: string) => Promise<OpenApp | { readonly problem: string } | null>;
   readonly preview: Preview;
   readonly snapshot: Snapshot;
+  readonly example: Example;
   readonly checkFacts: CheckFacts;
   readonly log: (message: string) => void;
 }

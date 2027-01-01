@@ -141,10 +141,12 @@ test('un estilo que no gustó se cambia antes de construir, y el nuevo reemplaza
   await factory.advance();
   await factory.answer('review-style');
   for (const round of [1, 2]) {
-    await restyle('Parece de un banco', factory.deps);
+    // La segunda vez manda una captura de algo que le gusta.
+    await restyle('Parece de un banco', factory.deps, round === 2 ? join(factory.repo, '.factory', 'pantallas', 'T001', '1-computador.png') : undefined);
     await factory.advance();
     assert.ok(!factory.calls.some(({ step }) => step === 'build'));
     assert.match(ask(factory, 'screens')[round] ?? '', /## fonts[^]*## rejected\n[^]*Parece de un banco[^]*name: /);
+    assert.equal(/persona\.png: captura que mandó la persona[^]*#[\da-f]{6} \d+ %/.test(ask(factory, 'screens')[round] ?? ''), round === 2);
     await factory.answer('choose-screen', { accept: true, choice: '2' });
     await factory.advance();
     await factory.answer('review-style');

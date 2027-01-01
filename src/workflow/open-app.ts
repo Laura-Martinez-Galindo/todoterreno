@@ -26,3 +26,11 @@ export interface OpenApp {
   keep(name: string, files: readonly string[]): Promise<void>;
   close(): Promise<void>;
 }
+
+/** La captura de algo que le gusta a la persona. */
+export interface Example {
+  /** La guarda y devuelve sus colores medidos. */
+  save(file: string): Promise<string>;
+  /** La copia en esa carpeta y devuelve su nombre. null si no está en este computador. */
+  place(folder: string): Promise<string | null>;
+}

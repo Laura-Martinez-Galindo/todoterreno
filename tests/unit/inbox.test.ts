@@ -76,12 +76,13 @@ test('cuenta lo que leyó un agente y separa lo que le dio la fábrica', () => {
   const line = (value: unknown) => JSON.stringify(value);
   const stdout = [
     line({ type: 'system' }),
-    line({ type: 'user', message: { content: [{ type: 'tool_result', content: 'x'.repeat(30) }] } }),
+    line({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a', name: 'Grep', input: {} }, { type: 'tool_use', id: 'b', name: 'Read', input: {} }] } }),
+    line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'a', content: 'x'.repeat(30) }] } }),
     line({ type: 'user', message: { content: [{ type: 'tool_result', content: [{ type: 'text', text: 'y'.repeat(12) }, { type: 'image', source: {} }] }] } }),
     line({ type: 'user', message: { content: 'hola' } }),
     line({ type: 'result', is_error: false, total_cost_usd: 0.5, structured_output: { a: 1 } }),
   ].join('\n');
-  assert.equal(readChars(stdout), 42);
+  assert.deepEqual(readChars(stdout), { read: 42, searched: 30 });
   assert.deepEqual([resultOf(stdout)?.total_cost_usd, resultOf(stdout)?.structured_output], [0.5, { a: 1 }]);
   assert.equal(resultOf('cortado'), undefined);
 });

@@ -78,6 +78,7 @@ Lo que ella corrige una vez no debería tener que repetirlo. Propón guardarlo c
 - Al escoger puede mezclar: «2, con los colores de la 1».
 - Si no le gusta ninguna, pídele una frase sobre qué no le gusta y que la escriba en la pregunta: salen otras tres.
 - Si lo que no le gusta es el estilo ya aprobado, o cómo se ve todo, usa `estilo` con sus palabras. No edites `DESIGN.md` ni los dibujos.
+- Si te muestra una captura de algo que le gusta, pídele la ruta del archivo y corre `estilo "<qué le gusta de ahí>" --archivo <ruta>`: el programa mide sus colores y una de las tres propuestas parte de ella. La captura no va a Git.
 
 ## Lo que no haces tú
 

@@ -1,5 +1,5 @@
 import { type Input, InvalidDelivery, type Output } from '../core/handoffs.ts';
-import { critiqueText, defaultSigns, fontList, lookFaults, lookHabits, sameLook } from '../core/looks.ts';
+import { critiqueText, defaultSigns, exampleText, fontList, lookFaults, lookHabits, sameLook } from '../core/looks.ts';
 import { PROPOSALS, type Screens } from '../core/screens.ts';
 import type { State } from '../core/state.ts';
 import { tells } from '../core/style.ts';
@@ -21,7 +21,7 @@ export async function proposeScreens(state: State, id: string, deps: Dependencie
   deps.log(`Diseñador: dibuja tres pantallas para ${id}`);
   const { draft, pages } = await withWorkspace(deps, async (workspace) => {
     const cwd = await workspace.open(await deps.repository.head());
-    return drawn(id, { ...rest, looks: await photographed(looks, cwd, deps) }, cwd, workspace, deps);
+    return drawn(id, { ...rest, looks: [...(await shown(state, cwd, deps)), ...(await photographed(looks, cwd, deps))] }, cwd, workspace, deps);
   });
   const extra = { ...(rest.references.length === 0 ? {} : { references: rest.references }), ...(looks.length === 0 ? {} : { looks }), ...(state.style.restyle === null ? {} : { restyle: true }) };
   await deps.store.saveScreens({ ...draft, ...extra, id, choice: null, note: '', correction: null } satisfies Screens, pages);
@@ -60,6 +60,12 @@ async function photographed(looks: Inspirations, cwd: string, deps: Dependencies
   if (looks.length === 0) return [];
   const taken = await deps.snapshot(looks.map(({ url }) => url), `${cwd}/${PROPOSALS}/referencias`);
   return looks.flatMap(({ shows, take, avoid }, index) => (taken[index] == null ? [] : [`${PROPOSALS}/referencias/${taken[index]}: ${shows} Toma: ${take} No copies: ${avoid}`]));
+}
+
+async function shown({ style: { restyle } }: State, cwd: string, { example }: Dependencies): Promise<string[]> {
+  if (restyle?.example === undefined) return [];
+  const name = await example.place(`${cwd}/${PROPOSALS}/referencias`);
+  return name === null ? [] : [exampleText(`${PROPOSALS}/referencias/${name}`, restyle.example)];
 }
 
 async function drawn(id: string, input: Input<'screens'>, cwd: string, workspace: Workspace, deps: Dependencies): Promise<Opened> {

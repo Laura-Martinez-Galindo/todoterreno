@@ -18,7 +18,9 @@ const toolResults = z.object({
   type: z.literal('user'),
   message: z.object({ content: z.array(z.unknown()) }),
 });
-const toolResult = z.object({ type: z.literal('tool_result'), content: z.union([z.string(), z.array(z.unknown())]) });
+const toolResult = z.object({ type: z.literal('tool_result'), content: z.union([z.string(), z.array(z.unknown())]), tool_use_id: z.string().optional() });
+const toolUses = z.object({ type: z.literal('assistant'), message: z.object({ content: z.array(z.unknown()) }) });
+const searchUse = z.object({ type: z.literal('tool_use'), id: z.string(), name: z.enum(['Grep', 'Glob']) });
 
 const lines = (stdout: string): unknown[] =>
   stdout.split('\n').flatMap((line): unknown[] => {
@@ -40,11 +42,14 @@ export function planBackAt(stdout: string): Date | null {
   return last?.status === 'rejected' && last.resetsAt !== undefined ? new Date(last.resetsAt * 1000) : null;
 }
 
-/** Caracteres que el agente leyó con sus herramientas: archivos del proyecto o páginas. Lo que le dio la fábrica no cuenta. */
-export const readChars = (stdout: string): number =>
-  lines(stdout)
-    .flatMap((line) => toolResults.safeParse(line).data?.message.content ?? [])
-    .reduce<number>((total, part) => total + length(toolResult.safeParse(part).data?.content ?? ''), 0);
+/** Caracteres que el agente leyó con sus herramientas: archivos del proyecto o páginas. Lo que le dio la fábrica no cuenta. `searched` es la parte que se fue en buscar dónde está algo. */
+export function readChars(stdout: string): { readonly read: number; readonly searched: number } {
+  const all = lines(stdout);
+  const searches = new Set(all.flatMap((line) => toolUses.safeParse(line).data?.message.content ?? []).flatMap((part) => searchUse.safeParse(part).data?.id ?? []));
+  const results = all.flatMap((line) => toolResults.safeParse(line).data?.message.content ?? []).flatMap((part) => toolResult.safeParse(part).data ?? []);
+  const count = (items: typeof results): number => items.reduce((total, { content }) => total + length(content), 0);
+  return { read: count(results), searched: count(results.filter(({ tool_use_id: id }) => id !== undefined && searches.has(id))) };
+}
 
 /** El motivo que da Claude Code, como falta de saldo o de sesión; si no lo hay, el comienzo de la salida. */
 export function failureReason(stdout: string, stderr: string): string {

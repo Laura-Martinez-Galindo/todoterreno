@@ -15,6 +15,8 @@ export const sessionSchema = z.object({
   given: z.int(),
   /** Caracteres que el agente leyó por su cuenta: código, o páginas si es el investigador. */
   read: z.int(),
+  /** De lo que leyó, cuánto fue buscar dónde está algo. Las sesiones viejas no lo dicen. */
+  searched: z.int().optional(),
 });
 export type Session = z.infer<typeof sessionSchema>;
 
@@ -78,6 +80,13 @@ function advice(roles: readonly RoleHealth[], { built, sources }: Flow): string[
 
 const percent = (value: number): string => `${Math.round(value * 100)} %`;
 
+/** Dice si valdría la pena darles un mapa del código. */
+function searchText(sessions: readonly Session[]): string[] {
+  const known = sessions.filter(({ searched }) => searched !== undefined);
+  if (known.length < ENOUGH) return [];
+  return [`Buscar dónde está cada cosa ocupó ${percent(share(sum(known.map(({ searched = 0 }) => searched)), sum(known.map(({ given, read }) => given + read))))} del contexto.`];
+}
+
 export function healthText(sessions: readonly Session[], state: Pick<State, 'tickets'>): string {
   const roles = byRole(sessions);
   const flow = flowOf(state);
@@ -86,6 +95,7 @@ export function healthText(sessions: readonly Session[], state: Pick<State, 'tic
     `Tickets construidos: ${flow.built}. Salieron bien al primer intento: ${flow.firstTry}.`,
     ...(flow.sources.length > 0 ? [`Qué los devolvió:\n${flow.sources.map(([source, count]) => `- ${source}: ${count}`).join('\n')}`] : []),
     ...(roles.length > 0 ? [`Por agente:\n${roles.map(({ role, sessions: count, usd, returned, text }) => `- ${role}: ${count} sesiones, ${usd.toFixed(2)} USD, ${percent(returned)} devueltas, ${percent(text)} del contexto en instrucciones y papeles`).join('\n')}`] : []),
+    ...searchText(sessions),
     tips.length > 0 ? `Qué mejorar:\n${tips.map((tip) => `- ${tip}`).join('\n')}` : `Todavía no hay una mejora clara. Hacen falta al menos ${ENOUGH} sesiones de un agente para opinar.`,
   ].join('\n\n');
 }
