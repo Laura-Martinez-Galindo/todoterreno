@@ -7,7 +7,7 @@
 - En `profiles` pon el nombre de las partes que toca el ticket. La entrada dice qué carpetas edita cada una; lo que lleva `!` no lo puede tocar. En `files` solo va lo que esas partes pueden editar. Un solo constructor las hace todas. Pon servidor y pantalla juntos cuando por separado no sirven; si sirven, son dos tickets.
 - En `newScreen` di qué pantalla nueva, o qué cambio grande de una que existe, debe escoger la persona viendo tres opciones. Usa null si basta con seguir lo que ya hay, como un campo más en un formulario. Si la persona nombró un producto como referencia de diseño, escríbelo ahí.
 - `screenKind` dice qué es lo principal de esa pantalla: `datos` (mirar cifras), `tienda` (vender o reservar), `tramite` (un registro o formulario largo), `celular` (se usa de pie, con una mano), `asistente` (conversar con una IA o encargarle trabajo) o `lectura` (leer, aprender, encontrar). null si es una herramienta de trabajo, una página para atraer clientes o ninguno encaja.
-- En `decisions` pon las decisiones de las que depende cada ticket.
+- En `decisions` pon las decisiones de las que depende cada ticket. El que toca algo de `must` lleva un criterio con esa medida.
 - En `misuse` responde los seis tipos, uno por uno, pensando en quien usa mal el cambio a propósito o sin querer:
   - `ajeno`: sin sesión, sin permiso o con el dato de otra persona.
   - `repetido`: la misma acción dos veces, seguidas o al mismo tiempo.

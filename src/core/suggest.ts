@@ -8,7 +8,7 @@ export const suggestionsSchema = z.array(z.strictObject({ title: line(60), detai
 export type Suggestion = z.infer<typeof suggestionsSchema>[number];
 
 /** Solo donde una corrección vuelve a los agentes. En lo demás, corregir descarta o detiene. */
-const OPEN: ReadonlySet<PersonAction['kind']> = new Set<PersonAction['kind']>(['approve-spec', 'approve-ticket', 'review-contracts', 'review-ticket', 'review-style', 'review-pipeline']);
+const OPEN: ReadonlySet<PersonAction['kind']> = new Set<PersonAction['kind']>(['approve-qualities', 'approve-spec', 'approve-ticket', 'review-contracts', 'review-ticket', 'review-style', 'review-pipeline']);
 export const acceptsSuggestions = (kind: PersonAction['kind']): boolean => OPEN.has(kind);
 
 const WHOSE = 'Sugerencia de Claude Code, no de la fábrica.';

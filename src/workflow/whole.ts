@@ -3,7 +3,7 @@ import type { State } from '../core/state.ts';
 import { type Whole, wholeIds, wholeNotes, wholeText } from '../core/whole.ts';
 import { Stop, setup, withWorkspace } from './gates.ts';
 import { saveFound } from './inbox.ts';
-import { decisionsOf, specOf } from './planning.ts';
+import { reachable, specOf } from './planning.ts';
 import type { Dependencies } from './ports.ts';
 import { inspectApp } from './review.ts';
 
@@ -31,6 +31,6 @@ async function look(state: State, id: string, tickets: string[], cwd: string, de
     throw error;
   }
   deps.log('QA comprueba la idea completa con todo unido');
-  const result = await inspectApp(cwd, id, wholeIds(spec), deps, (app, reject) => deps.agents.ask('whole', { spec, tickets, decisions: decisionsOf(state, id), app: app?.url ?? null }, cwd, reject, app?.browser));
+  const result = await inspectApp(cwd, id, wholeIds(spec), deps, (app, reject) => deps.agents.ask('whole', { spec, tickets, decisions: reachable(state, id), app: app?.url ?? null }, cwd, reject, app?.browser));
   return 'problem' in result ? result : { report: result };
 }

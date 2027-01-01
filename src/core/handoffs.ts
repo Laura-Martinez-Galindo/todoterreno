@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Role } from './config.ts';
-import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
-import { decisionSchema, deliverySchema, designSchema, failureSchema, planSchema, questionSchema, reportSchema, researchSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema } from './artifacts.ts';
+import { EVALUATOR } from './evaluator.ts';
+import { decisionSchema, deliverySchema, failureSchema, planSchema, questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema } from './artifacts.ts';
 import { diagnosisSchema } from './diagnosis.ts';
 import { lessonDraftSchema } from './lessons.ts';
 import { contractsDraftSchema } from './design.ts';
@@ -10,6 +10,8 @@ import { critiqueSchema, referencesSchema } from './looks.ts';
 import { auditSchema } from './audit.ts';
 import { pipelineDraftSchema, releaseConfigSchema } from './release.ts';
 import { equipSchema } from './equip.ts';
+import { designSchema, researchSchema } from './proposals.ts';
+import { qualitiesDraftSchema, qualitySchema } from './qualities.ts';
 import { evidenceDraftSchema, evidenceSchema } from './sources.ts';
 import { styleDraftSchema } from './style.ts';
 import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
@@ -27,6 +29,10 @@ const style = z.string().nullable();
 const stack = z.array(z.string());
 /** Sitio oficial de cada librería instalada. */
 const sites = z.array(z.string());
+/** Lo que la persona aprobó que el producto debe cumplir. Solo llega al comparar la arquitectura de todo el proyecto. */
+const qualities = z.array(qualitySchema);
+/** Lo que ya se decidió para todo el proyecto: una tecnología se busca para esa arquitectura. */
+const decided = z.array(z.string());
 
 interface Step {
   readonly role: Role;
@@ -56,12 +62,12 @@ export const STEPS = {
   },
   research: {
     role: 'researcher', tools: 'web', artifact: 'opciones comparadas', usedBy: ['persona', 'planner'],
-    receives: z.strictObject({ question: questionSchema, charter, stack, sites }),
+    receives: z.strictObject({ question: questionSchema, charter, stack, sites, decided }),
     delivers: researchSchema,
   },
   evidence: {
     role: 'researcher', tools: 'web', artifact: 'datos para una decisión de arquitectura', usedBy: ['architect', 'persona'],
-    receives: z.strictObject({ question: questionSchema, charter, stack, sites }),
+    receives: z.strictObject({ question: questionSchema, charter, stack, sites, decided, qualities }),
     delivers: evidenceDraftSchema,
   },
   references: {
@@ -74,16 +80,23 @@ export const STEPS = {
     receives: z.strictObject({ charter: z.string(), stack, known: z.array(z.string()) }),
     delivers: equipSchema,
   },
+  qualities: {
+    role: 'architect', tools: 'read', artifact: 'atributos de calidad', usedBy: ['persona', 'researcher', 'architect'],
+    receives: z.strictObject({ charter, stack, works: z.array(z.string()), standing: z.array(z.string()), previous: qualities, correction: z.string().nullable() }),
+    delivers: qualitiesDraftSchema,
+  },
   design: {
     role: 'architect', tools: 'read', artifact: 'opciones de arquitectura', usedBy: ['persona', 'planner'],
-    receives: z.strictObject({ question: questionSchema, spec: specSchema, charter, stack, decisions,
+    receives: z.strictObject({ question: questionSchema, spec: specSchema.nullable(), charter, stack, decisions, qualities,
+      /** Lo que se va a construir, cuando la pregunta es de todo el proyecto. */
+      works: z.array(z.string()),
       /** Datos de internet que el programa ya comprobó, numerados. El arquitecto no navega. */
       evidence: z.array(z.strictObject({ number: z.int(), ...evidenceSchema.shape })) }),
     delivers: designSchema,
   },
   contracts: {
     role: 'architect', tools: 'edit', artifact: 'contratos y reglas', usedBy: ['testAuthor', 'builder', 'persona'],
-    receives: z.strictObject({ decision: decisionSchema, spec: specSchema, failure: z.string().nullable(), folders }),
+    receives: z.strictObject({ decision: decisionSchema, spec: specSchema.nullable(), failure: z.string().nullable(), folders }),
     delivers: contractsDraftSchema,
   },
   tickets: {
@@ -178,8 +191,7 @@ export const STEPS = {
   },
   pipeline: {
     role: 'releaser', tools: 'edit', artifact: 'controles en GitHub y publicación', usedBy: ['programa', 'persona'],
-    receives: z.strictObject({
-      charter, stack, decisions,
+    receives: z.strictObject({ charter, stack, decisions,
       /** Comandos que deben correr en cada pull request. */
       commands: z.array(z.string()).min(1),
       release: releaseConfigSchema, correction: z.string().nullable(), folders,
@@ -191,24 +203,7 @@ export const STEPS = {
     receives: z.strictObject({ id: z.string(), failure: failureSchema, solution: z.string(), rejected: z.string().nullable(), folders }),
     delivers: lessonDraftSchema,
   },
-  judge: {
-    role: 'evaluator', tools: 'read', artifact: 'respuestas con cita', usedBy: ['programa'],
-    receives: z.strictObject({ delivery: z.string(), questions: z.array(z.strictObject({ id: z.string(), question: z.string() })).min(1) }),
-    delivers: z.strictObject({ answers: z.array(answerSchema) }),
-  },
-  case: {
-    role: 'evaluator', tools: 'read', artifact: 'caso de prueba inventado', usedBy: ['programa', 'persona'],
-    receives: z.strictObject({ correction: z.string(), delivery: z.string(), rejected: z.string().nullable() }),
-    delivers: caseDraftSchema,
-  },
-  improve: {
-    role: 'evaluator', tools: 'read', artifact: 'cambio de instrucciones', usedBy: ['programa', 'persona'],
-    receives: z.strictObject({
-      files: z.array(z.strictObject({ file: z.string(), text: z.string() })).min(1),
-      failures: z.array(z.string()).min(1), rejected: z.array(z.string()),
-    }),
-    delivers: improvementDraftSchema,
-  },
+  ...EVALUATOR,
 } as const satisfies Record<string, Step>;
 
 export type StepName = keyof typeof STEPS;

@@ -1,5 +1,6 @@
 import type { Failure, Run, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
+import { isRetired, missingArchitecture, waitsArchitecture } from './architecture.ts';
 import { couldBeRule, hasNoBase, NO_BASE } from './foundation.ts';
 import { missingPipeline, missingRelease, missingStyle, needsStyle, styleLeader } from './outside.ts';
 import { realRisk } from './policy.ts';
@@ -19,7 +20,8 @@ const LESSON_REVIEW_AFTER = 15;
 export function findMissing(state: State): Missing {
   const items = [
     ...state.tastes.filter(({ keep }) => keep === 'ask').map(({ id, text }) => forPerson(`Decidir si vale siempre: ${text}`, 'keep-taste', id)),
-    ...state.decisions.flatMap((entry) => missingInDecision(entry)),
+    ...missingArchitecture(state, (id) => state.decisions.some((entry) => entry.decision.id === id && isSettled(entry, state.config))),
+    ...state.decisions.filter(({ decision }) => !isRetired(decision, state)).flatMap((entry) => missingInDecision(entry)),
     ...state.specs.flatMap((entry) => missingInSpec(entry, state)),
     ...missingStyle(state),
     ...state.tickets.flatMap((entry) => missingInTicket(entry, state)),
@@ -55,9 +57,12 @@ function missingInDecision({ decision, merged }: State['decisions'][number]): Pe
 function missingInSpec({ spec, approved }: State['specs'][number], state: State): Pending[] {
   const own = state.decisions.filter(({ decision }) => decision.spec === spec.id);
   const unasked = spec.questions.filter(({ id }) => !own.some(({ decision }) => decision.question.id === id));
+  const waits = waitsArchitecture(state) && spec.bug === undefined;
   if (unasked.length > 0) {
-    return unasked.map((q) => forAgent(`Pregunta sin opciones: ${q.question}`, { kind: 'options', spec: spec.id, question: q.id }));
+    // Los repositorios y las tecnologías se escogen para una arquitectura, no al revés.
+    return unasked.filter(({ kind }) => !waits || kind === 'business' || kind === 'person').map((q) => forAgent(`Pregunta sin opciones: ${q.question}`, { kind: 'options', spec: spec.id, question: q.id }));
   }
+  if (waits) return [];
   const open = own.filter((entry) => !isSettled(entry, state.config));
   if (open.length > 0) {
     return open
@@ -96,8 +101,12 @@ function missingBeforeBuild(entry: TicketState, state: State): Pending[] {
   const screen = missingScreen(ticket, state);
   if (screen !== null) return screen;
   const waits = ticket.newScreen !== null && state.style.restyle !== null;
-  return !waits && !needsStyle(entry, state) && canStart(ticket, state) ? [forAgent(`Construir ${ticket.id}: ${ticket.title}`, { kind: 'run', ticket: ticket.id })] : [];
+  return !waits && hasArchitecture(state) && !needsStyle(entry, state) && canStart(ticket, state) ? [forAgent(`Construir ${ticket.id}: ${ticket.title}`, { kind: 'run', ticket: ticket.id })] : [];
 }
+
+/** Escogida y con sus reglas ya unidas. Las pantallas no la esperan. */
+const hasArchitecture = (state: State): boolean =>
+  !waitsArchitecture(state) && (state.architecture?.status !== 'comparada' || state.decisions.some((entry) => entry.decision.id === state.architecture?.decision && isSettled(entry, state.config)));
 
 /** Mientras se escoge el estilo solo se dibuja una pantalla: las demás todavía no saben cómo verse. */
 const canDraw = (id: string, state: State): boolean =>

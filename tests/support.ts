@@ -14,13 +14,15 @@ import { placeFonts } from '../src/adapters/fonts.ts';
 import { previewer } from '../src/adapters/previews.ts';
 import { exampleIn } from '../src/adapters/example.ts';
 import { fileStore } from '../src/adapters/store.ts';
-import type { Design, Question, Research, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
+import type { Question, Spec, Ticket, TicketDraft } from '../src/core/artifacts.ts';
+import type { Design, Research } from '../src/core/proposals.ts';
 import { type Config, configSchema } from '../src/core/config.ts';
 import { findMissing } from '../src/core/detector.ts';
 import { type Input, InvalidDelivery, type Output, type StepName, STEPS } from '../src/core/handoffs.ts';
 import { inputText } from '../src/core/input-text.ts';
 import { advance } from '../src/workflow/advance.ts';
 import { type Answer, decide } from '../src/workflow/decide.ts';
+import { EMPTY } from '../src/core/qualities.ts';
 import { references } from './references.ts';
 import { createSpec } from '../src/workflow/planning.ts';
 import type { Dependencies } from '../src/workflow/ports.ts';
@@ -138,10 +140,7 @@ const DEFAULT: Script = {
     await write(cwd, { [`tests/acceptance/${ticket.id}.test.js`]: testFile(`${ticket.id}-C1: suma`, 'assert.equal(sum(2, 3), 5)') });
     return { summary: 'Pruebas listas', already: [], offScreen: [], later: [] };
   },
-  build: async (_, cwd) => {
-    await write(cwd, { 'src/sum.js': RIGHT });
-    return delivery;
-  },
+  build: (_, cwd) => write(cwd, { 'src/sum.js': RIGHT }).then(() => delivery),
   references: () => references, critique: () => ({ problems: [] }), verify: () => approved, audit: () => audited(), attack: () => assault(),
 };
 
@@ -158,7 +157,8 @@ export interface Factory {
 
 /** Flujo real con Git, archivos y comandos reales; solo los agentes siguen un guion. */
 export async function newFactory(script: Script = {}, change: Partial<Config> = {}, files: Files = {}): Promise<Factory> {
-  const repo = await newRepo(files);
+  const settled: Files = script.qualities === undefined ? { 'factory/arquitectura.json': JSON.stringify({ ...EMPTY, status: 'no hace falta' }) } : {};
+  const repo = await newRepo({ ...settled, ...files });
   const settings = { ...config, ...change };
   const calls: Factory['calls'] = [];
   const steps = { ...DEFAULT, ...script };

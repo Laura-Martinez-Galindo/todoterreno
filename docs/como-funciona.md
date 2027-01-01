@@ -66,7 +66,7 @@ La imagen debe traer la misma versión de Playwright que el proyecto. Al actuali
 
 En un repositorio vacío, `preparar` deja una configuración sin controles. Con ella puedes pedir, investigar, decidir y aprobar especificaciones, pero no construir.
 
-1. La primera vez que pides algo, el programa agrega dos preguntas: cuántos repositorios usar y con qué tecnologías.
+1. La primera vez que pides algo, apruebas lo que el producto debe cumplir y [escoges la arquitectura](#cómo-se-aprueba-la-arquitectura-del-proyecto). Después el programa pregunta cuántos repositorios usar y con qué tecnologías.
 2. Con lo que escojas, crea el proyecto con su instalador oficial y guárdalo en Git.
 3. Corre `preparar` otra vez. Encuentra los controles y completa la configuración, sin preguntar de nuevo ni tocar tu ficha.
 
@@ -180,7 +180,24 @@ Hay espacio para 20, para que no le quiten lugar al código. `recordar` los mues
 3. Cada opción debe traer algo en contra, y no todo puede salir del mismo sitio.
 4. Tú ves los datos y cuáles no se pudieron comprobar, por ejemplo porque el sitio pide sesión.
 
-## Cómo decide la arquitectura
+## Cómo se aprueba la arquitectura del proyecto
+
+Antes de construir lo primero, tú apruebas dos cosas. Son las más caras de cambiar después.
+
+1. **Lo que el producto debe cumplir.** El arquitecto responde por las nueve características de la norma ISO/IEC 25010:2023: función, rendimiento, compatibilidad, uso, confiabilidad, seguridad, mantenimiento, flexibilidad y protección de las personas. Cada una lleva una situación y un número que se pueda comprobar, o el motivo por el que no cambia nada. El programa no acepta que falte una, ni que todas sean lo más importante. Ves cuáles números propuso él y los corriges.
+2. **La arquitectura.** El investigador trae casos reales, normas y estudios científicos. El programa abre cada página, descarta lo que no encuentra y pide otra vuelta si no hay ningún estudio. El arquitecto compara dos o tres formas del sistema contra cada atributo que aprobaste. Ves una tabla con lo que cumple y lo que sacrifica cada una, sus partes, sus fuentes y cuántos estudios hubo, aunque sean cero. Tú escoges.
+
+Después:
+
+- Queda escrita en `factory/arquitectura.md`, con la comparación completa.
+- Los repositorios y las tecnologías se preguntan después, para esa arquitectura.
+- Lo que aprobaste llega a quien planea, prueba, construye y revisa. Un ticket que toca un atributo lleva un criterio con esa medida.
+- Si contradice tickets que ya estaban planeados, esos vuelven al planificador y los apruebas otra vez. Los demás conservan tu aprobación.
+- Mientras tanto se pueden escoger pantallas y estilo, pero no se construye.
+
+Si el proyecto es muy pequeño, respondes que no hace falta. En uno que ya tiene código, `arquitectura "<motivo>"` la revisa cuando quieras. Son tres sesiones de agentes más, una sola vez por proyecto.
+
+## Cómo decide una parte de la arquitectura
 
 1. El investigador busca primero casos parecidos, límites oficiales y normas. El programa abre cada página y descarta lo que no encuentre. Es una sesión más por cada decisión de arquitectura.
 2. El arquitecto compara dos o tres opciones con esos datos y los archivos del proyecto. No navega: quien lee páginas ajenas no lee tu código. Una debe usar lo que ya existe; si todas agregan piezas nuevas, el programa las devuelve.

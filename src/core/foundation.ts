@@ -1,5 +1,7 @@
+import { isOldArchitecture } from './architecture.ts';
 import type { Decision, Question } from './artifacts.ts';
 import type { Config } from './config.ts';
+import { qualityText } from './qualities.ts';
 import type { State } from './state.ts';
 
 /** Un proyecto nuevo todavía no tiene controles: ahí se puede decidir, pero no construir. */
@@ -29,11 +31,11 @@ export const firstQuestions = (title: string): Omit<Question, 'id'>[] => [
 const isTechnical = ({ kind }: Question): boolean => kind === 'architecture' || kind === 'technical';
 
 /** Decisiones de otras especificaciones que siguen valiendo para todo el proyecto. Una del negocio solo si la persona dijo que es una regla. */
-export const standing = ({ decisions }: Pick<State, 'decisions'>, spec: string | null): Decision[] =>
-  decisions.map(({ decision }) => decision).filter(({ spec: owner, choice, rule, question }) => owner !== spec && choice !== null && (isTechnical(question) || rule != null));
+export const standing = ({ decisions, architecture }: Pick<State, 'decisions' | 'architecture'>, spec: string | null): Decision[] =>
+  decisions.map(({ decision }) => decision).filter((decision) => !isOldArchitecture(decision, { architecture })).filter(({ spec: owner, choice, rule, question }) => owner !== spec && choice !== null && (isTechnical(question) || rule != null));
 
 export const ruleText = ({ question, choice }: Pick<Decision, 'question' | 'choice'>): string => `${question.question} ${choice ?? ''}`;
-export const standingText = (decision: Decision): string => `${decision.id}: ${decision.rule ?? ruleText(decision)}`;
+export const standingText = (decision: Decision): string => `${decision.id}: ${decision.rule ?? ruleText(decision)}${decision.qualities === undefined ? '' : `. Debe cumplir: ${decision.qualities.map(qualityText).join('; ')}`}`;
 
 /** Una respuesta del negocio que serviría en otros pedidos y todavía no se sabe si es una regla. */
 export const couldBeRule = ({ question, choice, rule }: Decision): boolean => question.everywhere === true && !isTechnical(question) && choice !== null && rule === undefined;

@@ -6,6 +6,7 @@ import type { Config } from './config.ts';
 import type { Missing } from './detector.ts';
 import { unpublished } from './outside.ts';
 import type { PersonAction, State, TicketState } from './state.ts';
+import { qualitiesText } from './qualities.ts';
 import { ruleText } from './foundation.ts';
 import { optionsText } from './options.ts';
 import { noteText } from './inbox.ts';
@@ -30,6 +31,7 @@ export function missingText({ agent, person, notices }: Missing): string {
 export function decisionText(state: State, { kind, id }: PersonAction, changed: readonly string[]): string {
   const { config } = state;
   const show: Record<PersonAction['kind'], () => string> = {
+    'approve-qualities': () => qualitiesText(required(state.architecture ?? undefined)),
     choose: () => optionsText(decisionOf(state, id)),
     'keep-rule': () => `Respondiste esto:\n${ruleText(decisionOf(state, id))}\n\nSi vale siempre, los agentes lo respetan en todo lo que pidas después y no te lo vuelven a preguntar.`,
     'keep-taste': () => tasteText(required(state.tastes.find((taste) => taste.id === id))),

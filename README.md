@@ -76,7 +76,7 @@ Repite `decidir` y `seguir` hasta terminar. Con `factory estado` ves qué falta 
 | --- | --- |
 | **Planificador** | Convierte tu idea en preguntas, requisitos y tareas pequeñas |
 | **Investigador** | Busca opciones y las trae con sus fuentes |
-| **Arquitecto** | Propone la estructura y la protege con reglas en código |
+| **Arquitecto** | Te hace aprobar qué debe cumplir el producto, compara arquitecturas con estudios y normas, y protege la que escoges con reglas en código |
 | **Autor de pruebas** | Escribe pruebas que fallan hasta que el cambio funcione |
 | **Diseñador** | Dibuja tres pantallas para que escojas, las mira ya abiertas y guarda el estilo |
 | **Constructor** | Escribe el código, tanto pantallas como servidor |

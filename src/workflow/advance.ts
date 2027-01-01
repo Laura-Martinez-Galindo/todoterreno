@@ -1,5 +1,7 @@
 import { findMissing, type Missing } from '../core/detector.ts';
+import { PROJECT } from '../core/qualities.ts';
 import type { AgentAction, State } from '../core/state.ts';
+import { compareArchitecture, proposeQualities } from './architecture.ts';
 import { writeContracts } from './contracts.ts';
 import { collecting } from './inbox.ts';
 import { learn } from './learn.ts';
@@ -36,14 +38,16 @@ export async function advance(given: Dependencies): Promise<Missing> {
 }
 
 const perform = (state: State, action: AgentAction, deps: Dependencies): Promise<void> =>
-  'ticket' in action ? performOnTicket(state, action, deps) : performOnSpec(state, action, deps);
+  'ticket' in action ? performOnTicket(state, action, deps) : 'spec' in action || 'decision' in action ? performOnSpec(state, action, deps) : WHOLE[action.kind](state, deps);
 
-async function performOnSpec(state: State, action: Exclude<AgentAction, { ticket: string }>, deps: Dependencies): Promise<void> {
+/** Pasos que son del proyecto y no de un pedido. */
+const WHOLE = { pipeline: writePipeline, qualities: proposeQualities, architecture: compareArchitecture } as const;
+
+async function performOnSpec(state: State, action: Extract<AgentAction, { spec: string } | { decision: string }>, deps: Dependencies): Promise<void> {
   switch (action.kind) {
     case 'options': return findOptions(state, action.spec, action.question, deps);
     case 'integrate': return integrateAnswers(state, action.spec, deps);
     case 'contracts': return writeContracts(state, action.decision, deps);
-    case 'pipeline': return writePipeline(state, deps);
     case 'whole': return checkWhole(state, action.spec, deps);
     case 'tickets': return createTickets(state, action.spec, action.requirements, deps);
   }
@@ -57,7 +61,7 @@ async function performOnTicket(state: State, action: Extract<AgentAction, { tick
     case 'lesson': return learn(state, action.ticket, action.failure, deps);
     case 'run': {
       const { ticket, run } = find(state.tickets, (entry) => entry.ticket.id === action.ticket, action.ticket);
-      const decisions = reachable(state, ticket.spec).filter(({ id }) => ticket.decisions.includes(id));
+      const decisions = reachable(state, ticket.spec).filter(({ id, spec }) => spec === PROJECT || ticket.decisions.includes(id));
       const result = await runTicket(ticket, decisions, run, deps);
       await deps.store.saveRun(result);
       await openPull(ticket, result, deps);

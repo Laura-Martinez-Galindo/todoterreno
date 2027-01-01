@@ -21,7 +21,7 @@ const HAIKU: Brain = { model: 'haiku', effort: 'high' };
 const BRAINS: Readonly<Record<StepName, Brain>> = {
   spec: OPUS, tickets: OPUS, replan: OPUS, diagnose: OPUS,
   research: SONNET, evidence: SONNET, references: SONNET, equip: SONNET,
-  design: OPUS, contracts: OPUS,
+  qualities: OPUS, design: OPUS, contracts: OPUS,
   screens: OPUS, critique: QUICK, style: QUICK,
   tests: QUICK, lesson: QUICK,
   build: SONNET, pipeline: SONNET,

@@ -13,6 +13,7 @@ import type { Look, Restyle } from '../core/looks.ts';
 import type { TasteBook } from './tastes.ts';
 import type { Browser, Example, OpenApp } from './open-app.ts';
 import type { Whole } from '../core/whole.ts';
+import type { Architecture } from '../core/qualities.ts';
 
 interface CommandResult {
   readonly ok: boolean;
@@ -85,6 +86,9 @@ export interface Store extends TasteBook {
   savePipeline(pipeline: Pipeline): Promise<void>;
   saveRelease(release: Release): Promise<void>;
   saveWhole(whole: Whole): Promise<void>;
+  saveArchitecture(architecture: Architecture): Promise<void>;
+  /** La comparación completa y lo que se escogió, para leerla sin la fábrica. */
+  saveArchitectureText(text: string): Promise<void>;
   /** Guarda las propuestas y, si cambiaron, sus páginas. */
   saveScreens(screens: Screens, pages?: readonly ScreenPage[]): Promise<void>;
   /** La página que escogió la persona, con su ajuste. null si el ticket no tiene. */

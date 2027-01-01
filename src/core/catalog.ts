@@ -32,7 +32,8 @@ const SOMETIMES: Partial<Record<StepName, string>> = {
   whole: '`explorar-app` si la aplicación se puede abrir',
   attack: '`explorar-app` si la aplicación se puede abrir',
   screens: '`direccion-visual` si todavía no hay un estilo o pediste otro, y una guía si la pantalla es de datos, tienda, trámite, celular, asistente de IA o lectura (`tipo-…`)',
-  design: '`que-libreria` si el proyecto usa React',
+  evidence: '`fuentes-cientificas` si es la arquitectura de todo el proyecto',
+  design: '`arquitectura-completa` si es la de todo el proyecto, o `que-libreria` si usa React',
   build: '`backend` y `frontend`, según lo que toque el ticket',
 };
 const EXTRA: Partial<Record<StepName, string>> = {
@@ -41,7 +42,7 @@ const EXTRA: Partial<Record<StepName, string>> = {
   attack: 'un navegador aparte y peticiones directas, solo a la aplicación. Apagado por defecto',
   build: 'los controles del proyecto, que el programa corre antes de aceptar su entrega (hook `Stop`)',
 };
-const FIXED: Partial<Record<StepName, readonly string[]>> = { design: ['decidir-arquitectura'], tests: ['diseno-de-pruebas'], verify: ['revision-con-evidencia'], whole: ['revision-con-evidencia'], attack: ['ataque'], screens: ['proponer-pantallas'], ...STEP_SKILLS };
+const FIXED: Partial<Record<StepName, readonly string[]>> = { design: ['decidir-arquitectura'], evidence: ['investigar'], tests: ['diseno-de-pruebas'], verify: ['revision-con-evidencia'], whole: ['revision-con-evidencia'], attack: ['ataque'], screens: ['proponer-pantallas'], ...STEP_SKILLS };
 
 function stepText(step: StepName): string {
   const { role, tools, receives, artifact, usedBy } = STEPS[step];

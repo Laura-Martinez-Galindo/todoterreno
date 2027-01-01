@@ -53,7 +53,7 @@ async function construct(name: string, { ticket, profiles, runs }: NonNullable<E
 }
 
 const compare = (name: string, { question, spec }: NonNullable<EvalCase['design']>, cwd: string, agents: Agents, lab: Lab): Promise<Delivery> =>
-  agents.ask('design', { question, spec, charter: null, stack: [], decisions: [], evidence: [] }, cwd, async ({ options }) => {
+  agents.ask('design', { question, spec, charter: null, stack: [], decisions: [], evidence: [], qualities: [], works: [] }, cwd, async ({ options }) => {
     const files = await lab.files(name);
     const invented = options.flatMap(({ sources }) => sources).find((source) => !files.includes(source));
     return invented === undefined ? designProblem(options) : `La fuente ${invented} no es un archivo del proyecto`;
@@ -75,7 +75,7 @@ const divide = ({ spec, profiles }: NonNullable<EvalCase['tickets']>, cwd: strin
 
 /** Además de la entrega, dice si cada frase citada está en su página. Una página cerrada no cuenta en contra. */
 async function investigate(question: NonNullable<EvalCase['research']>, cwd: string, agents: Agents, { lab, log }: Bench): Promise<Delivery> {
-  const { proposal, unproven } = await research({ question, charter: null, stack: [], sites: [] }, cwd, { agents, log, checkFacts: lab.checkFacts });
+  const { proposal, unproven } = await research({ question, charter: null, stack: [], sites: [], decided: [] }, cwd, { agents, log, checkFacts: lab.checkFacts });
   return { ...proposal, quotes: unproven.some(({ proof }) => proof !== 'closed') ? 'falta' : 'todas', unproven };
 }
 

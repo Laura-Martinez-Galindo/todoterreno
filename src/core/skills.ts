@@ -11,7 +11,6 @@ export const STEP_SKILLS: Partial<Record<StepName, readonly string[]>> = {
   replan: ['dividir-trabajo', 'requisitos'],
   diagnose: ['requisitos'],
   research: ['investigar'],
-  evidence: ['investigar'],
   references: ['investigar'],
   equip: ['investigar'],
   contracts: ['reglas-de-arquitectura'],
@@ -29,6 +28,7 @@ interface Situation {
   readonly ticket?: unknown;
   readonly fonts?: unknown;
   readonly stack?: unknown;
+  readonly qualities?: unknown;
 }
 
 const exploring = (app: unknown): readonly string[] => (typeof app === 'string' ? ['explorar-app'] : []);
@@ -43,10 +43,14 @@ const BY_SITUATION: Partial<Record<StepName, (situation: Situation) => readonly 
   attack: ({ app }) => ['ataque', ...exploring(app)],
   tests: ({ ticket }) => ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : []), ...(hasMisuse(ticket) ? ['casos-de-abuso'] : [])],
   screens: ({ ticket, fonts }) => [...choosingStyle(fonts), 'proponer-pantallas', ...kindOf(ticket)],
-  design: ({ stack }) => ['decidir-arquitectura', ...(usesReact(stack) ? ['que-libreria'] : [])],
+  evidence: ({ qualities }) => ['investigar', ...(isWhole(qualities) ? ['fuentes-cientificas'] : [])],
+  design: ({ stack, qualities }) => ['decidir-arquitectura', ...(isWhole(qualities) ? ['arquitectura-completa'] : usesReact(stack) ? ['que-libreria'] : [])],
 };
 
 export const skillsOf = (step: StepName, situation: Situation = {}): readonly string[] => BY_SITUATION[step]?.(situation) ?? STEP_SKILLS[step] ?? [];
+
+/** Se compara la arquitectura de todo el proyecto, no una parte. */
+const isWhole = (qualities: unknown): boolean => Array.isArray(qualities) && qualities.length > 0;
 
 const usesReact = (stack: unknown): boolean => Array.isArray(stack) && stack.some((item) => String(item).startsWith('react '));
 

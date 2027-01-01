@@ -49,7 +49,7 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 **Nunca puede:** ver el código ni los datos delicados del proyecto.
 
 ### research: opciones comparadas
-- **Recibe:** `question`, `charter`, `stack`, `sites`
+- **Recibe:** `question`, `charter`, `stack`, `sites`, `decided`
 - **Lo usa:** tú, planificador
 - **Puede:** buscar y abrir páginas en internet
 - **Modelo:** sonnet, esfuerzo medio
@@ -57,11 +57,11 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.research.md](../agents/researcher.research.md)
 
 ### evidence: datos para una decisión de arquitectura
-- **Recibe:** `question`, `charter`, `stack`, `sites`
+- **Recibe:** `question`, `charter`, `stack`, `sites`, `decided`, `qualities`
 - **Lo usa:** arquitecto, tú
 - **Puede:** buscar y abrir páginas en internet
 - **Modelo:** sonnet, esfuerzo medio
-- **Skills:** `investigar`
+- **Skills:** `investigar`, `fuentes-cientificas` si es la arquitectura de todo el proyecto
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.evidence.md](../agents/researcher.evidence.md)
 
 ### references: referencias para el diseño
@@ -86,12 +86,20 @@ Compara formas de construir algo y vuelve la que escoges tipos y reglas que se c
 
 **Nunca puede:** cambiar un contrato sin tu aprobación.
 
+### qualities: atributos de calidad
+- **Recibe:** `charter`, `stack`, `works`, `standing`, `previous`, `correction`
+- **Lo usa:** tú, investigador, arquitecto
+- **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo medio
+- **Skills:** ninguna
+- **Instrucciones:** [architect.md](../agents/architect.md), [architect.qualities.md](../agents/architect.qualities.md)
+
 ### design: opciones de arquitectura
-- **Recibe:** `question`, `spec`, `charter`, `stack`, `decisions`, `evidence`
+- **Recibe:** `question`, `spec`, `charter`, `stack`, `decisions`, `qualities`, `works`, `evidence`
 - **Lo usa:** tú, planificador
 - **Puede:** leer y buscar en el código
 - **Modelo:** opus, esfuerzo medio
-- **Skills:** `decidir-arquitectura`, `que-libreria` si el proyecto usa React
+- **Skills:** `decidir-arquitectura`, `arquitectura-completa` si es la de todo el proyecto, o `que-libreria` si usa React
 - **Instrucciones:** [architect.md](../agents/architect.md), [architect.design.md](../agents/architect.design.md)
 
 ### contracts: contratos y reglas

@@ -2,13 +2,15 @@ import type { Lesson } from '../core/lessons.ts';
 import type { PersonAction, State } from '../core/state.ts';
 import { ruleText } from '../core/foundation.ts';
 import { keptTaste } from '../core/tastes.ts';
+import { PROJECT } from '../core/qualities.ts';
 import { screenAnswer } from '../core/screens.ts';
 import { integrate } from './integrate.ts';
 import { answerNote } from './inbox.ts';
 import { ciProblem, publish, reviewPipeline, rollback } from './release.ts';
 import { reviewStyle } from './style.ts';
-import { createSpec, find, specOf } from './planning.ts';
+import { correctTicket, createSpec, find, specOf } from './planning.ts';
 import type { Dependencies } from './ports.ts';
+import { reviewQualities, settleArchitecture } from './architecture.ts';
 
 /** La respuesta de una persona. `correction` siempre explica qué cambiar. */
 export type Answer = { readonly accept: true; readonly choice?: string } | { readonly accept: false; readonly correction: string };
@@ -19,6 +21,7 @@ type Decide = (state: State, id: string, answer: Answer, deps: Dependencies) => 
 export function decide(state: State, { kind, id }: PersonAction, answer: Answer, deps: Dependencies): Promise<void> {
   const actions: Readonly<Record<PersonAction['kind'], Decide>> = {
     choose,
+    'approve-qualities': reviewQualities,
     'keep-rule': keepRule,
     'keep-taste': keepTaste,
     'review-contracts': reviewContracts,
@@ -39,11 +42,13 @@ export function decide(state: State, { kind, id }: PersonAction, answer: Answer,
 
 const decisionOf = (state: State, id: string) => find(state.decisions, ({ decision }) => decision.id === id, id).decision;
 
-async function choose(state: State, id: string, answer: Answer, { store }: Dependencies): Promise<void> {
+async function choose(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {
+  const { store } = deps;
   const decision = decisionOf(state, id);
   const choice = answer.accept ? answer.choice : answer.correction;
   if (choice === undefined || choice.trim() === '') throw new Error('Falta la elección.');
   await store.saveDecision({ ...decision, choice });
+  if (decision.spec === PROJECT) return settleArchitecture(state, { ...decision, choice }, deps);
   if (decision.question.kind !== 'architecture') return;
   // Una decisión de arquitectura nueva puede cambiar los tickets que aún no se integran: se aprueban otra vez.
   const affected = state.tickets.filter(({ ticket, merged }) => ticket.spec === decision.spec && !merged && !ticket.decisions.includes(id));
@@ -82,15 +87,9 @@ async function approveSpec(state: State, id: string, answer: Answer, deps: Depen
   await createSpec(`${spec.request}\n\nCorrección de la persona: ${answer.correction}`, spec, deps);
 }
 
-async function approveTicket(state: State, id: string, answer: Answer, { store, repository }: Dependencies): Promise<void> {
-  const { ticket, run } = find(state.tickets, (entry) => entry.ticket.id === id, id);
-  if (answer.accept) return store.approve(ticket);
-  const base = await repository.head();
-  const failures = run?.failures ?? [];
-  await store.saveRun({
-    ticket: id, base, round: 1, stuck: false, status: 'stopped', reason: `La persona pidió corregir el ticket: ${answer.correction}`,
-    commit: null, contractRequest: null, progress: null, failures, deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null,
-  });
+async function approveTicket(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {
+  if (answer.accept) return deps.store.approve(find(state.tickets, (entry) => entry.ticket.id === id, id).ticket);
+  await correctTicket(state, id, `La persona pidió corregir el ticket: ${answer.correction}`, deps);
 }
 
 /** Lo que diga la persona llega al planificador junto con el motivo. */

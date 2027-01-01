@@ -9,6 +9,7 @@ import type { Style } from './style.ts';
 import type { Restyle } from './looks.ts';
 import type { Taste } from './tastes.ts';
 import type { Whole } from './whole.ts';
+import type { Architecture } from './qualities.ts';
 
 /** Foto del proyecto. `merged` se calcula con Git: nadie tiene que anotarlo. */
 export interface State {
@@ -28,6 +29,8 @@ export interface State {
   readonly releases: readonly Release[];
   readonly wholes: readonly Whole[];
   readonly tastes: readonly Taste[];
+  /** null: nadie la ha pedido todavía. */
+  readonly architecture: Architecture | null;
 }
 export interface TicketState {
   readonly ticket: Ticket;
@@ -44,12 +47,12 @@ export type AgentAction =
   | { readonly kind: 'whole'; readonly spec: string }
   | { readonly kind: 'replan'; readonly ticket: string }
   | { readonly kind: 'style'; readonly ticket: string }
-  | { readonly kind: 'pipeline' }
+  | { readonly kind: 'pipeline' | 'qualities' | 'architecture' }
   | { readonly kind: 'screens'; readonly ticket: string }
   | { readonly kind: 'run'; readonly ticket: string }
   | { readonly kind: 'lesson'; readonly ticket: string; readonly failure: number };
 export type PersonAction = {
-  readonly kind: 'choose' | 'keep-rule' | 'keep-taste' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'choose-screen' | 'review-ticket' | 'review-lesson' | 'plan-note' | 'unstick' | 'review-style' | 'review-pipeline' | 'publish' | 'rollback';
+  readonly kind: 'choose' | 'approve-qualities' | 'keep-rule' | 'keep-taste' | 'review-contracts' | 'approve-spec' | 'approve-ticket' | 'choose-screen' | 'review-ticket' | 'review-lesson' | 'plan-note' | 'unstick' | 'review-style' | 'review-pipeline' | 'publish' | 'rollback';
   readonly id: string;
 };
 export interface Pending<A = AgentAction | PersonAction> {

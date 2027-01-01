@@ -1,6 +1,7 @@
 import type { Decision } from './artifacts.ts';
 import type { Document, Equip } from './equip.ts';
 import { documentPreview } from './equip.ts';
+import { SKIP } from './qualities.ts';
 import type { Pending, PersonAction, State } from './state.ts';
 
 /** Una pregunta de Claude Code, tal como la recibe su herramienta AskUserQuestion. */
@@ -39,7 +40,7 @@ const correct = (words: string): Reply => ({ accept: false, correction: words })
 const choose = (words: string): Reply => ({ accept: true, choice: words });
 
 /** Lo que pasa al aceptar, dicho antes de aceptar. */
-const ACCEPT: Readonly<Record<Exclude<PersonAction['kind'], 'choose' | 'keep-rule' | 'keep-taste' | 'choose-screen' | 'plan-note'>, string>> = {
+const ACCEPT: Readonly<Record<Exclude<PersonAction['kind'], 'choose' | 'approve-qualities' | 'keep-rule' | 'keep-taste' | 'choose-screen' | 'plan-note'>, string>> = {
   'review-contracts': 'Estas reglas se unen a la rama principal',
   'approve-spec': 'Se divide en tareas con lo que dice ahora',
   'approve-ticket': 'Los agentes lo construyen',
@@ -66,11 +67,22 @@ const KEEP_TASTE: readonly Choice[] = [
   ['Solo esta vez', 'No se guarda', correct('')],
 ];
 
+const QUALITIES: readonly Choice[] = [
+  ['Aceptar', 'Se investigan y comparan arquitecturas con esto, y después escoges', { accept: true }],
+  ['No hace falta', 'Este proyecto es tan pequeño que no vale la pena compararlas', { accept: true, choice: SKIP }],
+];
+
+/** Qué le falta a cada arquitectura, para verlo también al escoger. */
+function shortfall(option: NonNullable<Decision['proposal']>['options'][number]): string {
+  const weak = 'fits' in option ? (option.fits ?? []).filter(({ level }) => level !== 'cumple').map(({ quality }) => quality) : [];
+  return weak.length === 0 ? '' : ` Cumple menos: ${weak.join(', ')}.`;
+}
+
 function chooseOne(action: PersonAction, { question, proposal }: Decision): Asked {
   const options: Choice[] =
     proposal === null
       ? question.suggestion === null ? [] : [[`1. ${question.suggestion}`, 'Es la que recomienda el planificador', choose('1')]]
-      : proposal.options.slice(0, 3).map(({ name, summary, cost }, index): Choice => [`${index + 1}. ${name}`, `${summary} Costo: ${cost}`, choose(String(index + 1))]);
+      : proposal.options.slice(0, 3).map((option, index): Choice => [`${index + 1}. ${option.name}`, `${option.summary} Costo: ${option.cost}${shortfall(option)}`, choose(String(index + 1))]);
   // Claude Code pide al menos dos opciones. Sin sugerencia, la persona escribe la suya.
   return asked(action, question.question, options.length > 0 ? options : [['Que lo proponga la fábrica', 'Queda anotado que no tienes preferencia', choose('Sin preferencia: que el equipo escoja lo más sencillo')]], choose);
 }
@@ -87,6 +99,7 @@ const screenChoices = ({ screens }: State, id: string): Choice[] =>
 export function askedFor(state: State, { action, text }: Pending<PersonAction>): Asked {
   const { kind, id } = action;
   if (kind === 'choose') return chooseOne(action, decisionOf(state, id));
+  if (kind === 'approve-qualities') return asked(action, `${text}. Para corregir un número o una prioridad, escríbelo en lugar de escoger.`, QUALITIES, correct);
   if (kind === 'choose-screen') return asked(action, text, screenChoices(state, id), choose);
   if (kind === 'keep-rule') return asked(action, '¿Esto vale para todo el proyecto?', KEEP_RULE, choose);
   if (kind === 'keep-taste') return asked(action, '¿Esto vale siempre?', KEEP_TASTE, choose);
@@ -95,8 +108,10 @@ export function askedFor(state: State, { action, text }: Pending<PersonAction>):
 }
 
 /** Claude Code admite cuatro preguntas a la vez. Solo van juntas las elecciones: lo demás tiene un documento para leer con calma. */
-export function together<T extends { readonly kind: string }>(items: readonly T[]): readonly T[] {
-  return items[0]?.kind === 'choose' ? items.filter(({ kind }) => kind === 'choose').slice(0, 4) : items.slice(0, 1);
+export function together<T extends { readonly kind: string; readonly alone?: boolean }>(items: readonly T[]): readonly T[] {
+  // La arquitectura va sola: entre otras preguntas se aprueba sin verla.
+  const first = items[0];
+  return first?.kind === 'choose' && first.alone !== true ? items.filter(({ kind, alone }) => kind === 'choose' && alone !== true).slice(0, 4) : items.slice(0, 1);
 }
 
 /** Lo que trajo el investigador y la persona todavía no leyó. */

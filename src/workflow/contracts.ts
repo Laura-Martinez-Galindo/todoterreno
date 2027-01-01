@@ -1,5 +1,6 @@
 import type { Decision } from '../core/artifacts.ts';
 import type { Rule } from '../core/design.ts';
+import { PROJECT } from '../core/qualities.ts';
 import type { State } from '../core/state.ts';
 import { InvalidDelivery, type Output } from '../core/handoffs.ts';
 import { failureText } from '../core/prompt.ts';
@@ -21,7 +22,7 @@ export async function writeContracts(state: State, decisionId: string, deps: Dep
 async function write(decision: Decision, state: State, workspace: Workspace, deps: Dependencies): Promise<Contracts> {
   const cwd = await workspace.open(await deps.repository.head());
   const folders = deps.config.contracts;
-  const spec = specOf(state, decision.spec);
+  const spec = decision.spec === PROJECT ? null : specOf(state, decision.spec);
   let failure = decision.correction;
   let commit: string | null = null;
   const check = async ({ rules }: Output<'contracts'>): Promise<string | null> => {

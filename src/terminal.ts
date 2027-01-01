@@ -2,6 +2,7 @@ import type { Interface } from 'node:readline/promises';
 import { documentPreview, type Document, type Equip } from './core/equip.ts';
 import type { PersonAction, State } from './core/state.ts';
 import type { Found, Told } from './core/prepare.ts';
+import { SKIP } from './core/qualities.ts';
 import { chosenText } from './core/present.ts';
 import type { Answer } from './workflow/decide.ts';
 
@@ -10,6 +11,10 @@ export function askPerson(terminal: Interface, state: State, { kind, id }: Perso
   const asks: Partial<Record<PersonAction['kind'], () => Promise<Answer | null>>> = {
     choose: () => askChoice(terminal, state, id),
     'choose-screen': () => askScreen(terminal),
+    'approve-qualities': async () => {
+      const answer = await askApproval(terminal, id);
+      return answer?.accept === false && answer.correction.toLowerCase().startsWith(SKIP) ? { accept: true, choice: SKIP } : answer;
+    },
     'keep-rule': async () => ruleAnswer(await terminal.question('\n¿Vale para todo el proyecto? Escribe sí, no o la regla con tus palabras (Enter para dejarlo pendiente): ')),
     'keep-taste': async () => tasteAnswer(await terminal.question('\n¿Vale siempre? Escribe todos (en todos tus proyectos), aquí, no, o dilo con otras palabras (Enter para dejarlo pendiente): ')),
     'plan-note': () => askNote(terminal, id),

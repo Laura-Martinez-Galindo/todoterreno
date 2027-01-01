@@ -10,6 +10,7 @@ import { configSchema } from './core/config.ts';
 import { findMissing } from './core/detector.ts';
 import { equipSchema, resourcesOf } from './core/equip.ts';
 import { chosenText, decisionText } from './core/present.ts';
+import { PROJECT } from './core/qualities.ts';
 import type { PersonAction, State } from './core/state.ts';
 import { acceptsSuggestions, type Suggestion, suggestionsSchema, suggestionsText, withSuggestions } from './core/suggest.ts';
 import { tasteDraftSchema } from './core/tastes.ts';
@@ -21,6 +22,7 @@ interface Ready extends Pick<Asked, 'question' | 'replies' | 'free'> {
   readonly id: string;
   readonly kind: string;
   readonly text: string;
+  readonly alone?: boolean;
   readonly apply: (reply: NonNullable<Reply>) => Promise<void>;
 }
 
@@ -93,7 +95,8 @@ export async function ready(deps: Context, skipped: readonly string[] = []): Pro
     const items = await suggestedFor(deps.repo, item.action.id, plain);
     const asked = withSuggestions(askedFor(state, item), items);
     const text = `${plain}${suggestionsText(items)}`;
-    return { ...asked, ...item.action, text, question: marked(asked.question, text), apply: (reply) => decide(state, item.action, wholeReply(state, item.action, reply), deps) };
+    const alone = state.decisions.some(({ decision }) => decision.id === item.action.id && decision.spec === PROJECT);
+    return { ...asked, ...item.action, alone, text, question: marked(asked.question, text), apply: (reply) => decide(state, item.action, wholeReply(state, item.action, reply), deps) };
   }));
   return [...(learned === null || skipped.includes(learned.id) ? [] : [learned]), ...actions];
 }

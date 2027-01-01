@@ -14,6 +14,7 @@ import { restyleSchema } from '../core/looks.ts';
 import { noteSchema } from '../core/inbox.ts';
 import { screensSchema } from '../core/screens.ts';
 import { wholeSchema } from '../core/whole.ts';
+import { architectureSchema } from '../core/qualities.ts';
 import type { Store } from '../workflow/ports.ts';
 import { isMissing, readJson, writeJson } from './files.ts';
 import { missingInGitHub } from './pipeline.ts';
@@ -76,7 +77,7 @@ async function proposals(repo: string, root: string, config: Config): Promise<Pi
 
 const pathIn = (root: string, folder: string, id: string): string => join(root, folder, `${id}.json`);
 
-type Saves = Pick<Store, 'saveSpec' | 'saveDecision' | 'saveTicket' | 'saveRun' | 'saveLesson' | 'saveSignal' | 'saveNote' | 'saveStyle' | 'saveRestyle' | 'savePipeline' | 'saveRelease' | 'saveWhole'>;
+type Saves = Pick<Store, 'saveSpec' | 'saveDecision' | 'saveTicket' | 'saveRun' | 'saveLesson' | 'saveSignal' | 'saveNote' | 'saveStyle' | 'saveRestyle' | 'savePipeline' | 'saveRelease' | 'saveWhole' | 'saveArchitecture' | 'saveArchitectureText'>;
 const saves = (root: string): Saves => ({
   saveSpec: (spec) => writeJson(pathIn(root, 'specs', spec.id), specSchema.parse(spec)),
   saveDecision: (decision) => writeJson(pathIn(root, 'decisions', decision.id), decisionSchema.parse(decision)),
@@ -89,6 +90,8 @@ const saves = (root: string): Saves => ({
   savePipeline: (pipeline) => writeJson(join(root, 'pipeline.json'), pipelineSchema.parse(pipeline)),
   saveRelease: (release) => writeJson(pathIn(root, 'releases', release.id), releaseSchema.parse(release)),
   saveWhole: (whole) => writeJson(pathIn(root, 'wholes', whole.id), wholeSchema.parse(whole)),
+  saveArchitecture: (architecture) => writeJson(join(root, 'arquitectura.json'), architectureSchema.parse(architecture)),
+  saveArchitectureText: (text) => writeFile(join(root, 'arquitectura.md'), text),
   saveNote: (note) => writeJson(pathIn(root, 'inbox', note.id), noteSchema.parse(note)),
 });
 
@@ -129,6 +132,7 @@ export function fileStore(repo: string, skillsDir: string, config: Config, home 
       releases: await loadAll('releases', releaseSchema),
       wholes: await loadAll('wholes', wholeSchema),
       tastes: await book.tastes(),
+      architecture: await readJson(join(root, 'arquitectura.json'), architectureSchema),
       notes: await loadAll('inbox', noteSchema),
       signals: await loadAll('signals', signalSchema),
       lessons: await Promise.all(lessons.map(async (lesson) => ({ lesson, merged: await merged(lesson.commit) }))),

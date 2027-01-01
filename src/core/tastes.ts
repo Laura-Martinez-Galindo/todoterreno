@@ -5,7 +5,7 @@ import { type StepName, STEPS } from './handoffs.ts';
 /** De qué trata algo que la persona pidió siempre, y qué pasos lo reciben. */
 const READERS = {
   pantallas: ['screens', 'critique', 'style'],
-  producto: ['spec', 'diagnose', 'tickets', 'replan', 'screens', 'whole'],
+  producto: ['spec', 'qualities', 'diagnose', 'tickets', 'replan', 'screens', 'whole'],
   codigo: ['design', 'contracts', 'tests', 'build', 'defend', 'lesson'],
   preguntas: ['spec', 'diagnose', 'design', 'tickets', 'replan', 'screens'],
 } as const satisfies Record<string, readonly StepName[]>;

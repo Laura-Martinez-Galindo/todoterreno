@@ -26,6 +26,7 @@ import { jot } from './workflow/inbox.ts';
 import { improve, settle } from './workflow/improve.ts';
 import { createSpec } from './workflow/planning.ts';
 import { fix } from './workflow/fix.ts';
+import { reviewArchitecture } from './workflow/architecture.ts';
 import { restyle } from './workflow/style.ts';
 import { reject } from './workflow/release.ts';
 import { reproduce } from './workflow/signals.ts';
@@ -45,6 +46,7 @@ const HELP = `Uso: factory <comando>
   sugerir <id>       Lo que Claude Code propone agregar a algo que vas a aprobar: --archivo <sugerencias.json>
   recordar           Lo que ya corregiste o pediste siempre. Para agregar: --archivo <gusto.json>; después te pregunta dónde vale
   olvidar <id>       Quita uno de esos
+  arquitectura       Revisa o cambia la arquitectura: qué debe cumplir el producto, opciones comparadas con estudios, y tú escoges. Puedes decir el motivo
   estilo "<motivo>"  No te gusta cómo se ve: te propone tres estilos nuevos y reemplaza el que tenías. Con --archivo <captura>, parte de algo que te guste
   volver "<motivo>"  Lo último publicado está mal: te ofrece volver a la versión anterior
   anotar "<idea>"    Deja algo en la bandeja para planearlo después. No gasta
@@ -163,6 +165,11 @@ const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undef
     if (reason === undefined || reason.trim() === '') throw new Error('Escribe entre comillas qué no te gusta de cómo se ve.');
     await requireDoctor(deps.repo, deps.config);
     await restyle(reason, deps, file);
+    await proceed(deps);
+  },
+  arquitectura: async (deps, reason) => {
+    await requireDoctor(deps.repo, deps.config);
+    await reviewArchitecture(reason ?? null, deps);
     await proceed(deps);
   },
   salud: health,

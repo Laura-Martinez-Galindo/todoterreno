@@ -1,5 +1,6 @@
 import type { Decision } from '../core/artifacts.ts';
 import type { Input } from '../core/handoffs.ts';
+import { rankOf } from '../core/qualities.ts';
 import { type Evidence, evidenceProblem, quotesProblem, researchProblem } from '../core/sources.ts';
 import type { Dependencies } from './ports.ts';
 
@@ -28,6 +29,8 @@ export async function research(input: Input<'research'>, cwd: string, { agents, 
   return { proposal, unproven };
 }
 
+const NO_STUDY = 'Falta al menos un estudio científico: un artículo de revista, congreso o arXiv, abierto en su propia página y con una frase que esté ahí. Si de verdad no hay ninguno, devuelve lo mismo y dilo en `unconfirmed`';
+
 /** Busca lo que otros ya aprendieron antes de que el arquitecto compare. Solo sigue lo que el programa encontró en su página. */
 export async function gather(input: Input<'evidence'>, cwd: string, { agents, log, checkFacts }: Tools): Promise<Evidence[]> {
   log('Investigador: busca fuentes para el arquitecto');
@@ -41,8 +44,9 @@ export async function gather(input: Input<'evidence'>, cwd: string, { agents, lo
     }
     const proofs = await checkFacts(facts);
     proven = facts.filter((_, index) => proofs[index] === 'found');
-    const wrong = quotesProblem(facts, proofs);
-    if (wrong === null || returned) return null;
+    const studied = input.qualities.length === 0 || proven.some(({ url }) => rankOf(url) === 'estudio');
+    const wrong = [quotesProblem(facts, proofs), studied ? null : NO_STUDY].filter((problem) => problem !== null).join('. ');
+    if (wrong === '' || returned) return null;
     returned = true;
     return wrong;
   });

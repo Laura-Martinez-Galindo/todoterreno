@@ -2,6 +2,7 @@ import type { Decision, Question, Risk, Run, Spec, Ticket } from '../core/artifa
 import { builderPaths, filesOutside, highestRisk, realRisk } from '../core/policy.ts';
 import { firstQuestions, hasNoBase, standing, standingText } from '../core/foundation.ts';
 import { designProblem } from '../core/design.ts';
+import { fitsProblem, type Quality } from '../core/qualities.ts';
 import { backingProblem, type Evidence } from '../core/sources.ts';
 import { repeatedFailures } from '../core/detector.ts';
 import type { State } from '../core/state.ts';
@@ -17,7 +18,7 @@ export function find<T>(items: readonly T[], match: (item: T) => boolean, name: 
   return item;
 }
 export const specOf = (state: State, id: string): Spec => find(state.specs, ({ spec }) => spec.id === id, id).spec;
-export const decisionsOf = (state: State, spec: string | null): Decision[] =>
+const decisionsOf = (state: State, spec: string | null): Decision[] =>
   state.decisions.map(({ decision }) => decision).filter((decision) => decision.spec === spec && decision.choice !== null);
 /** Las suyas y las de otras especificaciones que valen para todo el proyecto. */
 export const reachable = (state: State, spec: string): Decision[] => [...standing(state, spec), ...decisionsOf(state, spec)];
@@ -80,27 +81,34 @@ export async function integrateAnswers(state: State, specId: string, deps: Depen
 export async function findOptions(state: State, specId: string, questionId: string, deps: Dependencies): Promise<void> {
   const spec = specOf(state, specId);
   const question = find(spec.questions, ({ id }) => id === questionId, questionId);
-  const proposed = await propose(state, spec, question, deps);
+  const proposed = await propose(state, { spec, qualities: [], works: [] }, question, deps);
   const id = await deps.store.nextId('D');
   await deps.store.saveDecision({ id, spec: specId, question, ...proposed, choice: null, contracts: null, correction: null });
 }
 
 type Proposed = Pick<Decision, 'proposal' | 'evidence' | 'unproven'>;
 
-async function propose(state: State, spec: Spec, question: Question, deps: Dependencies): Promise<Proposed> {
+/** De qué se decide: un pedido, o el proyecto completo con lo que debe cumplir. */
+interface Frame {
+  readonly spec: Spec | null;
+  readonly qualities: Quality[];
+  readonly works: string[];
+}
+
+export async function propose(state: State, frame: Frame, question: Question, deps: Dependencies): Promise<Proposed> {
   if (question.kind === 'person') return { proposal: null, evidence: [], unproven: [] };
   const step = question.kind === 'architecture' ? 'evidence' : 'research';
-  const input = { question, charter: await deps.store.charter(step), stack: await deps.store.stack(), sites: await deps.store.sites() };
+  const input = { question, charter: await deps.store.charter(step), stack: await deps.store.stack(), sites: await deps.store.sites(), decided: standing(state, frame.spec?.id ?? null).map(standingText) };
   if (step === 'research') return withWorkspace(deps, async (workspace) => ({ evidence: [], ...(await research(input, await workspace.empty(), deps)) }));
-  const evidence = await withWorkspace(deps, async (workspace) => gather(input, await workspace.empty(), deps));
-  return { proposal: await compare(state, spec, question, evidence, deps), evidence, unproven: [] };
+  const evidence = await withWorkspace(deps, async (workspace) => gather({ ...input, qualities: frame.qualities }, await workspace.empty(), deps));
+  return { proposal: await compare(state, frame, question, evidence, deps), evidence, unproven: [] };
 }
 
 /** El arquitecto ve el código y los datos ya comprobados, pero no internet: quien lee páginas ajenas no lee el proyecto. */
-async function compare(state: State, spec: Spec, question: Question, evidence: readonly Evidence[], deps: Dependencies): Promise<Decision['proposal']> {
+async function compare(state: State, { spec, qualities, works }: Frame, question: Question, evidence: readonly Evidence[], deps: Dependencies): Promise<Decision['proposal']> {
   deps.log('Arquitecto: compara opciones');
   const input = {
-    question, spec, charter: await deps.store.charter('design'), stack: await deps.store.stack(), decisions: reachable(state, spec.id),
+    question, spec, qualities, works, charter: await deps.store.charter('design'), stack: await deps.store.stack(), decisions: spec === null ? standing(state, null) : reachable(state, spec.id),
     evidence: evidence.map((fact, index) => ({ number: index + 1, ...fact })),
   };
   return withWorkspace(deps, async (workspace) => {
@@ -109,7 +117,8 @@ async function compare(state: State, spec: Spec, question: Question, evidence: r
       for (const file of options.flatMap(({ sources }) => sources)) {
         if (!input.decisions.some(({ id }) => id === file) && !(await workspace.exists(cwd, file))) return `La fuente ${file} no es un archivo del proyecto ni una de sus decisiones`;
       }
-      return designProblem(options, hasNoBase(deps.config)) ?? backingProblem(options, evidence.length);
+      const pending = state.tickets.filter(({ merged }) => !merged).map(({ ticket }) => ticket.id);
+      return designProblem(options, hasNoBase(deps.config)) ?? backingProblem(options, evidence.length) ?? (qualities.length === 0 ? null : fitsProblem(options, qualities, evidence.length, pending));
     });
   });
 }
@@ -157,6 +166,15 @@ export function ticketProblem(ticket: Pick<Ticket, 'files' | 'profiles' | 'requi
   if (invented.length > 0) return `no existe el requisito ${invented.join(', ')}`;
   const outside = ticket.files.filter((path) => ticket.profiles.every((profile) => filesOutside([path], builderPaths(config, profile, ticket.files)).length > 0));
   return allProblems([outside.length === 0 ? null : `sus constructores no pueden editar ${outside.join(', ')}`, criteriaProblem(ticket)]);
+}
+
+/** Vuelve al planificador con el motivo. */
+export async function correctTicket(state: State, id: string, reason: string, { store, repository }: Dependencies): Promise<void> {
+  const { run } = find(state.tickets, (entry) => entry.ticket.id === id, id);
+  await store.saveRun({
+    ticket: id, base: await repository.head(), round: 1, stuck: false, status: 'stopped', reason, commit: null, contractRequest: null, progress: null,
+    failures: run?.failures ?? [], deliveries: [], reports: [], unnoticed: [], attacks: [], breaches: [], sensitive: [], notices: [], pull: null,
+  });
 }
 
 /** Un ticket detenido vuelve al planificador. Siempre necesita una aprobación nueva, aunque el texto no cambie. */

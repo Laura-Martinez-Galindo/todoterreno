@@ -24,6 +24,7 @@ El programa se llama así, siempre desde la raíz del proyecto:
 | `seguir` | Los agentes avanzan hasta la próxima decisión. Gasta |
 | `preguntar` | Lo que tiene que decidir la persona |
 | `sugerir <id> --archivo <ruta>` | Ofrecerle a la persona algo que le falta a lo que va a aprobar |
+| `arquitectura "<motivo>"` | Quiere ver, revisar o cambiar la arquitectura: qué debe cumplir el producto, opciones comparadas y fuentes. Gasta |
 | `estilo "<qué no le gusta>"` | No le gusta cómo se ve la aplicación: tres estilos nuevos para escoger. Gasta |
 | `recordar` | Lo que ya corrigió o pidió siempre. Con `--archivo <ruta>`, propone guardar algo más |
 | `olvidar <id>` | Quitar uno de esos, si ella lo pide |
@@ -72,6 +73,15 @@ Lo que ella corrige una vez no debería tener que repetirlo. Propón guardarlo c
 - Si te pide consejo, dáselo con sus razones, separado del texto de la fábrica.
 - Instalar programas, crear cuentas, pagar y escribir claves lo hace ella. Dile exactamente qué hacer. Nunca le pidas una clave en el chat.
 
+## La arquitectura
+
+Antes de construir lo primero, la fábrica le pregunta dos cosas: qué debe cumplir el producto y con qué arquitectura se construye. Son las decisiones más caras de cambiar.
+
+- Muéstrale el texto completo en el chat, con la tabla y los enlaces. No lo resumas ni lo juntes con otra pregunta.
+- En la primera, ayúdala a revisar los números: los que dicen «propuesto por el arquitecto» no los dio ella.
+- Lo que ella escoja queda en `factory/arquitectura.md`. Si pide verla, muéstrale ese archivo.
+- Si escribiste tú documentos técnicos de este proyecto, no cuentan como arquitectura aprobada: solo cuenta lo que ella responde aquí.
+
 ## Las pantallas y el estilo
 
 - Antes de `choose-screen`, abre tú las imágenes de `.factory/pantallas/<ticket>/` (`1-computador.png`, `1-celular.png`…) y muéstraselas junto con el texto. Dile dónde está `index.html` para verlas en grande.
@@ -93,7 +103,7 @@ Lo que ella corrige una vez no debería tener que repetirlo. Propón guardarlo c
 3. `preparar --archivo <ruta>`. Muéstrale en pocas líneas qué quedó en `ficha.md` y corrige lo que diga.
 4. Guarda `factory.config.json` y `ficha.md` en Git y corre `revisar`.
 
-En un repositorio sin código, la fábrica primero pregunta cuántos repositorios usar y con qué tecnologías, y planea. Para construir le falta la base, y esa es la única parte que haces tú: con lo que ella escogió, crea el proyecto con su instalador oficial, con comandos de tipos, linter, pruebas y Playwright si tiene pantallas. No agregues funciones. Guárdalo en Git, corre `preparar` sin archivo y `revisar`, y sigue el ciclo.
+En un repositorio sin código, la fábrica primero pregunta qué debe cumplir el producto y con qué arquitectura, después cuántos repositorios usar y con qué tecnologías, y planea. Para construir le falta la base, y esa es la única parte que haces tú: con lo que ella escogió, crea el proyecto con su instalador oficial, con comandos de tipos, linter, pruebas y Playwright si tiene pantallas. No agregues funciones. Guárdalo en Git, corre `preparar` sin archivo y `revisar`, y sigue el ciclo.
 
 Los controles corren aislados con Docker. Si Docker está cerrado, pídele que lo abra. Quitar el aislamiento lo decide solo ella: explícale que el código de los agentes correría con sus permisos y podría leer sus archivos. Si lo acepta con sus palabras, pon `"isolation": null` en `factory.config.json`, guárdalo en Git diciendo que lo decidió ella, corre `revisar` y sigue. No se lo vuelvas a preguntar.
 

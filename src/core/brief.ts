@@ -1,9 +1,11 @@
-import type { Decision, Design, Spec, Ticket } from './artifacts.ts';
+import type { Decision, Spec, Ticket } from './artifacts.ts';
+import type { Design } from './proposals.ts';
+import { qualityText } from './qualities.ts';
 import type { StepName } from './handoffs.ts';
 
 type Fields = Readonly<Record<string, unknown>>;
 
-type Option = Pick<Design['options'][number], 'name' | 'summary'> & Partial<Pick<Design['options'][number], 'release' | 'data' | 'outage'>>;
+type Option = Pick<Design['options'][number], 'name' | 'summary'> & Partial<Pick<Design['options'][number], 'release' | 'data' | 'outage' | 'parts'>>;
 
 /** Si la persona respondió con sus palabras, la recomendación dice de qué se hablaba. */
 function chosenDetail(proposal: Decision['proposal'], choice: string): Fields {
@@ -11,14 +13,14 @@ function chosenDetail(proposal: Decision['proposal'], choice: string): Fields {
   const options: readonly Option[] = proposal.options;
   const chosen = options.find(({ name }) => choice.startsWith(name));
   if (chosen === undefined) return { detail: proposal.recommendation };
-  const { summary, release, data, outage } = chosen;
-  return { detail: choice.includes(summary) ? undefined : summary, release, data, outage };
+  const { summary, release, data, outage, parts } = chosen;
+  return { detail: choice.includes(summary) ? undefined : summary, parts, release, data, outage };
 }
 
 /** De cada decisión, lo que se escogió. Las opciones descartadas y sus fuentes ya no le sirven a nadie más que a la persona. */
-function decided({ id, question, proposal, choice, contracts }: Decision): Fields {
+function decided({ id, question, proposal, choice, contracts, qualities }: Decision): Fields {
   return {
-    id, question: question.question, choice, ...chosenDetail(proposal, choice ?? ''),
+    id, question: question.question, choice, ...chosenDetail(proposal, choice ?? ''), must: qualities?.map(qualityText),
     contracts: contracts === null ? undefined : { summary: contracts.summary, rules: contracts.rules, unchecked: contracts.unchecked },
   };
 }
@@ -43,7 +45,7 @@ export function brief(step: StepName, input: Fields): Fields {
   return {
     ...input,
     ...(Array.isArray(decisions) ? { decisions: (decisions as Decision[]).map(decided) } : {}),
-    ...(spec === undefined ? {} : { spec: specBrief(spec as Spec) }),
+    ...(spec == null ? {} : { spec: specBrief(spec as Spec) }),
     ...(step === 'spec' && previous !== null ? { previous: specBrief(previous as Spec) } : {}),
     ...(ticket === undefined || WHOLE.has(step) ? {} : { ticket: ticketBrief(ticket as Ticket) }),
   };
