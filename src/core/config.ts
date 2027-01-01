@@ -4,7 +4,8 @@ import { isolationSchema } from './isolation.ts';
 import { releaseConfigSchema } from './release.ts';
 
 const command = z.strictObject({ name: z.string().min(1), run: z.string().min(1) });
-const agent = z.strictObject({ model: z.string().min(1), maxUsd: z.number().positive() });
+/** Lo que falte lo pone el motor, paso por paso, en `core/models.ts`. */
+const agent = z.strictObject({ model: z.string().min(1).optional(), effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).optional(), maxUsd: z.number().positive().optional() }).optional();
 const paths = z.array(z.string()).min(1);
 
 export const appSchema = z.strictObject({
@@ -71,18 +72,18 @@ export const configSchema = z.strictObject({
     architect: agent,
     testAuthor: agent,
     /** Propone las pantallas, las revisa ya abiertas y escribe el estilo. */
-    designer: agent.default({ model: 'opus', maxUsd: 3 }),
+    designer: agent,
     builder: agent,
     qa: agent,
     /** Prepara GitHub y la publicación. Nunca tiene las claves ni publica. */
-    releaser: agent.default({ model: 'opus', maxUsd: 3 }),
+    releaser: agent,
     /** Busca huecos de seguridad en el cambio. */
-    red: agent.default({ model: 'opus', maxUsd: 3 }),
+    red: agent,
     /** Convierte cada ataque logrado en una prueba y propone la defensa. */
-    blue: agent.default({ model: 'opus', maxUsd: 3 }),
+    blue: agent,
     /** Mide a los demás agentes y propone cambios a sus instrucciones. */
-    evaluator: agent.default({ model: 'opus', maxUsd: 2 }),
-  }),
+    evaluator: agent,
+  }).default({}),
 });
 export type Config = z.infer<typeof configSchema>;
 export type Role = keyof Config['agents'];

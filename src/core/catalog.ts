@@ -1,5 +1,6 @@
 import type { Role } from './config.ts';
 import { type StepName, STEPS } from './handoffs.ts';
+import { brainText } from './models.ts';
 import { instructionFiles, STEP_SKILLS } from './skills.ts';
 
 interface About {
@@ -50,6 +51,7 @@ function stepText(step: StepName): string {
     `- **Recibe:** ${Object.keys(receives.shape).map((name) => `\`${name}\``).join(', ')}`,
     `- **Lo usa:** ${usedBy.map((user) => names[user] ?? AGENTS[user as Role].name.replace(/^[A-Z](?=[a-z])/, (first) => first.toLowerCase())).join(', ')}`,
     `- **Puede:** ${[TOOLS[tools], ...(EXTRA[step] === undefined ? [] : [EXTRA[step]])].join('; ')}`,
+    `- **Modelo:** ${brainText(step)}`,
     `- **Skills:** ${skills.join(', ') || 'ninguna'}`,
     `- **Instrucciones:** ${instructionFiles(role, step).slice(0, 2).map((file) => `[${file.replace('agents/', '')}](../${file})`).join(', ')}`,
   ].join('\n');

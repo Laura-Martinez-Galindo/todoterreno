@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
+import { brainOf } from '../../src/core/models.ts';
 import { claudeArguments } from '../../src/adapters/arguments.ts';
 import { loadInstructions } from '../../src/adapters/claude.ts';
 import { failureReason } from '../../src/adapters/stream.ts';
@@ -128,4 +129,14 @@ test('un fallo de Claude Code muestra su motivo, no una salida cortada', () => {
   const stdout = JSON.stringify({ type: 'result', usage: 'x'.repeat(900), is_error: true, result: 'Credit balance is too low' });
   assert.equal(failureReason(stdout, ''), 'Credit balance is too low');
   assert.equal(failureReason('', 'opción desconocida'), 'opción desconocida');
+});
+
+test('cada paso usa el modelo que necesita, también en proyectos ya preparados', () => {
+  const old = { planner: { model: 'opus', maxUsd: 2 }, researcher: { model: 'opus', maxUsd: 3 }, builder: { model: 'sonnet', maxUsd: 3 }, qa: { model: 'opus', maxUsd: 3 } };
+  assert.deepEqual(brainOf({ agents: old }, 'research'), { model: 'sonnet', effort: 'medium', maxUsd: 3 });
+  assert.deepEqual(brainOf({ agents: old }, 'verify'), { model: 'opus', effort: 'low', maxUsd: 3 });
+  assert.deepEqual(brainOf({ agents: old }, 'spec'), { model: 'opus', effort: 'medium', maxUsd: 2 });
+  assert.deepEqual(brainOf({ agents: {} }, 'build'), { model: 'sonnet', effort: 'medium', maxUsd: 3 });
+  assert.deepEqual(brainOf({ agents: { builder: { model: 'opus' }, researcher: { model: 'opus', effort: 'high' } } }, 'build').model, 'opus');
+  assert.deepEqual(brainOf({ agents: { researcher: { model: 'opus', effort: 'high' } } }, 'research'), { model: 'opus', effort: 'high', maxUsd: 3 });
 });

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Config, Role } from '../core/config.ts';
 import { serversFor } from '../core/equipment.ts';
 import { type StepName, STEPS } from '../core/handoffs.ts';
+import { brainOf } from '../core/models.ts';
 import { editRules } from '../core/policy.ts';
 import type { Browser } from '../workflow/ports.ts';
 
@@ -41,6 +42,7 @@ export function claudeArguments(step: StepName, instructions: string, config: Co
   const { role, tools, delivers } = STEPS[step];
   const { allowed, denied } = permissions(step, folders);
   const { files, names } = servers(config, role, browser);
+  const { model, effort, maxUsd } = brainOf(config, step);
   return [
     '--print', '--output-format', 'stream-json', '--verbose', '--no-session-persistence',
     '--restricted', '--strict-mcp-config', '--permission-prompts', 'none',
@@ -49,8 +51,8 @@ export function claudeArguments(step: StepName, instructions: string, config: Co
     '--disallowedTools', denied.join(','),
     ...(files.length === 0 ? [] : ['--mcp-config', ...files]),
     ...(step === 'build' ? ['--settings', selfCheckSettings(config)] : []),
-    '--model', config.agents[role].model,
-    '--max-budget-usd', String(config.agents[role].maxUsd),
+    '--model', model, '--effort', effort,
+    '--max-budget-usd', String(maxUsd),
     '--append-system-prompt', instructions,
     '--json-schema', JSON.stringify(z.toJSONSchema(delivers, { target: 'draft-7' })),
   ];

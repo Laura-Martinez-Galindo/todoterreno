@@ -117,7 +117,6 @@ export function prepareConfig(found: Found, told: Told): { readonly config: obje
     release: releaseOf(githubBranch, told),
     risk: { high: riskyOf(previous), medium: ['**'] },
     limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 120_000, minutes: 20, usdPerSession: 10 },
-    agents: Object.fromEntries((['researcher', 'planner', 'architect', 'testAuthor', 'designer', 'builder', 'qa'] as const).map((role) => [role, { model: role === 'builder' ? 'sonnet' : 'opus', maxUsd: 3 }])),
     ...keptFrom(previous),
   };
   if (built) return { config, gaps: gapsOf(gates.map(({ name }) => name), config) };

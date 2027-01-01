@@ -89,6 +89,17 @@ El constructor no puede tocar los archivos que deciden los controles, como `tsco
 
 Si un ticket se detiene dos veces por lo mismo, o cuatro veces en total, la fábrica deja de gastar y te pregunta en `decidir`. Lo que respondas le llega al planificador.
 
+## Qué modelo usa cada agente
+
+El modelo y el esfuerzo salen de una tabla por paso, en `src/core/models.ts`, y se ven en [los agentes](agentes.md). La idea es pagar por criterio solo donde un error cuesta más que el ahorro:
+
+- **Planear, decidir la arquitectura, dibujar y buscar huecos de seguridad: Opus, esfuerzo medio.** Anthropic [lo recomienda](https://platform.claude.com/docs/en/build-with-claude/effort) como punto de partida. Un [estudio con equipos de agentes](https://arxiv.org/pdf/2606.20629) encontró que, al programar, un planificador fuerte con un ejecutor barato puede rendir más que usar el mismo modelo en ambos, y perder si se invierte. También dice que ningún reparto sirve para todo.
+- **Construir, investigar y preparar la publicación: Sonnet, esfuerzo medio.** Su trabajo pasa por pruebas, controles o citas que el programa comprueba. Quien ejecuta suele ser lo más caro, porque relee todo en cada paso.
+- **Escribir pruebas, QA, mirar pantallas y escribir el estilo: Opus, esfuerzo bajo.** Anthropic aconseja probar menos esfuerzo antes que cambiar de modelo.
+- **Calificar con preguntas cerradas: Haiku, esfuerzo alto.** Cada respuesta lleva una cita. No se usa para investigar ni construir: en [mediciones independientes](https://artificialanalysis.ai/models/comparisons/claude-haiku-5-5-vs-claude-sonnet-5-6) queda muy por debajo de Sonnet en conocimiento y en código.
+
+El reparto exacto es criterio nuestro: todavía no se ha medido con los casos de `evals/`. `factory salud` muestra a quién se le devuelve más trabajo.
+
 ## Cómo se escoge el diseño
 
 Un ticket con una pantalla nueva se detiene antes de construir. Así sale lo que ves:

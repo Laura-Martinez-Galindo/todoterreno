@@ -32,6 +32,7 @@
   { "pagos": { "command": "npx", "args": ["-y", "servidor-de-pagos@1.2.3"], "env": ["PAGOS_SOLO_LECTURA"], "tools": ["buscar_pago"], "agents": ["architect"] } }
   ```
 
+- **`agents`**: opcional. Cada paso ya trae el modelo y el esfuerzo que necesita, y salen en [los agentes](agentes.md). Para cambiar uno: `{ "builder": { "model": "opus", "effort": "medium", "maxUsd": 3 } }`. El `opus` o `sonnet` sin `effort` que `preparar` escribía antes no cuenta como elección tuya.
 - **`limits`**: intentos, revisiones abiertas, tamaños y gasto por sesión.
 
 Un patrón que empieza con `!` excluye archivos. Las aprobaciones, la configuración y `.github` están protegidas siempre.

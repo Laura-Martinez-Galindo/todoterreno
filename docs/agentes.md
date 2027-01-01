@@ -14,6 +14,7 @@ Convierte tu idea en una especificación con preguntas y después la divide en t
 - **Recibe:** `request`, `charter`, `previous`, `decisions`, `otherSpecs`, `repeatedFailures`, `standing`, `asked`
 - **Lo usa:** tú, arquitecto, planificador
 - **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `descubrimiento`, `requisitos`
 - **Instrucciones:** [planner.md](../agents/planner.md), [planner.spec.md](../agents/planner.spec.md)
 
@@ -21,6 +22,7 @@ Convierte tu idea en una especificación con preguntas y después la divide en t
 - **Recibe:** `spec`, `decisions`, `requirements`, `profiles`, `repeatedFailures`
 - **Lo usa:** tú, autor de pruebas, constructor, QA
 - **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `dividir-trabajo`, `requisitos`
 - **Instrucciones:** [planner.md](../agents/planner.md), [planner.tickets.md](../agents/planner.tickets.md)
 
@@ -28,6 +30,7 @@ Convierte tu idea en una especificación con preguntas y después la divide en t
 - **Recibe:** `ticket`, `spec`, `decisions`, `reason`, `failures`
 - **Lo usa:** tú, autor de pruebas, constructor, QA
 - **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `dividir-trabajo`, `requisitos`
 - **Instrucciones:** [planner.md](../agents/planner.md), [planner.replan.md](../agents/planner.replan.md)
 
@@ -41,6 +44,7 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 - **Recibe:** `question`, `charter`, `stack`, `sites`
 - **Lo usa:** tú, planificador
 - **Puede:** buscar y abrir páginas en internet
+- **Modelo:** sonnet, esfuerzo medio
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.research.md](../agents/researcher.research.md)
 
@@ -48,6 +52,7 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 - **Recibe:** `question`, `charter`, `stack`, `sites`
 - **Lo usa:** arquitecto, diseñador, tú
 - **Puede:** buscar y abrir páginas en internet
+- **Modelo:** sonnet, esfuerzo medio
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.evidence.md](../agents/researcher.evidence.md)
 
@@ -55,6 +60,7 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 - **Recibe:** `charter`, `stack`, `known`
 - **Lo usa:** tú, el programa
 - **Puede:** buscar y abrir páginas en internet
+- **Modelo:** sonnet, esfuerzo medio
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.equip.md](../agents/researcher.equip.md)
 
@@ -68,6 +74,7 @@ Compara formas de construir algo y vuelve la que escoges tipos y reglas que se c
 - **Recibe:** `question`, `spec`, `charter`, `stack`, `decisions`, `evidence`
 - **Lo usa:** tú, planificador
 - **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `decidir-arquitectura`
 - **Instrucciones:** [architect.md](../agents/architect.md), [architect.design.md](../agents/architect.design.md)
 
@@ -75,6 +82,7 @@ Compara formas de construir algo y vuelve la que escoges tipos y reglas que se c
 - **Recibe:** `decision`, `spec`, `failure`, `folders`
 - **Lo usa:** autor de pruebas, constructor, tú
 - **Puede:** leer el código y escribir en las carpetas de su paso
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `reglas-de-arquitectura`
 - **Instrucciones:** [architect.md](../agents/architect.md), [architect.contracts.md](../agents/architect.contracts.md)
 
@@ -88,6 +96,7 @@ Escribe la prueba de cada criterio antes de que exista el código, y la regla qu
 - **Recibe:** `ticket`, `decisions`, `folders`, `e2e`, `command`
 - **Lo usa:** el programa, QA
 - **Puede:** leer el código y escribir en las carpetas de su paso
+- **Modelo:** opus, esfuerzo bajo
 - **Skills:** `diseno-de-pruebas`, `pruebas-de-pantalla` si hay pantalla y `casos-de-abuso` si aplica un mal uso
 - **Instrucciones:** [testAuthor.md](../agents/testAuthor.md), [testAuthor.tests.md](../agents/testAuthor.tests.md)
 
@@ -95,6 +104,7 @@ Escribe la prueba de cada criterio antes de que exista el código, y la regla qu
 - **Recibe:** `id`, `failure`, `solution`, `rejected`, `folders`
 - **Lo usa:** el programa, tú
 - **Puede:** leer el código y escribir en las carpetas de su paso
+- **Modelo:** opus, esfuerzo bajo
 - **Skills:** `reglas-aprendidas`, `diseno-de-pruebas`
 - **Instrucciones:** [testAuthor.md](../agents/testAuthor.md), [testAuthor.lesson.md](../agents/testAuthor.lesson.md)
 
@@ -108,6 +118,7 @@ Dibuja tres pantallas para que escojas, las revisa ya abiertas y escribe el esti
 - **Recibe:** `charter`, `screen`, `correction`, `folders`
 - **Lo usa:** tú, diseñador, constructor
 - **Puede:** leer el código y escribir en las carpetas de su paso
+- **Modelo:** opus, esfuerzo bajo
 - **Skills:** ninguna
 - **Instrucciones:** [designer.md](../agents/designer.md), [designer.style.md](../agents/designer.style.md)
 
@@ -115,6 +126,7 @@ Dibuja tres pantallas para que escojas, las revisa ya abiertas y escribe el esti
 - **Recibe:** `ticket`, `decisions`, `charter`, `correction`, `folders`, `style`, `fonts`, `references`, `rejected`
 - **Lo usa:** tú, diseñador, constructor, QA
 - **Puede:** leer el código y escribir en las carpetas de su paso
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `proponer-pantallas`, `direccion-visual` si todavía no hay un estilo o pediste otro
 - **Instrucciones:** [designer.md](../agents/designer.md), [designer.screens.md](../agents/designer.screens.md)
 
@@ -122,6 +134,7 @@ Dibuja tres pantallas para que escojas, las revisa ya abiertas y escribe el esti
 - **Recibe:** `need`, `charter`, `style`, `correction`, `pictures`
 - **Lo usa:** diseñador
 - **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo bajo
 - **Skills:** `mirar-pantallas`
 - **Instrucciones:** [designer.md](../agents/designer.md), [designer.critique.md](../agents/designer.critique.md)
 
@@ -135,6 +148,7 @@ Construye el ticket, servidor y pantalla.
 - **Recibe:** `ticket`, `decisions`, `profile`, `skills`, `failure`, `folders`, `screen`, `style`, `docs`
 - **Lo usa:** el programa, tú
 - **Puede:** leer el código y escribir en las carpetas de su paso; los controles del proyecto, que el programa corre antes de aceptar su entrega (hook `Stop`)
+- **Modelo:** sonnet, esfuerzo medio
 - **Skills:** `construir`, `backend` y `frontend`, según lo que toque el ticket
 - **Instrucciones:** [builder.md](../agents/builder.md)
 
@@ -148,6 +162,7 @@ Usa la aplicación en un navegador vacío y reúne evidencia de cada criterio.
 - **Recibe:** `ticket`, `decisions`, `changes`, `results`, `screen`, `app`
 - **Lo usa:** el programa, tú
 - **Puede:** leer y buscar en el código; un navegador aparte (Playwright MCP) que solo llega a la aplicación
+- **Modelo:** opus, esfuerzo bajo
 - **Skills:** `revision-con-evidencia`, `explorar-app` si la aplicación se puede abrir
 - **Instrucciones:** [qa.md](../agents/qa.md)
 
@@ -155,6 +170,7 @@ Usa la aplicación en un navegador vacío y reúne evidencia de cada criterio.
 - **Recibe:** `spec`, `tickets`, `decisions`, `app`
 - **Lo usa:** el programa, tú
 - **Puede:** leer y buscar en el código; el mismo navegador aparte
+- **Modelo:** opus, esfuerzo bajo
 - **Skills:** `revision-con-evidencia`, `explorar-app` si la aplicación se puede abrir
 - **Instrucciones:** [qa.md](../agents/qa.md), [qa.whole.md](../agents/qa.whole.md)
 
@@ -168,6 +184,7 @@ Lee el cambio como lo haría un atacante y señala qué protección falta.
 - **Recibe:** `ticket`, `decisions`, `charter`, `changes`, `sensitive`, `previous`
 - **Lo usa:** el programa, equipo azul, tú
 - **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `revisar-seguridad`
 - **Instrucciones:** [red.md](../agents/red.md), [red.audit.md](../agents/red.audit.md)
 
@@ -175,6 +192,7 @@ Lee el cambio como lo haría un atacante y señala qué protección falta.
 - **Recibe:** `ticket`, `decisions`, `changes`, `sensitive`, `previous`, `app`
 - **Lo usa:** el programa, equipo azul, tú
 - **Puede:** leer y buscar en el código; un navegador aparte y peticiones directas, solo a la aplicación. Apagado por defecto
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `ataque`, `explorar-app` si la aplicación se puede abrir
 - **Instrucciones:** [red.md](../agents/red.md), [red.attack.md](../agents/red.attack.md)
 
@@ -188,6 +206,7 @@ Comprueba cada sospecha del equipo rojo con una prueba y propone la defensa.
 - **Recibe:** `ticket`, `breaches`, `folders`, `suspected`
 - **Lo usa:** el programa, constructor, tú
 - **Puede:** leer el código y escribir en las carpetas de su paso
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** `defensa`, `diseno-de-pruebas`
 - **Instrucciones:** [blue.md](../agents/blue.md)
 
@@ -201,6 +220,7 @@ Escribe los archivos de GitHub Actions para tus tecnologías y dice cómo se pub
 - **Recibe:** `charter`, `stack`, `decisions`, `commands`, `release`, `correction`, `folders`
 - **Lo usa:** el programa, tú
 - **Puede:** leer el código y escribir en las carpetas de su paso
+- **Modelo:** sonnet, esfuerzo medio
 - **Skills:** `publicar`
 - **Instrucciones:** [releaser.md](../agents/releaser.md)
 
@@ -214,6 +234,7 @@ Mide a los demás agentes con casos conocidos y propone cambios a sus instruccio
 - **Recibe:** `delivery`, `questions`
 - **Lo usa:** el programa
 - **Puede:** leer y buscar en el código
+- **Modelo:** haiku, esfuerzo alto
 - **Skills:** ninguna
 - **Instrucciones:** [evaluator.md](../agents/evaluator.md), [evaluator.judge.md](../agents/evaluator.judge.md)
 
@@ -221,6 +242,7 @@ Mide a los demás agentes con casos conocidos y propone cambios a sus instruccio
 - **Recibe:** `correction`, `delivery`, `rejected`
 - **Lo usa:** el programa, tú
 - **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo bajo
 - **Skills:** ninguna
 - **Instrucciones:** [evaluator.md](../agents/evaluator.md), [evaluator.case.md](../agents/evaluator.case.md)
 
@@ -228,5 +250,6 @@ Mide a los demás agentes con casos conocidos y propone cambios a sus instruccio
 - **Recibe:** `files`, `failures`, `rejected`
 - **Lo usa:** el programa, tú
 - **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo medio
 - **Skills:** ninguna
 - **Instrucciones:** [evaluator.md](../agents/evaluator.md), [evaluator.improve.md](../agents/evaluator.improve.md)
