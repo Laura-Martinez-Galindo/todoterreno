@@ -1,0 +1,83 @@
+{
+ "options": [
+  {
+   "file": "1.html",
+   "name": "El cartel de la calle",
+   "idea": "La página es un cartel pegado en un muro. Tocas 13, 14 o 15, cambia el color del papel y salen los grupos de ese día en letras grandes. Abajo arrancas tu boleta, como las tiritas de un aviso.",
+   "look": "Fondo: papel mango, rosado o agua según el día, claro para leer al sol. Color: una sola tinta azul noche. Letra: Bricolage Grotesque, irregular como de imprenta, en cuatro tamaños. Forma: renglones anchos, sin esquinas redondas. Rasgo: cada día cambia el papel y la boleta escogida se arranca.",
+   "better": "Los grupos son los protagonistas, todos con el mismo peso, y cada día se reconoce por su color. Es fácil de compartir como captura en los chats.",
+   "worse": "Hay que bajar bastante para ver los seis grupos y llegar a la compra. En el celular, el nombre más largo ocupa unas tres líneas."
+  },
+  {
+   "file": "2.html",
+   "name": "La marimba que se toca",
+   "idea": "El programa del día es una marimba: seis tablas, seis grupos, en orden de hora. Tocas una tabla, suena su nota y dice «Sonando». Debajo escoges un día o los tres, y ves el total.",
+   "look": "Fondo: verde hoja de plátano, para leer de día. Color: café chonta en las tablas, crema para lo escogido o lo que suena, naranja chontaduro solo para comprar. Letra: Commissioner, con trazo de pluma, en cuatro tamaños. Forma: tablas de esquina corta. Rasgo: las tablas suenan.",
+   "better": "En computador, qué es, dónde, cuándo, quién toca y el botón de comprar quedan en la primera pantalla. Da ganas de tocarla y mostrarla.",
+   "worse": "Hora y tarima van juntas en cada tabla: cuesta más comparar las dos tarimas. El sonido es una nota, no la música del grupo, y alguien puede esperar oírlo."
+  },
+  {
+   "file": "3.html",
+   "name": "Sube la marea",
+   "idea": "La compra va primero. Con un día, el agua queda baja; con los tres, la marea sube y levanta la lancha. Después ves quién toca: en el celular, una lista por hora; en computador, una tarima a cada lado.",
+   "look": "Fondo: cielo nublado del puerto. Color: azul mar para comprar, azul hondo para texto y muelle, naranja boya en la lancha y los botones. Letra: Schibsted Grotesk, de periódico, en cuatro tamaños. Forma: botones redondos como boyas. Rasgo: el agua sube según la boleta.",
+   "better": "Es la más directa para comprar: boleta, personas y total van juntos y arriba. En computador es donde mejor se ve qué hay en cada tarima.",
+   "worse": "Los grupos quedan más abajo: quien llega preguntando quién toca tiene que bajar. En el celular ya no se ven las dos tarimas lado a lado."
+  }
+ ],
+ "recommendation": "Recomiendo la 2: muestra pronto quién toca y solo sirve para un festival de marimba. Si urge vender, la 3. Corregí lo señalado, pero no he visto capturas nuevas. En la 1, el nombre más largo no cabe en dos líneas en celular. Inventé grupos, horas, tarimas, platos y que toda boleta da entrada a ambas tarimas: confírmalos. El proyecto actual es de una lavandería: confirma que va ahí.",
+ "references": [
+  {
+   "claim": "Color local: la nota sobre el afiche del Petronio Álvarez 2025 (Cali), de Flor de Ébano, liga su paleta al atardecer en el mar de Tumaco. Es el color de una edición, no un código fijo del oficio.",
+   "url": "https://mundialdesalsa.com/flor-de-ebano-la-artista-creadora-del-afiche-del-festival-de-musica-del-pacifico-petronio-alvarez-2025/",
+   "quote": "colores que recuerdan el atardecer sobre el mar de Tumaco",
+   "date": "sin fecha (edición de agosto de 2025)"
+  },
+  {
+   "claim": "Símbolos que ya significan algo: el afiche oficial del Petronio 2026 usa canoa (viaje de los ancestros), marimba (sonido del Pacífico) y trenzas (tejido entre comunidades afro). No son adorno neutro.",
+   "url": "https://www.cali.gov.co/publicaciones/192743/el-viaje-de-la-afrodiaspora-las-trenzas-y-la-fuerza-cultural-del-pacifico-conozca-el-afiche-oficial-del-trigesimo-festival-petronio-alvarez/",
+   "quote": "la canoa simboliza el viaje de nuestros ancestros",
+   "date": "2026-05-27"
+  },
+  {
+   "claim": "Qué se busca primero, según una guía para organizadores: qué hay, cómo compro y dónde es o cómo llego; pide fechas y boletas arriba en pantallas pequeñas. Ticket Fairy vende boletería: es consejo interesado, no un estudio.",
+   "url": "https://www.ticketfairy.com/blog/festival-websites-that-convert-design-for-mobile-speed-and-clarity-what-to-watch-how-to-buy-how-to-get-there",
+   "quote": "Assume most visitors are on phones.",
+   "date": "2025-08-25, act. 2025-11-30"
+  },
+  {
+   "claim": "Costumbre en Colombia: la nota de horarios del Festival Cordillera 2026 (Bogotá, dos días, cuatro escenarios) lista los grupos por escenario y avisa que habrá cruces. Marea tiene dos tarimas. Es prensa, no la web del festival.",
+   "url": "https://www.colombia.com/entretenimiento/musica/horarios-oficiales-del-festival-cordillera-2026-escenarios-y-cruces-597773",
+   "quote": "algunas presentaciones se cruzarán",
+   "date": "2026-08-26"
+  },
+  {
+   "claim": "Queja al ver horarios en el celular: en Pickathon cada tarima era una lista con flechas, y la diseñadora las confundió con cambio de día. Afecta a un cartel de dos tarimas y tres días. Es la reseña de una sola persona, de 2016.",
+   "url": "https://blog.planetargon.com/blog/entries/which-festival-does-ux-best",
+   "quote": "I've associated arrows next to dates to toggle dates",
+   "date": "2016-08-01"
+  },
+  {
+   "claim": "Contradice el fondo oscuro habitual en música: la revisión de NN/g halla que, con visión normal, la letra pequeña se lee mejor oscura sobre claro. De día simulado no hubo diferencia significativa; de noche ganó el modo claro.",
+   "url": "https://www.nngroup.com/articles/dark-mode/",
+   "quote": "the smaller the font, the better it is for users to see the text in light mode",
+   "date": "2020-02-02"
+  },
+  {
+   "claim": "Producto reconocido 1: Piknik i Parken (Oslo), plata en European Design Awards 2025, web de Anti. Lo distingue recortar las fotos de prensa de los artistas en un collage tipo fanzine, para que mande el festival y no el cabeza de cartel.",
+   "url": "https://awards.europeandesign.org/winner/262694",
+   "quote": "into a collage where the festival remained the unifying presence",
+   "date": "2025"
+  },
+  {
+   "claim": "Producto reconocido 2: Paradigm, festival de electrónica, mención de honor en Awwwards. Lo distinguen un horario propio adaptado al celular y la ficha de artista en ventana, para más de 65 artistas; Marea tiene 18. Awwwards lista #1A1F0A y #F54109.",
+   "url": "https://www.awwwards.com/sites/paradigm-festival",
+   "quote": "Mobile-Friendly Timetable",
+   "date": "2026-09-09"
+  }
+ ],
+ "id": "T001",
+ "choice": null,
+ "note": "",
+ "correction": null
+}

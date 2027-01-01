@@ -1,0 +1,31 @@
+Investigador: busca fuentes para el diseñador
+  costo: 0.62 USD
+  devuelta: https://www.cali.gov.co/publicaciones/192743/el-viaje-de-la-afrodiaspora-las-trenzas-y-la-fuerza-cultural-del-pacifico-conozca-el-afiche-oficial-del-trigesimo-festival-petronio-alvarez/ no contiene «atraviesa las aguas de la memoria colectiva». https://www.festivalestereopicnic.com/ no contiene «VER ENTRADAS». Vuelve a abrir cada página y copia la frase exacta, o cambia el dato
+  costo: 0.27 USD
+Diseñador: dibuja tres pantallas para T001
+  costo: 1.16 USD
+vuelta 1: 1.html no cabe en computador: mide 1520 píxeles de ancho y hay 1280
+  devuelta: 1.html no cabe en computador: mide 1520 píxeles de ancho y hay 1280
+  costo: 0.17 USD
+Diseñador: otra sesión mira las pantallas ya abiertas
+  costo: 0.18 USD
+  devuelta: Las pantallas abren bien. Antes de mostrarlas, mira tus capturas en pantallas-propuestas/capturas y corrige los archivos.
+
+Lo que midió el programa. Cámbialo, salvo que el estilo del proyecto o el oficio lo pida:
+- 1.html: usa 14 tamaños de letra y ninguno manda; deja tres o cuatro
+- 2.html: usa 11 tamaños de letra y ninguno manda; deja tres o cuatro
+- 3.html: usa 10 tamaños de letra y ninguno manda; deja tres o cuatro
+
+Lo que vio alguien que solo miró las imágenes:
+- 3.html (grave): En el celular, las horas de la columna central no caben: «4:00 p.m.» toca los dos bordes del bloque azul oscuro y pierde el punto final en todas las filas. Cambio: Quitar el espaciado fijo de la letra en las horas y bajarles el tamaño, o dejar solo «4:00» con «p.m.» debajo, con al menos 6 px libres a cada lado.
+- 3.html (grave): En el celular, la programación en tres columnas parte los nombres: «Cantadoras / y / Tamboreros / de la Bocana / Vieja» en cinco líneas, con media pantalla vacía al otro lado. Cambio: En el celular usar una sola lista: hora a la izquierda, nombre del grupo a todo el ancho y la tarima debajo. Dejar las dos columnas por tarima solo en el computador.
+- 1.html (grave): En el celular, sobre los números se lee «de agosto. Toca un día» antes de 13, 14 y 15: la frase empieza por la mitad y está corrida a la derecha del margen. La fecha del festival no se entiende de primera. Cambio: Escribir «13, 14 y 15 de agosto» completo en la frase de presentación, y sobre los números poner solo «Toca un día», alineado al margen izquierdo.
+- 2.html (menor): En la lista de grupos, Chonta Brava sale en naranja, el mismo color de «Comprar boleta» e «Ir a pagar». Parece el grupo principal o un botón de compra, y nada explica la diferencia. Cambio: Reservar el naranja para comprar. Marcar la tabla que suena con otro tratamiento, por ejemplo fondo crema y la palabra «Sonando».
+- 2.html (menor): En «¿Un día o los tres?», las barras sin texto sobre cada precio parecen botones vacíos o contenido sin cargar. En el celular ocupan espacio y empujan el total y «Ir a pagar» hacia abajo. Cambio: Quitar las barras y convertir «Un día $ 60.000» y «Los tres días $ 140.000» en dos opciones tocables, con la escogida marcada en crema.
+- 3.html (menor): En el dibujo del muelle, los letreros «Tres días» y «Un día» quedan montados a medias sobre el poste y sin precio. No se sabe si son botones, y «Un día» tapa el borde del agua. Cambio: Quitar los dos letreros del poste: las opciones con precio ya están justo debajo, en «Escoge tu boleta».
+- 3.html (menor): Los precios se ven rotos: «$ 60 . 000» y «$ 140 . 000 ,» con huecos alrededor del punto, muy notorios en el total grande. En el mensaje de error «$ 120.000» sí sale bien. Cambio: Usar en todos los precios las cifras normales de la letra, sin ancho fijo para el punto y la coma, como ya se ve en «$ 120.000».
+- 1.html (menor): En la lista, el tamaño del nombre depende de lo largo que es: en el celular «Semillero La Playita», un grupo de escuela que abre a las 4:00, sale mucho más grande que «Puerto Eléctrico», que cierra la noche. Cambio: Usar un solo tamaño para los seis nombres, el que deja «Puerto Eléctrico» en una línea, y partir en dos líneas iguales solo los largos.
+- 1.html (menor): En «Arranca tu boleta», el 13 escogido se inclina y toca el borde izquierdo de la pantalla, por fuera del margen que siguen el título y «¿Cuántas personas van?». Cambio: Empezar la fila de boletas en el mismo margen del título y dejar que la inclinación ocurra dentro de ese espacio, sin tocar la orilla.
+  costo: 1.22 USD
+3.61 USD. Mira salida\final\T001
+FIN-FESTIVAL exit=0

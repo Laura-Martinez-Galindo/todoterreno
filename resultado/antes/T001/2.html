@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opción 2: pantalla de cobro</title>
+<style>
+:root{--tinta:#1d2b36;--fondo:#f6f8f9;--linea:#c9d3d9;--accion:#0b6e6e}
+*{box-sizing:border-box}
+body{max-width:640px;margin:0 auto;padding:16px;color:var(--tinta);background:var(--fondo);font:16px/1.5 system-ui,sans-serif}
+h1{font-size:24px;margin:0 0 24px}h2{font-size:18px;margin:0 0 4px}h3{font-size:16px;margin:24px 0 4px}
+ul{padding:0;margin:0;list-style:none}
+li{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--linea);overflow-wrap:anywhere}
+li>div{min-width:0}
+li.elegido{box-shadow:inset 4px 0 var(--accion);padding-left:12px}
+strong{display:block;font-size:18px}small{display:block;font-size:14px}
+section+section{margin-top:32px}
+button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:6px;color:#fff;background:var(--accion);font:inherit}
+button.otro{color:var(--accion);background:transparent;padding:0}
+button:disabled{opacity:.55}
+button:focus-visible,input:focus-visible,#cliente:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+input{width:96px;min-height:44px;padding:0 12px;border:1px solid var(--linea);border-radius:6px;font:inherit;text-align:right}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:16px 0 24px;max-width:320px}
+dt,dd{margin:0}dd{text-align:right;font-variant-numeric:tabular-nums}
+label{display:block;margin-bottom:4px}
+.cobrar{display:block;margin-top:24px;min-height:56px;min-width:240px;font-size:24px;font-variant-numeric:tabular-nums}
+.valor{font-variant-numeric:tabular-nums;white-space:nowrap}
+.error{margin:8px 0 0;font-weight:600}
+#panel{display:none}
+.cobrando #lista{display:none}.cobrando #panel{display:block}
+.vacio-panel{display:none}
+@media(min-width:840px){
+ body{max-width:960px}
+ .marco{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;align-items:start}
+ .cobrando #lista{display:block}
+ .vacio-panel{display:block}.cobrando .vacio-panel{display:none}
+ .volver{visibility:hidden}
+}
+.otros{margin-top:48px;border-top:2px solid var(--linea);padding-top:24px}
+</style>
+</head>
+<body>
+<h1>Lavandería</h1>
+<div class="marco" id="marco">
+<div id="lista">
+<section>
+<h2>Por entregar</h2>
+<ul id="pendientes">
+<li data-nombre="N.º 1, Rosa" data-total="48000" data-abono="20000"><div><strong>N.º 1, Rosa</strong><small>6 prendas. Listo</small></div><button class="entregar">Entregar</button></li>
+<li data-nombre="N.º 2, Iván" data-total="37350" data-abono="0"><div><strong>N.º 2, Iván</strong><small>3 prendas. Listo</small></div><button class="entregar">Entregar</button></li>
+<li data-nombre="N.º 5, María Fernanda de los Ángeles Restrepo Villaquirán" data-total="72000" data-abono="72000"><div><strong>N.º 5, María Fernanda de los Ángeles Restrepo Villaquirán</strong><small>14 prendas. Listo</small></div><button class="entregar">Entregar</button></li>
+<li><div><strong>N.º 4, Saúl</strong><small>2 prendas. Lavando</small></div></li>
+</ul>
+</section>
+<section>
+<h2>Entregados hoy</h2>
+<ul><li><div>N.º 3, Marta</div><span class="valor">$ 0</span></li></ul>
+</section>
+</div>
+<div>
+<p class="vacio-panel">Elige un pedido listo para entregarlo.</p>
+<section id="panel" aria-labelledby="cliente">
+<button class="otro volver">← Volver</button>
+<h2 id="cliente" tabindex="-1"></h2>
+<dl><dt>Total</dt><dd id="total"></dd><dt>Abonó</dt><dd id="abono"></dd></dl>
+<label for="d">Descuento (%)</label><input id="d" value="0" inputmode="numeric">
+<p class="error" id="error" role="alert"></p>
+<button class="cobrar" id="cobrar"></button>
+</section>
+</div>
+</div>
+
+<section class="otros">
+<h2>Otros estados</h2>
+<h3>Vacía</h3>
+<p>No hay pedidos por entregar</p>
+<p>Todavía no hay entregas hoy</p>
+<h3>Cargando</h3>
+<p role="status">Cargando pedidos…</p>
+<h3>Cobrando</h3>
+<button class="cobrar" disabled>Cobrando…</button>
+<h3>Descuento fuera de rango</h3>
+<label>Descuento (%)<br><input value="60" inputmode="numeric" aria-invalid="true"></label>
+<p class="error" role="alert">El descuento va de 0 a 50</p>
+<button class="cobrar" disabled>Cobrar</button>
+<h3>Sin conexión al cobrar</h3>
+<p class="error" role="alert">No hay conexión. Intenta otra vez</p>
+<button class="cobrar">Cobrar $ 28.000</button>
+<h3>Otra persona ya lo entregó</h3>
+<p class="error" role="alert">Ese pedido ya se entregó</p>
+<h3>No cargó la lista</h3>
+<p class="error" role="alert">No hay conexión. Intenta otra vez</p>
+<button>Reintentar</button>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const pesos = v => '$ ' + String(v).replace(/\B(?=(\d{3})+$)/g, '.');
+let actual;
+function calcular() {
+  const d = Number($('d').value), mal = !Number.isInteger(d) || d < 0 || d > 50;
+  $('error').textContent = mal ? 'El descuento va de 0 a 50' : '';
+  $('cobrar').disabled = mal;
+  $('cobrar').textContent = mal ? 'Cobrar' : 'Cobrar ' + pesos(Math.max(0, Math.round(actual.dataset.total * (100 - d) / 5000) * 50 - actual.dataset.abono));
+}
+$('d').oninput = calcular;
+document.querySelectorAll('.entregar').forEach(boton => boton.onclick = () => {
+  actual?.classList.remove('elegido');
+  actual = boton.closest('li');
+  actual.classList.add('elegido');
+  $('marco').classList.add('cobrando');
+  $('cliente').textContent = actual.dataset.nombre;
+  $('total').textContent = pesos(actual.dataset.total);
+  $('abono').textContent = pesos(actual.dataset.abono);
+  $('d').value = 0;
+  calcular();
+  $('cliente').focus();
+});
+document.querySelector('.volver').onclick = () => {
+  $('marco').classList.remove('cobrando');
+  actual.classList.remove('elegido');
+  actual.querySelector('button').focus();
+};
+</script>
+</body>
+</html>

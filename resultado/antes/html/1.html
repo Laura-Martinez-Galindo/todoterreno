@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opción 1: cobrar en la misma fila</title>
+<style>
+:root{--tinta:#1d2b36;--fondo:#f6f8f9;--linea:#c9d3d9;--accion:#0b6e6e}
+*{box-sizing:border-box}
+body{max-width:640px;margin:0 auto;padding:16px;color:var(--tinta);background:var(--fondo);font:16px/1.5 system-ui,sans-serif}
+h1{font-size:24px;margin:0 0 24px}h2{font-size:18px;margin:32px 0 4px}h3{font-size:16px;margin:24px 0 4px}
+ul{padding:0;margin:0;list-style:none}
+li{padding:16px 0;border-bottom:1px solid var(--linea)}
+.linea{display:flex;gap:16px;align-items:center;justify-content:space-between}
+.linea>div{min-width:0;overflow-wrap:anywhere}
+strong{display:block;font-size:18px}small{display:block;font-size:14px}
+button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:6px;color:#fff;background:var(--accion);font:inherit}
+button.otro{color:var(--accion);background:transparent}
+button:disabled{opacity:.55}
+button:focus-visible,input:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+input{width:96px;min-height:44px;padding:0 12px;border:1px solid var(--linea);border-radius:6px;font:inherit;text-align:right}
+.cobro{margin-top:16px}
+.cobro label{display:block;margin-bottom:4px}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.valor{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.error{margin:8px 0 0;font-weight:600}
+.otros{margin-top:48px;border-top:2px solid var(--linea)}
+</style>
+</head>
+<body>
+<h1>Lavandería</h1>
+<section>
+<h2>Por entregar</h2>
+<ul id="pendientes">
+<li data-total="48000" data-abono="20000"><div class="linea"><div><strong>N.º 1, Rosa</strong><small>6 prendas. Total $ 48.000, abonó $ 20.000. Listo</small></div><button class="entregar">Entregar</button></div></li>
+<li data-total="37350" data-abono="0"><div class="linea"><div><strong>N.º 2, Iván</strong><small>3 prendas. Total $ 37.350, abonó $ 0. Listo</small></div><button class="entregar">Entregar</button></div></li>
+<li data-total="72000" data-abono="72000"><div class="linea"><div><strong>N.º 5, María Fernanda de los Ángeles Restrepo Villaquirán</strong><small>14 prendas. Total $ 72.000, abonó $ 72.000. Listo</small></div><button class="entregar">Entregar</button></div></li>
+<li><div class="linea"><div><strong>N.º 4, Saúl</strong><small>2 prendas. Total $ 15.000, abonó $ 0. Lavando</small></div></div></li>
+</ul>
+</section>
+<section>
+<h2>Entregados hoy</h2>
+<ul><li class="linea"><div>N.º 3, Marta</div><span class="valor">$ 0</span></li></ul>
+</section>
+
+<section class="otros">
+<h2>Otros estados</h2>
+<h3>Vacía</h3>
+<p>No hay pedidos por entregar</p>
+<p>Todavía no hay entregas hoy</p>
+<h3>Cargando</h3>
+<p role="status">Cargando pedidos…</p>
+<h3>Cobrando</h3>
+<button disabled>Cobrando…</button>
+<h3>Descuento fuera de rango</h3>
+<label>Descuento (%) <input value="60" inputmode="numeric" aria-invalid="true"></label>
+<p class="error" role="alert">El descuento va de 0 a 50</p>
+<div class="acciones"><button disabled>Cobrar</button></div>
+<h3>Sin conexión al cobrar</h3>
+<p class="error" role="alert">No hay conexión. Intenta otra vez</p>
+<div class="acciones"><button>Cobrar $ 28.000</button></div>
+<h3>Otra persona ya lo entregó</h3>
+<p class="error" role="alert">Ese pedido ya se entregó</p>
+<h3>No cargó la lista</h3>
+<p class="error" role="alert">No hay conexión. Intenta otra vez</p>
+<button>Reintentar</button>
+</section>
+
+<script>
+const pesos = v => '$ ' + String(v).replace(/\B(?=(\d{3})+$)/g, '.');
+let abierto;
+function cerrar() {
+  if (!abierto) return;
+  abierto.querySelector('.cobro').remove();
+  abierto.querySelector('.entregar').hidden = false;
+  abierto = null;
+}
+document.querySelectorAll('.entregar').forEach(boton => boton.onclick = () => {
+  cerrar();
+  const li = boton.closest('li');
+  abierto = li;
+  boton.hidden = true;
+  li.insertAdjacentHTML('beforeend', '<div class="cobro"><label for="d">Descuento (%)</label><input id="d" value="0" inputmode="numeric"><p class="error" role="alert"></p><div class="acciones"><button class="cobrar"></button><button class="otro">Cancelar</button></div></div>');
+  const campo = li.querySelector('#d'), cobrar = li.querySelector('.cobrar'), error = li.querySelector('.error');
+  campo.oninput = () => {
+    const d = Number(campo.value), mal = !Number.isInteger(d) || d < 0 || d > 50;
+    error.textContent = mal ? 'El descuento va de 0 a 50' : '';
+    cobrar.disabled = mal;
+    cobrar.textContent = mal ? 'Cobrar' : 'Cobrar ' + pesos(Math.max(0, Math.round(li.dataset.total * (100 - d) / 5000) * 50 - li.dataset.abono));
+  };
+  campo.oninput();
+  li.querySelector('.otro').onclick = () => { cerrar(); boton.focus(); };
+  campo.select();
+});
+</script>
+</body>
+</html>

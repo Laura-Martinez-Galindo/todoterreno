@@ -1,0 +1,51 @@
+[
+ {
+  "file": "1.html",
+  "look": {
+   "font": "Archivo",
+   "ground": "#f2f6ef",
+   "vivid": [
+    "#0f5b3a"
+   ],
+   "sizes": 4,
+   "smallest": 14,
+   "cards": 0,
+   "stripes": 0,
+   "capitals": 0,
+   "faint": []
+  }
+ },
+ {
+  "file": "2.html",
+  "look": {
+   "font": "Public Sans",
+   "ground": "#d5dcde",
+   "vivid": [
+    "#163a5f"
+   ],
+   "sizes": 5,
+   "smallest": 14,
+   "cards": 0,
+   "stripes": 0,
+   "capitals": 0,
+   "faint": []
+  }
+ },
+ {
+  "file": "3.html",
+  "look": {
+   "font": "Atkinson Hyperlegible Next",
+   "ground": "#e3ebf4",
+   "vivid": [
+    "#ffd64f",
+    "#123f86"
+   ],
+   "sizes": 5,
+   "smallest": 16,
+   "cards": 0,
+   "stripes": 0,
+   "capitals": 0,
+   "faint": []
+  }
+ }
+]

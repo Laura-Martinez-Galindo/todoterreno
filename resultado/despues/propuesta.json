@@ -1,0 +1,83 @@
+{
+ "options": [
+  {
+   "file": "1.html",
+   "name": "La planilla",
+   "idea": "El cuaderno de siempre, con el número del tiquete en grande al empezar cada renglón. Al pulsar «Entregar», la fila se abre ahí mismo con la cuenta: total, descuento, redondeo y abono. Luego eliges efectivo o transferencia y cobras.",
+   "look": "Fondo verde muy claro, como papel de contabilidad, con líneas finas. Verde oscuro para botones y el pedido abierto; verde claro solo para lo entregado; rojo para errores. Letra Archivo, compacta, para comparar cifras. Filas apretadas, esquinas casi rectas. Rasgo propio: el número del tiquete.",
+   "better": "Ves más pedidos a la vez y comparas total, abono y lo que falta sin abrir nada. Es lo más parecido al cuaderno.",
+   "worse": "Las filas se parecen entre sí: con afán es más fácil pulsar el renglón del vecino. Al abrir un pedido, los de abajo se corren."
+  },
+  {
+   "file": "2.html",
+   "name": "La copia rosada",
+   "idea": "A un lado la lista y al otro el recibo del pedido, con la cuenta renglón por renglón y lo que falta en grande. Debajo eliges efectivo o transferencia y cobras. En el celular, el recibo sale arriba y ese pedido no se repite en la lista.",
+   "look": "Fondo gris acero de mostrador. El rosado de la copia del talonario marca solo el pedido que se cobra; azul tinta para botones, rojo oscuro para errores. Letra Public Sans, sobria, para leer cuentas. Esquinas rectas. Rasgo propio: la perforación que separa la cuenta de la colilla por cobrar.",
+   "better": "Si el cliente pregunta por qué son $ 33.600, le muestras el recibo completo sin perder de vista la lista en el computador.",
+   "worse": "En el celular el recibo ocupa casi toda la pantalla y la lista queda debajo. Hay más que leer en cada cobro, aunque no haya descuento."
+  },
+  {
+   "file": "3.html",
+   "name": "El riel",
+   "idea": "Cada pedido es una marquilla colgada, con su número y lo que falta arriba. Al pulsar «Entregar» se descuelga y crece: primero qué ropa entregas, después la cuenta y cómo paga. Lo que se está lavando cuelga sin color.",
+   "look": "Fondo azulado claro, como ropa blanca con añil, para un local con luz. Amarillo de marquilla solo para lo listo; azul fuerte para botones; rojo para errores. Letra Atkinson Hyperlegible Next, que se lee de pie y de lejos. Puntas cortadas. Rasgo propio: el número grande para buscar la bolsa.",
+   "better": "Encuentras la bolsa por el número desde lejos y ves de una qué está listo y quién ya pagó. Ayuda a no entregar la ropa de otro.",
+   "worse": "Caben menos pedidos: con treinta hay que bajar bastante. Comparar plata entre clientes es más lento que en una lista."
+  }
+ ],
+ "recommendation": "Recomiendo «La copia rosada»: separa la cuenta de la lista y deja claro cuánto falta. Pierde en el celular, donde la lista queda debajo. Con muchos pedidos, mejor «La planilla». Ojo: el pedido no incluye guardar si fue efectivo o transferencia; habría que agregarlo. María Fernanda y el «Efectivo» de Rosa son inventados. Corregí mirando las capturas, pero no he visto las nuevas: falta revisarlas.",
+ "references": [
+  {
+   "claim": "Hangr (caja para tintorerías, página del vendedor) abre el día en un solo tablero: arriba atrasados, para hoy y listos para recoger; después lo que está en proceso. Cada pedido muestra el saldo por cobrar.",
+   "url": "https://hangr.app/",
+   "quote": "Late, due today and ready for pickup at the top, then everything in progress.",
+   "date": "sin fecha (pie: © 2027)"
+  },
+  {
+   "claim": "LavePresto (Argentina, página del vendedor) ya usa el rojo para pedidos demorados, con contador que parpadea, junto a los que vencen hoy y mañana. Es un solo programa: no prueba que el rojo signifique lo mismo en todo el oficio.",
+   "url": "https://lavepresto.com.ar/presentacion",
+   "quote": "Avisa pedidos demorados con contador en rojo y parpadeo.",
+   "date": "sin fecha (encabezado: 2026)"
+  },
+  {
+   "claim": "Al entregar, en LavePresto lo que va en grande es el estante donde está la ropa, no el precio. El medio de pago se elige en la misma tarjeta antes de entregar.",
+   "url": "https://lavepresto.com.ar/presentacion",
+   "quote": "La pantalla muestra en grande el estante asignado",
+   "date": "sin fecha (encabezado: 2026)"
+  },
+  {
+   "claim": "En CleanCloud cobrar y devolver la ropa es una sola acción, y el botón solo sale si el cliente tiene algo listo. Se busca por nombre, teléfono o correo. En efectivo se marca lo recibido y se ve el cambio.",
+   "url": "https://intercom.help/cleancloud-help-center-v3/en/articles/15646421-how-to-use-the-home-page",
+   "quote": "Checkout: take payment and return orders that are ready.",
+   "date": "«Updated this week», visto 2026-12-31"
+  },
+  {
+   "claim": "El inicio de CleanCloud agrupa el trabajo por vencimiento (atrasado, hoy, mañana) y permite contarlo por pedidos, piezas o peso. Coincide con Hangr y LavePresto en ordenar por urgencia.",
+   "url": "https://intercom.help/cleancloud-help-center-v3/en/articles/15646421-how-to-use-the-home-page",
+   "quote": "Cleaning: upcoming work, including overdue, due today and due tomorrow.",
+   "date": "«Updated this week», visto 2026-12-31"
+  },
+  {
+   "claim": "Lava y Ya organiza distinto: tres columnas por estado, no por fecha, con etiqueta «Por cobrar» en lo no pagado. Contradice el orden por urgencia de Hangr y CleanCloud. También tiene app de celular.",
+   "url": "https://lavayya.com/pos-laundry",
+   "quote": "Pendiente → Terminado → Entregado de un vistazo.",
+   "date": "sin fecha (pie: © 2025)"
+  },
+  {
+   "claim": "En Colombia, Think TIC (vende programa para lavanderías) separa en el cierre de caja lo que entró por transferencia digital (Nequi, Daviplata) y lo que entró en efectivo. También ofrece usarlo desde el navegador del celular.",
+   "url": "https://thinktic.co/software-para-lavanderias/",
+   "quote": "el sistema desglosa cuánto dinero entró por transferencias digitales y cuánto en efectivo físico en caja",
+   "date": "sin fecha (pie: © 2026)"
+  },
+  {
+   "claim": "Una agencia que diseña cajas (Creative Navy, comercio en general, no lavanderías) recoge que cada cliente nuevo en la fila sube la ansiedad de quien cobra, y que la repetición crea rutinas inconscientes.",
+   "url": "https://www.uxmatters.com/mt/archives/2018/04/designing-point-of-sale-systems.php",
+   "quote": "builds up with every new customer waiting in line",
+   "date": "2018-04-30"
+  }
+ ],
+ "id": "T001",
+ "choice": null,
+ "note": "",
+ "correction": null
+}

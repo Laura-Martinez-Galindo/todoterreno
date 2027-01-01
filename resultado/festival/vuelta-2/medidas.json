@@ -1,0 +1,50 @@
+[
+ {
+  "file": "1.html",
+  "look": {
+   "font": "Bricolage Grotesque",
+   "ground": "#ffc62e",
+   "vivid": [],
+   "sizes": 14,
+   "smallest": 17,
+   "cards": 0,
+   "stripes": 0,
+   "capitals": 0,
+   "faint": []
+  }
+ },
+ {
+  "file": "2.html",
+  "look": {
+   "font": "Commissioner",
+   "ground": "#bdd55c",
+   "vivid": [
+    "#ff8b22",
+    "#5a2e19"
+   ],
+   "sizes": 11,
+   "smallest": 15,
+   "cards": 0,
+   "stripes": 0,
+   "capitals": 0,
+   "faint": []
+  }
+ },
+ {
+  "file": "3.html",
+  "look": {
+   "font": "Schibsted Grotesk",
+   "ground": "#dbe8e7",
+   "vivid": [
+    "#1d48ad",
+    "#ff6b4a"
+   ],
+   "sizes": 10,
+   "smallest": 16,
+   "cards": 3,
+   "stripes": 0,
+   "capitals": 0,
+   "faint": []
+  }
+ }
+]

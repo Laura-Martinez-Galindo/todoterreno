@@ -1,0 +1,24 @@
+Investigador: busca fuentes para el diseñador
+  costo: 0.54 USD
+Diseñador: dibuja tres pantallas para T001
+  costo: 0.88 USD
+Diseñador: otra sesión mira las pantallas ya abiertas
+  costo: 0.19 USD
+  devuelta: Las pantallas abren bien. Antes de mostrarlas, mira tus capturas en pantallas-propuestas/capturas y corrige los archivos.
+
+Lo que vio alguien que solo miró las imágenes:
+- 1.html (grave): Tapando «Lavandería», parece la tabla de cualquier sistema de facturas: filas verdes a rayas, N.º gris pequeño y columnas de plata. Nada recuerda la ropa ni el tiquete; es la de menos carácter de las tres. Cambio: Poner el N.º grande y en negrita al inicio de cada fila, como el número del tiquete, con las prendas junto al nombre («Iván, 3 prendas»), y quitar la columna Prendas.
+- 1.html (grave): En el pedido abierto de Iván, «Falta $ 37.350» en negrita compite con «Cobrar $ 33.600». Son dos cifras distintas por cobrar y la cuenta entre ellas va en una frase gris pequeña. Ahí es donde hoy se equivocan. Cambio: Al abrir, mostrar la cuenta en renglones alineados a la derecha: total, descuento − $ 3.735, redondeo − $ 15, abonó $ 0. Dejar $ 33.600 como única cifra grande y quitar la negrita a $ 37.350.
+- 1.html (menor): En el computador, nombres y cifras van pegados arriba de cada fila, y «Entregar», «Cerrar» y «Lavando» quedan unos 10 px más abajo. La fila de Rosa deja un hueco vacío debajo del texto. Cambio: Centrar en vertical todo el contenido de cada fila sobre la misma línea que el botón, y bajar la altura de las filas de «Entregados hoy», que no llevan botón.
+- 1.html (menor): En el celular, «Entregar» y «Lavando» arrancan bajo el número y no bajo el nombre. «Cerrar» queda en un tercer borde, entre los dos, y flota entre los datos y el descuento. Cambio: Alinear «Entregar» y «Lavando» con el nombre, o a la derecha bajo el valor. Pasar «Cerrar» a la esquina superior derecha del pedido abierto.
+- 1.html (menor): El verde claro cae en María Fernanda, en Rosa y en los avisos vacíos, pero no en Marta. Con tan pocas filas parece que María Fernanda estuviera seleccionada o ya entregada, como Rosa. Cambio: Quitar las rayas alternas de «Por entregar» y separar las filas con una línea fina. Dejar el verde claro solo para lo ya entregado.
+- 2.html (grave): En el recibo, la palabra «Falta» va pequeña y el valor final solo aparece dentro del botón. Mientras tanto, la fila de Iván en la lista dice «$ 37.350 falta»: dos valores para la misma palabra. Cambio: Poner «Falta $ 33.600» grande en la columna de cifras, con el botón debajo a todo el ancho. En la fila de Iván, mientras se cobra, quitar el valor y dejar solo «Cobrando».
+- 2.html (menor): En el celular, Iván sale dos veces seguidas en rosado: el recibo arriba y otra vez como primera fila de «Por entregar». Parecen dos pedidos y empuja a Marta hacia abajo. Cambio: En el celular, ocultar la fila de Iván en la lista mientras su recibo está abierto arriba.
+- 2.html (menor): En el computador, el $ 28.000 de Rosa queda unos 12 px a la derecha de la columna de valores de «Por entregar». El ojo baja por las cifras y el borde se corre. Cambio: Terminar el valor de Rosa en el mismo borde derecho que $ 37.350, $ 0 y $ 76.400.
+- 3.html (grave): En el cobro de Iván se pasa de «Total $ 37.350, abonó $ 0» y «10» a «Cobrar $ 33.600» sin decir cuánto se descontó ni que hubo redondeo. La persona no puede revisar ni explicarle la cuenta al cliente. Cambio: Junto al campo, mostrar «− $ 3.735» y debajo «Redondeo − $ 15», con total y abono en renglones propios y las cifras alineadas a la derecha. En el computador cabe en el vacío derecho de la etiqueta.
+- 3.html (menor): El riel oscuro sobresale unos 12 px a la derecha de las etiquetas. En el celular casi toca la orilla de la pantalla, y sobre Saúl se corta a media pantalla. Parece un error de medida. Cambio: Terminar el riel en el mismo borde derecho que las etiquetas y llevarlo a todo el ancho en cada fila, aunque haya una sola etiqueta.
+- 3.html (menor): Marta, que ya pagó todo, y María Fernanda, que debe $ 76.400, tienen el mismo amarillo y el mismo botón «Entregar». Lo que falta va en letra pequeña, en el cuarto renglón. Cambio: Subir el valor que falta al tamaño del nombre o más, al lado derecho del número. En Marta, poner «Ya pagó» en ese mismo lugar.
+- 3.html (menor): En ninguna de las tres pantallas se ve si el cobro fue en efectivo o por transferencia, y el negocio recibe ambos. Aquí «Entregados hoy» solo dice 1, Rosa, $ 28.000, con espacio libre debajo. Cambio: Poner dos opciones visibles, «Efectivo» y «Transferencia», justo antes del botón Cobrar, y mostrar la elegida bajo el nombre en «Entregados hoy». Aplicarlo en las tres.
+  costo: 1.03 USD
+2.64 USD. Mira salida\final\T001
+FIN-DESPUES exit=0

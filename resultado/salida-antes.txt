@@ -1,0 +1,29 @@
+  costo: 0.17 USD
+{
+ "options": [
+  {
+   "file": "1.html",
+   "name": "Cobrar en la misma fila",
+   "idea": "Al pulsar «Entregar», el pedido se abre ahí mismo con el descuento y el botón de cobrar. Todo queda en una sola columna.",
+   "better": "Es rápida y no se pierde de vista la lista. Es la más parecida a la pantalla de hoy.",
+   "worse": "Lo que falta por cobrar solo se ve al abrir el pedido. Con muchos pedidos, «Entregados hoy» queda muy abajo."
+  },
+  {
+   "file": "2.html",
+   "name": "Pantalla de cobro",
+   "idea": "Cada cobro tiene su propio espacio, con total, abono y un botón grande. En el celular reemplaza la lista; en el computador va al lado.",
+   "better": "Se atiende un cliente a la vez y la cifra a cobrar se ve grande, con menos riesgo de cobrar el pedido equivocado.",
+   "worse": "En el celular hay que volver para ver la lista, y la lista no muestra total, abono ni lo que falta."
+  },
+  {
+   "file": "3.html",
+   "name": "Saldo a la vista y confirmación",
+   "idea": "La lista muestra en grande lo que falta por cobrar de cada pedido listo. «Entregar» abre una ventana para el descuento y el cobro.",
+   "better": "Se puede decir al cliente cuánto debe sin abrir nada. En el computador, las entregas del día quedan al lado.",
+   "worse": "La ventana tapa la lista mientras se cobra. La cifra de la lista no incluye descuento y cada pedido listo exige pedir su saldo al servidor."
+  }
+ ],
+ "recommendation": "Recomiendo la 2 si en el mostrador lo que más preocupa es cobrar mal: muestra un solo cliente y la cifra en grande. Su costo es volver a la lista en el celular. No pude abrir los dibujos en un navegador; revísalos en tu celular antes de decidir."
+}
+0.17 USD. Ábrelas en RUTA\viejo\pantallas-de-prueba\T001\index.html
+FIN-ANTES exit=0
