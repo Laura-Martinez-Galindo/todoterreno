@@ -55,7 +55,7 @@ La imagen debe traer la misma versión de Playwright que el proyecto. Al actuali
 
 `factory aislar` prepara otra cuenta de Windows para correr ese código, con la [herramienta de Anthropic](https://github.com/anthropic-experimental/sandbox-runtime), que todavía es una versión temprana. Pide permiso de administrador una vez. Después, `"isolation": { "windows": true }` la enciende. Protege menos que Docker:
 
-- No ve los archivos de tu usuario ni puede escribir fuera de su copia. Sí puede leer carpetas sueltas en `C:\\` que no sean de un usuario.
+- No ve los archivos de tu usuario ni puede escribir fuera de su copia. Sí puede leer carpetas sueltas en `C:\` que no sean de un usuario.
 - Un programa normal no sale a internet. Uno escrito para saltarse ese bloqueo podría lograrlo.
 - Alcanza lo que tengas abierto en este computador, como una base de datos local.
 - Node debe estar instalado para todos los usuarios. `services` no funciona.
