@@ -19,9 +19,9 @@ import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
 
 const charter = z.string().nullable();
 const decisions = z.array(decisionSchema);
-/** Dónde puede escribir. Un `!` al comienzo significa que ahí no. */
 /** Falta si se usa en un navegador. */
 const platform = z.enum(PLATFORMS).optional();
+/** Dónde puede escribir. Un `!` al comienzo significa que ahí no. */
 const folders = z.array(z.string()).min(1);
 
 /** El HTML que escogió la persona, con su ajuste al comienzo. null si el ticket no cambia una pantalla. */
@@ -79,8 +79,8 @@ export const STEPS = {
     delivers: referencesSchema,
   },
   equip: {
-    role: 'researcher', tools: 'web', artifact: 'conocimiento del negocio', usedBy: ['persona', 'programa'],
-    receives: z.strictObject({ charter: z.string(), stack, known: z.array(z.string()) }),
+    role: 'researcher', tools: 'web', artifact: 'conocimiento del negocio y de la tecnología', usedBy: ['persona', 'programa'],
+    receives: z.strictObject({ charter: z.string(), stack, sites, decided, known: z.array(z.string()) }),
     delivers: equipSchema,
   },
   qualities: {

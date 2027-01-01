@@ -22,7 +22,7 @@ export const firstQuestions = (title: string): Omit<Question, 'id'>[] => [
   {
     kind: 'technical',
     question: '¿Con qué tecnologías se construye?',
-    context: `Proyecto nuevo, sin código. Lo primero que se va a construir: ${title}. Debe servir para el negocio y el tamaño de la ficha, tener tipos, linter, pruebas y Playwright, y nacer con su instalador oficial. Di el comando exacto para crearlo y en qué versión.`,
+    context: `Proyecto nuevo, sin código. Lo primero que se va a construir: ${title}. Debe servir para el negocio y el tamaño de la ficha, tener tipos, linter, pruebas y cómo probar la aplicación completa (Playwright si son páginas), y nacer con su instalador oficial. Di el comando exacto para crearlo y en qué versión.`,
     why: 'De esto salen la base del proyecto, sus controles y lo que cuesta mantenerlo.',
     suggestion: null,
   },
