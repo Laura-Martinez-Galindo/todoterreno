@@ -117,11 +117,11 @@ Escribe la prueba de cada criterio antes de que exista el código, y la regla qu
 **Nunca puede:** ver la implementación.
 
 ### tests: pruebas de aceptación
-- **Recibe:** `ticket`, `decisions`, `folders`, `e2e`, `names`, `command`
+- **Recibe:** `ticket`, `decisions`, `folders`, `e2e`, `names`, `platform`, `command`
 - **Lo usa:** el programa, QA
 - **Puede:** leer el código y escribir en las carpetas de su paso
 - **Modelo:** opus, esfuerzo bajo
-- **Skills:** `diseno-de-pruebas`, `pruebas-de-pantalla` si hay pantalla y `casos-de-abuso` si aplica un mal uso
+- **Skills:** `diseno-de-pruebas`, `pruebas-de-pantalla` o `pruebas-de-celular` si hay pantalla y `casos-de-abuso` si aplica un mal uso
 - **Instrucciones:** [testAuthor.md](../agents/testAuthor.md), [testAuthor.tests.md](../agents/testAuthor.tests.md)
 
 ### lesson: prueba o regla aprendida
@@ -187,7 +187,7 @@ Usa la aplicación en un navegador vacío y reúne evidencia de cada criterio.
 - **Lo usa:** el programa, tú
 - **Puede:** leer y buscar en el código; un navegador aparte (Playwright MCP) que solo llega a la aplicación
 - **Modelo:** opus, esfuerzo bajo
-- **Skills:** `revision-con-evidencia`, `explorar-app` si la aplicación se puede abrir
+- **Skills:** `revision-con-evidencia`, `explorar-app`, `explorar-celular` o `explorar-consola`, según lo que se pueda abrir
 - **Instrucciones:** [qa.md](../agents/qa.md)
 
 ### whole: informe de la idea completa
@@ -195,7 +195,7 @@ Usa la aplicación en un navegador vacío y reúne evidencia de cada criterio.
 - **Lo usa:** el programa, tú
 - **Puede:** leer y buscar en el código; el mismo navegador aparte
 - **Modelo:** opus, esfuerzo bajo
-- **Skills:** `revision-con-evidencia`, `explorar-app` si la aplicación se puede abrir
+- **Skills:** `revision-con-evidencia`, `explorar-app`, `explorar-celular` o `explorar-consola`, según lo que se pueda abrir
 - **Instrucciones:** [qa.md](../agents/qa.md), [qa.whole.md](../agents/qa.whole.md)
 
 ## Equipo rojo
@@ -217,7 +217,7 @@ Lee el cambio como lo haría un atacante y señala qué protección falta.
 - **Lo usa:** el programa, equipo azul, tú
 - **Puede:** leer y buscar en el código; un navegador aparte y peticiones directas, solo a la aplicación. Apagado por defecto
 - **Modelo:** opus, esfuerzo medio
-- **Skills:** `ataque`, `explorar-app` si la aplicación se puede abrir
+- **Skills:** `ataque`, `explorar-app`, `explorar-celular` o `explorar-consola`, según lo que se pueda abrir
 - **Instrucciones:** [red.md](../agents/red.md), [red.attack.md](../agents/red.attack.md)
 
 ## Equipo azul

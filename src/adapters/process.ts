@@ -20,7 +20,7 @@ export const ENV = { ...process.env };
 delete ENV.NODE_TEST_CONTEXT;
 
 /** Lo que un programa necesita para arrancar. Los controles ejecutan código escrito por agentes, así que no reciben nada más. */
-const BASIC = /^(path|pathext|home|user|username|logname|shell|lang|lc_.*|term|tz|tmp|temp|tmpdir|ci|os|system(root|drive)|windir|comspec|appdata|localappdata|userprofile|home(drive|path)|program(files|data|w6432).*|commonprogram.*|public|number_of_processors|processor_.*|https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_(file|dir)|java_home|android_(home|sdk_root)|pnpm_home|nvm_.*|playwright_browsers_path|xdg_.*|display)$/i;
+const BASIC = /^(path|pathext|home|user|username|logname|shell|lang|lc_.*|term|tz|tmp|temp|tmpdir|ci|os|system(root|drive)|windir|comspec|appdata|localappdata|userprofile|home(drive|path)|program(files|data|w6432).*|commonprogram.*|public|number_of_processors|processor_.*|https?_proxy|no_proxy|node_extra_ca_certs|ssl_cert_(file|dir)|java_home|android_(home|sdk_root)|pnpm_home|nvm_.*|playwright_browsers_path|xdg_.*|display|xauthority|wayland_display)$/i;
 
 export const cleanEnv = (extra: readonly string[], all: NodeJS.ProcessEnv = ENV): NodeJS.ProcessEnv =>
   Object.fromEntries(Object.entries(all).filter(([name]) => BASIC.test(name) || extra.includes(name)));

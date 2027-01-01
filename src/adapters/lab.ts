@@ -1,12 +1,14 @@
+import { appSchema, browserOf } from '../core/apps.ts';
 import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { appSchema, type Config } from '../core/config.ts';
+import { type Config } from '../core/config.ts';
 import { caseSchema, improvementSchema } from '../core/evals.ts';
 import { STEPS } from '../core/handoffs.ts';
 import { instructionFiles, withoutSources } from '../core/skills.ts';
 import type { Lab } from '../workflow/ports.ts';
-import { freePort, openApp } from './app.ts';
+import { openApp } from './app.ts';
+import { freePort } from './launch.ts';
 import { claudeAgents } from './claude.ts';
 import { checkFacts } from './links.ts';
 import { readJson, writeJson } from './files.ts';
@@ -34,7 +36,7 @@ export function fileLab(engine: string, config: Config, log: (message: string) =
     async openApp({ start, url }, cwd) {
       // Las repeticiones corren a la vez: cada una abre la aplicación en su propio puerto.
       const port = String(await freePort());
-      return openApp(appSchema.parse({ start: start.replaceAll('{port}', port), url: url.replaceAll('{port}', port), browser: config.app?.browser }), cwd, join(cwd, '.evidencia'));
+      return openApp(appSchema.parse({ start: start.replaceAll('{port}', port), url: url.replaceAll('{port}', port), browser: browserOf(config.app) }), cwd, join(cwd, '.evidencia'));
     },
     agents: (changes) => claudeAgents(config, engine, log, { changes, meter }),
     async inProject(name, work) {

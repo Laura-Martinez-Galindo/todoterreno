@@ -57,3 +57,41 @@ jobs:
       - run: node --test --test-reporter spec tests/unit/languages.test.ts
         env:
           LENGUAJES: todos
+  # QA con una ventana de Electron y con un emulador de Android de verdad.
+  aparatos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, aparato: android }
+          - { os: ubuntu-24.04, aparato: electron }
+          - { os: windows-2025, aparato: electron }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - if: matrix.aparato == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$SDK/sdkmanager" --install emulator platform-tools 'system-images;android-34;google_apis;x86_64' > /dev/null
+          echo no | "$SDK/avdmanager" create avd --name prueba --package 'system-images;android-34;google_apis;x86_64' --device pixel_6
+          git clone --quiet --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node --test --test-reporter spec tests/unit/devices.test.ts
+        env:
+          APARATOS: ${{ matrix.aparato }}
+      - if: runner.os == 'Windows'
+        run: node --test --test-reporter spec tests/unit/devices.test.ts
+        env:
+          APARATOS: ${{ matrix.aparato }}

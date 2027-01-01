@@ -1,5 +1,6 @@
 import { manifestSchema, nodePart } from './node-part.ts';
-import { type Part, type Place, RECIPES } from './recipes.ts';
+import type { Part, Place } from './recipe.ts';
+import { RECIPES } from './recipes.ts';
 
 interface Project {
   readonly files: readonly string[];
@@ -53,6 +54,13 @@ export function partsOf(project: Project): { readonly parts: Placed[]; readonly 
 const enter = (folder: string, command: string): string => (folder === '' ? command : `cd "${folder.slice(0, -1)}" && ${command}`);
 const leave = (folder: string): string => (folder === '' ? '' : ` && cd "${folder.split('/').slice(1).map(() => '..').join('/')}"`);
 
+function appFrom(folder: string, app: Part['app']): Part['app'] {
+  if (app == null) return null;
+  if (!('kind' in app)) return { ...app, start: enter(folder, app.start) };
+  if (app.kind === 'android') return { ...app, build: enter(folder, app.build), apk: `${folder}${app.apk}` };
+  return app.kind === 'escritorio' ? { ...app, start: enter(folder, app.start) } : app;
+}
+
 /** Todas las partes como un solo proyecto. Las pruebas de aceptación corren en una: la que tiene la aplicación, o la primera. */
 export function joined(parts: readonly Placed[]): Part {
   const [first] = parts;
@@ -69,7 +77,8 @@ export function joined(parts: readonly Placed[]): Part {
     lessons: { run: enter(folder, main.lessons.run), paths: put(main.lessons.paths) },
     rules: parts.flatMap((part) => put(part.rules, part.folder)),
     makes: parts.flatMap((part) => put(part.makes, part.folder)),
-    app: main.app == null ? null : { ...main.app, start: enter(folder, main.app.start) },
+    app: appFrom(folder, main.app),
+    platform: main.platform,
     // Ninguna imagen trae dos lenguajes: esa la arma la persona.
     image: parts.every(({ image }) => image === first.image) ? first.image : null,
     cache: Object.assign({}, ...parts.map(({ cache }) => cache)) as Part['cache'],

@@ -1,52 +1,5 @@
-import type { Config } from './config.ts';
-
-/** Una carpeta del proyecto con su propio lenguaje, vista desde adentro. */
-export interface Place {
-  /** '' es la raíz; las demás terminan en `/`. */
-  readonly folder: string;
-  readonly files: readonly string[];
-  /** Lo que dice un archivo donde se declaran dependencias, o ''. */
-  readonly text: (file: string) => string;
-  /** Los comandos correrán en Windows, no dentro de un contenedor. */
-  readonly windows: boolean;
-}
-
-/** Lo que una tecnología necesita para pasar por los controles. Las rutas y los comandos son desde su carpeta. */
-export interface Part {
-  readonly name: string;
-  readonly setup: string | null;
-  readonly gates: readonly { readonly name: string; readonly run: string }[];
-  readonly acceptance: Pick<Config['acceptance'], 'run' | 'one' | 'paths' | 'separator'> & { readonly e2e?: string[] | null };
-  readonly lessons: Config['lessons'];
-  /** Archivos de reglas que el constructor no puede aflojar. */
-  readonly rules: readonly string[];
-  /** Carpetas que crean sus herramientas y que Git debe ignorar. */
-  readonly makes: readonly string[];
-  /** null: no hay una imagen oficial con todo lo que pide. */
-  readonly image: string | null;
-  /** Dónde guarda lo que descarga. Aislado, debe quedar en la copia: el contenedor se borra al terminar. */
-  readonly cache: Readonly<Record<string, string>>;
-  /** Carpetas con pantallas, si siempre las tiene. */
-  readonly screens: readonly string[];
-  /** Controles que esta tecnología debería tener. */
-  readonly expected: readonly string[];
-  readonly app?: { readonly start: string; readonly url: string } | null;
-}
-
-type Recipe = (place: Place) => Part;
-const CACHE = '/proyecto/.factory/cache';
-const gate = (name: string, run: string) => ({ name, run });
-const has = (place: Place, pattern: RegExp): boolean => place.files.some((file) => pattern.test(file));
-const only = <T>(condition: boolean, ...items: T[]): T[] => (condition ? items : []);
-/** Pruebas de aceptación y reglas aprendidas: el mismo comando en otra carpeta. */
-const suites = (separator: '-' | '_', paths: (folder: string) => string, run: (folder: string) => string, one: (folder: string) => string, names: readonly [acceptance: string, lessons: string] = ['tests/acceptance', 'tests/lessons']) => ({
-  acceptance: { run: run(names[0]), one: one(names[0]), paths: [paths(names[0])], separator },
-  lessons: { run: run(names[1]), paths: [paths(names[1])] },
-});
-const inside = (folder: string): string => `${folder}/**`;
-const need = (found: boolean, what: string): void => {
-  if (!found) throw new Error(`El proyecto no tiene ${what}, y sin eso nadie puede saber si un cambio sirve. Instálalo, guárdalo en Git y corre otra vez: factory preparar`);
-};
+import { androidApp, CACHE, gate, has, inside, need, only, type Place, type Recipe, suites } from './recipe.ts';
+import { gradle, maven } from './recipes-jvm.ts';
 
 const python: Recipe = (place) => {
   const text = ['pyproject.toml', 'requirements.txt', 'requirements-dev.txt'].map(place.text).join('\n');
@@ -96,49 +49,6 @@ const rust: Recipe = ({ files, text }) => {
     ...suites('_', (name) => `${member}tests/${name}_*.rs`, (name) => `cargo test${where} --test "${name}_*"`, (name) => `cargo test${where} --test "${name}_*" {name}`, ['acceptance', 'lessons']),
     rules: ['clippy.toml', 'rustfmt.toml'], makes: ['target'],
     image: 'rust:1-bookworm', cache: { CARGO_HOME: `${CACHE}/cargo` }, screens: [], expected: [],
-  };
-};
-
-const language = ({ files }: Place): string => (files.some((file) => file.endsWith('.kt')) ? 'kotlin' : 'java');
-
-const maven: Recipe = (place) => {
-  const tool = `${has(place, /^mvnw$/) ? (place.windows ? 'mvnw.cmd' : './mvnw') : 'mvn'} -B -q`;
-  const source = `src/test/${language(place)}`;
-  const run = (name: string): string => `${tool} test "-Dtest=${name}/**" -Dsurefire.failIfNoSpecifiedTests=false`;
-  return {
-    name: 'Java con Maven', setup: `${tool} test-compile dependency:go-offline`,
-    gates: [gate('compilar', `${tool} test-compile`), gate('pruebas', `${tool} verify`)],
-    ...suites('_', (name) => `${source}/${name}/**`, run, (name) => run(name).replace('/**"', '/**#*{name}*"'), ['acceptance', 'lessons']),
-    rules: [], makes: ['target'],
-    image: 'maven:3-eclipse-temurin-21', cache: { MAVEN_ARGS: `-Dmaven.repo.local=${CACHE}/m2` }, screens: [], expected: [],
-  };
-};
-
-const BUILD = /build\.gradle(\.kts)?$/;
-/** El módulo donde van las pruebas: el de la aplicación de Android o el primero que tiene código. */
-function gradleModule({ files, text }: Place): { readonly folder: string; readonly android: boolean } {
-  const builds = files.filter((file) => BUILD.test(file));
-  const android = builds.find((file) => /com\.android\.application|plugins\.android\.application\)(?!\s*apply false)/.test(text(file)));
-  const coded = builds.find((file) => files.some((other) => other.startsWith(`${file.replace(BUILD, '')}src/`)));
-  return { folder: (android ?? coded ?? '').replace(BUILD, ''), android: android !== undefined };
-}
-
-const gradle: Recipe = (place) => {
-  const { folder, android } = gradleModule(place);
-  const tool = has(place, /^gradlew$/) ? (place.windows ? 'gradlew.bat' : './gradlew') : 'gradle';
-  const task = `${folder === '' ? '' : `:${folder.slice(0, -1).replaceAll('/', ':')}:`}${android ? 'testDebugUnitTest' : 'test'}`;
-  const source = `${folder}src/test/${language(place)}`;
-  return {
-    setup: null,
-    ...suites('_', (name) => `${source}/${name}/**`, (name) => `${tool} ${task} --tests "${name}.*"`, (name) => `${tool} ${task} --tests "${name}.*{name}*"`, ['acceptance', 'lessons']),
-    rules: ['config/**', 'detekt.yml'], makes: ['build', '.gradle'], cache: { GRADLE_USER_HOME: `${CACHE}/gradle` }, expected: [],
-    ...(android
-      ? {
-          name: 'Android', image: null,
-          gates: [gate('linter', `${tool} lintDebug`), gate('compilar', `${tool} assembleDebug`), gate('pruebas', `${tool} testDebugUnitTest`)],
-          screens: [`${folder}src/main/res/**`, `${folder}src/main/**/ui/**`, `${folder}src/main/**/*Screen.kt`, `${folder}src/main/**/*Activity.kt`],
-        }
-      : { name: 'Java o Kotlin con Gradle', image: 'gradle:8-jdk21', gates: [gate('compilar y pruebas', `${tool} check`)], screens: [] }),
   };
 };
 
@@ -199,6 +109,7 @@ const dart: Recipe = ({ text }) => {
     image: flutter ? null : 'dart:stable', cache: { PUB_CACHE: `${CACHE}/pub` },
     expected: [],
     screens: flutter ? ['lib/**', 'assets/**', 'fonts/**'] : [],
+    ...(flutter ? { platform: 'celular' as const, app: androidApp(text('android/app/build.gradle.kts') || text('android/app/build.gradle'), 'flutter build apk --debug', 'build/app/outputs/flutter-apk/app-debug.apk') } : {}),
   };
 };
 

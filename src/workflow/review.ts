@@ -68,7 +68,9 @@ async function judge(request: Request, cwd: string, app: OpenApp | null, deps: T
   const results = [...request.results, ...faults.map((note) => `${note}. Míralo tú. Es un fallo si lo causa este cambio; si ya pasaba, no lo reportes: el programa ya le avisa a la persona`)];
   const input = { ...request, results, app: app?.url ?? null };
   const reject = async (report: Report): Promise<string | null> => reportProblem(report, request.ticket.criteria.map(({ id }) => id), app === null ? null : await app.screenshots());
-  const report = await deps.agents.ask('verify', input, cwd, reject, app?.browser);
+  // Sin pantalla, lo que se prueba son direcciones: el navegador solo sabe pedir, no enviar.
+  const tools = request.ticket.profiles.includes('frontend') ? 'browser' : 'attacker';
+  const report = await deps.agents.ask('verify', input, cwd, reject, app?.[tools]);
   await app?.keep(request.ticket.id, cited(report));
   const detail = reportFailure(report);
   return { report, notes: [...faults, ...habits], failure: detail === null ? null : { source: 'QA', detail } };

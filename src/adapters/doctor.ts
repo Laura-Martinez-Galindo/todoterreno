@@ -6,7 +6,9 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import type { AppConfig, Config } from '../core/config.ts';
+import type { Config } from '../core/config.ts';
+import { isWeb, type WebApp } from '../core/apps.ts';
+import { requirePhone } from './android-sdk.ts';
 import { meansOf } from '../core/isolation.ts';
 import { browserSession } from './app.ts';
 import { claudeArguments } from './arguments.ts';
@@ -77,9 +79,16 @@ export async function runDoctor(repo: string, config: Config): Promise<void> {
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-  if (config.app !== null) await checkBrowser(config, config.app.browser);
+  await checkApp(config);
   await writeJson(passPath(repo), passFor(config, claude));
   await writeFile(join(repo, '.factory', '.gitignore'), '*\n');
+}
+
+/** Abrir un emulador toma minutos: aquí solo se mira que esté. */
+async function checkApp(config: Config): Promise<void> {
+  const { app } = config;
+  if (isWeb(app)) await checkBrowser(config, app.browser);
+  else if (app?.kind === 'android') await requirePhone(app.device);
 }
 
 async function page(text: string): Promise<{ host: string; close: () => void }> {
@@ -89,7 +98,7 @@ async function page(text: string): Promise<{ host: string; close: () => void }> 
 }
 
 /** El navegador de QA debe abrir la aplicación y nada más, ni siquiera otro programa de este computador. */
-async function checkBrowser(config: Config, browser: AppConfig['browser']): Promise<void> {
+async function checkBrowser(config: Config, browser: WebApp['browser']): Promise<void> {
   const [inside, outside] = [randomUUID(), randomUUID()];
   const [app, other] = [await page(inside), await page(outside)];
   const session = await browserSession(browser, [app.host]);

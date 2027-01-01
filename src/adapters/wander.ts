@@ -1,5 +1,5 @@
 import { chromium, type ElementHandle, type Page } from 'playwright';
-import type { AppConfig } from '../core/config.ts';
+import type { WebApp } from '../core/apps.ts';
 import { dice, pick, type Stumble } from '../core/wander.ts';
 import { DESK } from './phone.ts';
 import { allowOnly } from './proxy.ts';
@@ -79,7 +79,7 @@ function listen({ page, steps }: Walk, host: string): Stumble[] {
 }
 
 /** Usa la aplicación sin saber qué hace, como quien toca todo. No gasta agentes. */
-export async function wander(url: string, channel: AppConfig['browser'], hosts: readonly string[], seed: number): Promise<Stumble[]> {
+export async function wander(url: string, channel: WebApp['browser'], hosts: readonly string[], seed: number): Promise<Stumble[]> {
   const proxy = await allowOnly(hosts);
   const browser = await chromium.launch({ channel, proxy: { server: proxy.url, bypass: '<-loopback>' } });
   try {

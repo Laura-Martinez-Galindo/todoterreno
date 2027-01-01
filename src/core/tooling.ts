@@ -11,7 +11,7 @@ const SIGNS: readonly (readonly [RegExp, (name: string) => string])[] = [
 export const testNames = (ticket: string, first: string, separator: '-' | '_' = '-'): string => (separator === '-' ? `${ticket}-${first}: ...` : `${ticket}_${first}_...`);
 
 /** Lo que dice cada herramienta cuando no encontró ninguna prueba y por eso terminó con error. */
-const NOTHING = [/^(=+ )?(no tests ran|\d+ deselected) in /m, /No tests found for given includes/, /^No tests ran\.$/m, /do(es)? not appear to contain any test files/, /^No tests executed!$/m];
+const NOTHING = [/^(=+ )?(no tests ran|\d+ deselected) in /m, /No tests found for given includes/, /^No tests (ran\.$|match )/m, /do(es)? not appear to contain any test files/, /^No tests executed!$/m];
 /** Un archivo que no se pudo leer sí se intentó correr. */
 const UNREADABLE = /cannot be found in|Parse error|test runner (warning|error)/;
 export const ranNothing = (output: string): boolean => NOTHING.some((sign) => sign.test(output)) && !UNREADABLE.test(output);

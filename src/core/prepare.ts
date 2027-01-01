@@ -1,11 +1,12 @@
 import type { Config } from './config.ts';
 import { z } from 'zod';
-import { appSchema, configSchema } from './config.ts';
+import { anyAppSchema, type Platform } from './apps.ts';
+import { configSchema } from './config.ts';
 import { NO_BASE } from './foundation.ts';
 import { isWindows } from './isolation.ts';
 import { type Manifest, nodePart } from './node-part.ts';
 import { joined, partsOf, type Placed, unwatched } from './parts.ts';
-import type { Part } from './recipes.ts';
+import type { Part } from './recipe.ts';
 
 export interface Found {
   readonly files: readonly string[];
@@ -41,7 +42,7 @@ const { setup, gates, acceptance, lessons, contracts, profiles } = configSchema.
 /** Para una tecnología que el programa no conoce, o para corregir lo que dedujo. */
 export const commandsSchema = z.strictObject({
   setup: setup.optional(), gates: gates.min(1).optional(), acceptance: acceptance.optional(), lessons: lessons.optional(),
-  app: appSchema.optional(), contracts: contracts.optional(), profiles: profiles.optional(),
+  app: anyAppSchema.optional(), platform: configSchema.shape.platform.optional(), contracts: contracts.optional(), profiles: profiles.optional(),
 });
 
 export const CHARTER_FILE = 'ficha.md';
@@ -88,36 +89,56 @@ function wholeOf(found: Found, { commands }: Told): { readonly whole: Part; read
 }
 
 /** Sin una aplicación web, una carpeta con pantallas también puede tener lógica: las dos partes la tocan. */
-const profilesOf = (screens: readonly string[], web: boolean): Config['profiles'] => ({
-  backend: { paths: ['**', ...(web ? screens.map((pattern) => `!${pattern}`) : []), ...NEVER], skills: ['factory:backend'] },
-  ...(screens.length === 0 ? {} : { frontend: { paths: [...screens, ...NEVER], skills: ['factory:frontend'] } }),
+const profilesOf = (screens: readonly string[], platform: Platform | null): Config['profiles'] => ({
+  backend: { paths: ['**', ...(platform === 'celular' ? [] : screens.map((pattern) => `!${pattern}`)), ...NEVER], skills: BUILDING[platform ?? 'web'].backend },
+  ...(screens.length === 0 ? {} : { frontend: { paths: [...screens, ...NEVER], skills: BUILDING[platform ?? 'web'].frontend } }),
 });
-const screensOf = (app: unknown, { screens }: Part): readonly string[] => (app === null ? screens : [...new Set([...SCREENS, ...screens])]);
+/** Qué aprende el constructor. Con las dos partes y `construir`, nunca más de tres. */
+const BUILDING: Readonly<Record<Platform | 'web', { readonly backend: string[]; readonly frontend: string[] }>> = {
+  web: { backend: ['factory:backend'], frontend: ['factory:frontend'] },
+  celular: { backend: ['factory:backend'], frontend: ['factory:movil'] },
+  escritorio: { backend: ['factory:escritorio'], frontend: ['factory:frontend'] },
+  consola: { backend: ['factory:backend', 'factory:consola'], frontend: [] },
+};
+type GivenApp = z.input<typeof anyAppSchema>;
+const platformOf = (app: GivenApp | null, { platform }: Part): Platform | null => {
+  if (app === null || !('kind' in app)) return platform ?? null;
+  return app.kind === 'android' ? 'celular' : app.kind;
+};
+/** Lo que se dibuja con páginas tiene las pantallas donde siempre. */
+const screensOf = (app: GivenApp | null, platform: Platform | null, { name, screens }: Part): readonly string[] =>
+  platform === 'consola' || (app === null && platform === null) || (platform === 'celular' && name !== 'Node') ? screens : [...new Set([...SCREENS, ...screens])];
+
+/** Lo que dijo la persona gana sobre lo que dedujo el programa. */
+function settled(whole: Part, commands: NonNullable<Told['commands']>): { app: GivenApp | null; gates: Part['gates']; platform: Platform | null } {
+  const app = commands.app ?? whole.app ?? null;
+  return { app, gates: commands.gates ?? whole.gates, platform: commands.platform ?? platformOf(app, whole) };
+}
 
 /** Configuración a partir de lo que el proyecto ya tiene, y lo que la persona debe completar. */
 export function prepareConfig(found: Found, told: Told): { readonly config: object; readonly gaps: string[] } {
   const { githubBranch, previous } = found;
   const { whole, parts, problems } = wholeOf(found, told);
   const { commands = {} } = told;
-  const { app = null, gates = [] } = { ...whole, ...commands };
-  const screens = screensOf(app, whole);
+  const { app, gates, platform } = settled(whole, commands);
+  const screens = screensOf(app, platform, whole);
   const built = gates.length > 0;
   const config = {
     claude: 'claude', charter: CHARTER_FILE, setup: whole.setup, gates,
     style: screens.length === 0 ? null : 'DESIGN.md',
     acceptance: whole.acceptance, lessons: whole.lessons,
     contracts: ['**/contracts/**', ...whole.rules.filter((rule) => rule.includes('*') || found.files.includes(rule))],
-    profiles: profilesOf(screens, app !== null),
+    profiles: profilesOf(screens, platform),
     isolation: built ? withServices(isolationOf(found, whole), previous) : undecided(found),
     release: releaseOf(githubBranch, told),
     risk: { high: riskyOf(previous), medium: ['**'] },
     limits: { attempts: 3, openReviews: 3, instructionChars: 12_000, inputChars: 120_000, minutes: 20, usdPerSession: 10 },
     ...keptFrom(previous),
     ...commands,
-    app,
+    app, platform,
   };
   if (!built) return { config, gaps: [NO_BASE] };
-  return { config, gaps: [...ignoreGap(found, whole), ...problems, ...unwatched(parts), ...partsGap(parts), ...lockGap(whole), ...appGap(app, whole), ...isolationGaps(found, config.isolation ?? null), ...releaseGap(config.release)] };
+  return { config, gaps: [...ignoreGap(found, whole), ...problems, ...unwatched(parts), ...partsGap(parts), ...lockGap(whole), ...appGap(app, platform, whole), ...isolationGaps(found, config.isolation ?? null), ...releaseGap(config.release)] };
 }
 
 const releaseOf = (branch: string | null, { pulls, url }: Told): { branch: string; production: object | null } | null =>
@@ -138,8 +159,10 @@ const partsGap = (parts: readonly Placed[]): string[] => (parts.length < 2 ? [] 
 const isolationGaps = ({ docker, unisolated }: Found, isolation: Config['isolation']): string[] => [isolationGap(isolation), ...(docker && !unisolated && isolation === null ? ['Tienes Docker, pero ninguna imagen oficial trae todo lo que este proyecto usa. Para aislarlo, arma una y ponla en `isolation.image`'] : [])];
 
 const lockGap = ({ setup: install, name }: Part): string[] => (install === null && name === 'Node' ? ['No hay un archivo que fije las versiones, como package-lock.json. Cada instalación puede ser distinta'] : []);
-function appGap(app: unknown, { acceptance: { e2e } }: Part): string[] {
-  if (app === null) return ['No sé cómo se abre la aplicación. Si tiene pantallas, completa `app` para que QA la use'];
+function appGap(app: GivenApp | null, platform: Platform | null, { acceptance: { e2e } }: Part): string[] {
+  if (app === null) return [`No sé cómo se abre la aplicación, así que QA solo leería el código. Completa \`app\`${platform === null ? ' si se puede abrir o llamar' : ''}: una página, un emulador de Android, una ventana o un programa de consola. Los ejemplos están en docs/tecnologias.md de la fábrica`];
+  if (platform === 'celular') return ['QA usará la aplicación en un emulador de Android de este computador. En iPhone no se comprueba nada: eso necesita un Mac'];
+  if (platform !== null) return [];
   return e2e == null ? ['El proyecto no tiene Playwright. Sin él, lo que se ve en pantalla solo lo comprueba QA, no una prueba que quede guardada. Instala `@playwright/test`, crea su `playwright.config` con `testDir` en la raíz y corre `preparar` otra vez'] : [];
 }
 function releaseGap(release: ReturnType<typeof releaseOf>): string[] {

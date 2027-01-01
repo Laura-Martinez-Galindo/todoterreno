@@ -9,7 +9,7 @@ import { requireContainer } from '../../src/adapters/container.ts';
 import { checkContainer } from '../../src/adapters/probe.ts';
 import { copiesFolder, requireSandbox } from '../../src/adapters/sandbox.ts';
 import { openApp } from '../../src/adapters/app.ts';
-import { appSchema } from '../../src/core/config.ts';
+import { appSchema } from '../../src/core/apps.ts';
 import { containerArguments, imageFor, isolationSchema } from '../../src/core/isolation.ts';
 import { write } from '../support.ts';
 

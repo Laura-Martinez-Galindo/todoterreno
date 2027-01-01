@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { imageFor } from './isolation.ts';
-import type { Part, Place } from './recipes.ts';
+import type { Part, Place } from './recipe.ts';
 
 export const manifestSchema = z.object({
   scripts: z.record(z.string(), z.string()).default({}),
@@ -47,6 +47,15 @@ function appOf(scripts: Manifest['scripts'], manager: string, uses: (name: strin
   return 'dev' in scripts && port !== undefined ? { start: `${manager} run dev`, url: `http://localhost:${port}/` } : null;
 }
 
+const platformOf = (uses: (name: string) => boolean): Part['platform'] => {
+  if (uses('react-native') || uses('expo')) return 'celular';
+  return uses('electron') || uses('@tauri-apps/api') ? 'escritorio' : null;
+};
+const PORT = 9333;
+/** Electron se abre igual en todos los proyectos que no usan un empaquetador. Lo demás lo dice la persona. */
+const nativeApp = (uses: (name: string) => boolean, scripts: Manifest['scripts'], manager: string): Part['app'] =>
+  uses('electron') && !uses('electron-vite') ? { kind: 'escritorio', port: PORT, start: `${'build' in scripts ? `${manager} run build && ` : ''}npx electron . --remote-debugging-port=${PORT}` } : null;
+
 /** Una carpeta con package.json. */
 export function nodePart(manifest: Manifest, { files }: Pick<Place, 'files'>, playwright: string | null): Part {
   const { scripts } = manifest;
@@ -57,8 +66,8 @@ export function nodePart(manifest: Manifest, { files }: Pick<Place, 'files'>, pl
   const runner = runnerOf(uses, uses('typescript'));
   const app = appOf(scripts, manager, uses);
   return {
-    name: 'Node', setup, gates, app,
-    acceptance: acceptanceOf(uses, app !== null, runner),
+    name: 'Node', setup, gates, app: nativeApp(uses, scripts, manager) ?? app, platform: platformOf(uses),
+    acceptance: acceptanceOf(uses, app !== null && platformOf(uses) !== 'celular', runner),
     lessons: { run: inFolder(runner[0], 'tests/lessons'), paths: ['tests/lessons/**'] },
     rules: files.filter((name) => /^(eslint\.config\.\w+|\.eslintrc.*|\.dependency-cruiser\.\w+)$/.test(name)),
     makes: ['node_modules'], image: imageFor(playwright), cache: {}, screens: [], expected: ['tipos', 'linter', 'pruebas'],

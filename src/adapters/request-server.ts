@@ -1,8 +1,8 @@
 import { writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { join } from 'node:path';
-import { createInterface } from 'node:readline';
 import { z } from 'zod';
+import { serve, words } from './mcp-server.ts';
 
 /**
  * Herramienta del equipo rojo: enviar a la aplicación lo que la pantalla no deja, como haría alguien de afuera.
@@ -54,29 +54,9 @@ async function shoot(input: unknown): Promise<string> {
   return `Evidencia: ${name}\n${result.slice(0, 6000)}`;
 }
 
-const TOOL = {
+await serve('peticiones', [{
   name: 'enviar',
   description: 'Envía una petición directa a la aplicación y guarda petición y respuesta como evidencia. No sigue redirecciones ni recuerda cookies.',
-  inputSchema: z.toJSONSchema(inputSchema, { target: 'draft-7', io: 'input' }),
-};
-const callSchema = z.object({ arguments: z.unknown() });
-const messageSchema = z.object({ id: z.union([z.string(), z.number()]).optional(), method: z.string(), params: z.unknown() });
-type Message = z.infer<typeof messageSchema>;
-
-async function answer({ method, params }: Message): Promise<object> {
-  if (method === 'initialize') return { protocolVersion: z.object({ protocolVersion: z.string() }).parse(params).protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'peticiones', version: '1' } };
-  if (method === 'tools/list') return { tools: [TOOL] };
-  if (method !== 'tools/call') return {};
-  try {
-    return { content: [{ type: 'text', text: await shoot(callSchema.parse(params).arguments) }] };
-  } catch (error) {
-    return { isError: true, content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }] };
-  }
-}
-
-for await (const line of createInterface({ input: process.stdin })) {
-  if (line.trim() === '') continue;
-  const message = messageSchema.parse(JSON.parse(line));
-  // Un aviso no lleva número y no se responde.
-  if (message.id !== undefined) process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', id: message.id, result: await answer(message) })}\n`);
-}
+  input: inputSchema,
+  run: async (input) => [words(await shoot(input))],
+}]);

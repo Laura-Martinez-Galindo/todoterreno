@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { anyAppSchema, PLATFORMS } from './apps.ts';
 import { resourceSchema, serverSchema } from './equipment.ts';
 import { isolationSchema } from './isolation.ts';
 import { releaseConfigSchema } from './release.ts';
@@ -7,17 +8,6 @@ const command = z.strictObject({ name: z.string().min(1), run: z.string().min(1)
 /** Lo que falte lo pone el motor, paso por paso, en `core/models.ts`. */
 const agent = z.strictObject({ model: z.string().min(1).optional(), effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).optional(), maxUsd: z.number().positive().optional() }).optional();
 const paths = z.array(z.string()).min(1);
-
-export const appSchema = z.strictObject({
-  /** Comando que abre la aplicación en este computador, con datos de prueba. */
-  start: z.string().min(1),
-  url: z.string().regex(/^http:\/\/(localhost|127\.0\.0\.1):\d+(\/|$)/, 'debe ser una dirección de este computador, con su puerto'),
-  waitSeconds: z.int().min(1).max(300).default(60),
-  browser: z.enum(['chrome', 'msedge']).default('chrome'),
-  /** Otros sitios que la aplicación necesita para verse, como `fonts.gstatic.com:443`. El resto se bloquea. */
-  allowedHosts: z.array(z.string().regex(/^[a-z0-9.-]+:\d+$/)).default([]),
-});
-export type AppConfig = z.infer<typeof appSchema>;
 
 export const configSchema = z.strictObject({
   claude: z.string().min(1),
@@ -52,8 +42,10 @@ export const configSchema = z.strictObject({
   resources: z.array(resourceSchema).max(30).default([]),
   /** Servidores MCP propios del proyecto. El navegador de QA no va aquí: ya viene. */
   mcp: z.record(z.string().regex(/^[a-z][\w-]*$/), serverSchema).default({}),
-  /** Cómo abrir la aplicación para que QA la use. null si el proyecto no se puede abrir en un navegador. */
-  app: appSchema.nullable().default(null),
+  /** Cómo abrir la aplicación para que QA la use: una página, un emulador de Android, un programa de escritorio o uno de consola. null: QA solo lee el código. */
+  app: anyAppSchema.nullable().default(null),
+  /** Dónde se usa, si no es en un navegador. Decide qué guías reciben los agentes. */
+  platform: z.enum(PLATFORMS).nullable().default(null),
   /** Pull requests, controles en GitHub y publicación. null: todo queda en este computador. */
   release: releaseConfigSchema.nullable().default(null),
   /** Además de revisar el código, el equipo rojo ataca la aplicación abierta. Claude puede frenarlo por su filtro de seguridad. */

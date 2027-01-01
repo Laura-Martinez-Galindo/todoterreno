@@ -1,5 +1,6 @@
 import type { Failure, Ticket } from '../core/artifacts.ts';
 import { both, type Stumble, stumbleText, without } from '../core/wander.ts';
+import { isWeb } from '../core/apps.ts';
 import { setup } from './gates.ts';
 import type { Dependencies, Workspace } from './ports.ts';
 import { withApp } from './review.ts';
@@ -28,7 +29,8 @@ async function walk(cwd: string, seed: number, deps: Dependencies): Promise<Stum
  * antes del cambio, y una sola vez: si sigue, lo decide la persona.
  */
 export async function explore({ ticket, base, cwd, workspace }: Target, record: Record, deps: Dependencies): Promise<Omit<Failure, 'commit'> | null> {
-  if (deps.config.app === null) return null;
+  const { app } = deps.config;
+  if (!isWeb(app) && app?.kind !== 'android') return null;
   const seed = Number(ticket.id.slice(1));
   deps.log('Control: usa la aplicación con clics al azar');
   const first = await walk(cwd, seed, deps);

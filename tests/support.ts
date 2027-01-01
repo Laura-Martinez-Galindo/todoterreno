@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after } from 'node:test';
 import type { z } from 'zod';
-import { openApp } from '../src/adapters/app.ts';
+import { openAny } from '../src/adapters/open.ts';
 import { shellCommands } from '../src/adapters/commands.ts';
 import { git, gitRepository, gitWorkspace } from '../src/adapters/git.ts';
 import { parseWorkflow } from '../src/adapters/pipeline.ts';
@@ -171,7 +171,7 @@ export async function newFactory(script: Script = {}, change: Partial<Config> = 
     checkStyle: styleChecker(join(repo, '.factory', 'pantallas', 'estilo')),
     placeFonts, remote: null, publisher: null, example: exampleIn(join(repo, '.factory', 'referencia'), 'chrome'),
     workspace: () => gitWorkspace(repo),
-    openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openApp(settings.app, cwd, join(repo, '.factory', 'evidence'))),
+    openApp: (cwd) => (settings.app === null ? Promise.resolve(null) : openAny(settings.app, cwd, join(repo, '.factory', 'evidence'), settings)),
     snapshot: (urls) => Promise.resolve(urls.map((_, index) => (index === 0 ? null : `${index + 1}.png`))),
     preview: previewer('chrome', join(repo, '.factory', 'pantallas')),
     checkFacts: (facts) => Promise.resolve(facts.map(({ url }) => (url.includes('roto') ? 'broken' : url.includes('cerrado') ? 'closed' : 'found'))),

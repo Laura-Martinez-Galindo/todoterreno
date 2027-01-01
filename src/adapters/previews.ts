@@ -2,7 +2,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type Browser, chromium } from 'playwright';
-import type { AppConfig } from '../core/config.ts';
+import type { WebApp } from '../core/apps.ts';
 import type { Look } from '../core/looks.ts';
 import { alikeProblem, htmlProblem, type Places } from '../core/screens.ts';
 import type { Preview, ScreenPage } from '../workflow/ports.ts';
@@ -54,7 +54,7 @@ const board = (names: readonly string[]): string => `<!doctype html><html lang="
 ${names.map((name, index) => `<div class="ancha"><h2>${index + 1}, en computador</h2><iframe src="${name}" sandbox="allow-scripts" title="Opción ${index + 1} en computador"></iframe></div>`).join('')}</body></html>`;
 
 /** Abre las propuestas en un navegador vacío, comprueba que se vean bien y las deja juntas en `target`. */
-export function previewer(channel: AppConfig['browser'], root: string): Preview {
+export function previewer(channel: WebApp['browser'], root: string): Preview {
   return async (id, folder, files) => {
     const target = join(root, id);
     await rm(target, { recursive: true, force: true });

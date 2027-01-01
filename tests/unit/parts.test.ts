@@ -24,7 +24,7 @@ test('un proyecto con dos lenguajes en carpetas pasa los controles de ambos', ()
   assert.equal(made.setup, 'cd "web" && npm ci && cd ".." && cd "server" && python3 -m venv .venv && .venv/bin/python -m pip install -q -e ".[dev]"');
   assert.deepEqual(made.gates.map(({ name }) => name), ['linter de web', 'pruebas de web', 'tipos de server', 'pruebas de server']);
   assert.ok(made.gates.every(({ run }) => run.startsWith('cd "')));
-  assert.deepEqual([made.acceptance.paths, made.lessons.paths, made.app?.start], [['web/tests/acceptance/**'], ['web/tests/lessons/**'], 'cd "web" && npm run dev']);
+  assert.deepEqual([made.acceptance.paths, made.lessons.paths, (made.app as { start: string }).start], [['web/tests/acceptance/**'], ['web/tests/lessons/**'], 'cd "web" && npm run dev']);
   assert.match(gaps, /2 partes: Node en web\/, Python en server\/[^]*solo en Node/);
   assert.match(gaps, /ninguna imagen oficial/);
   assert.equal(made.isolation, null);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PLATFORMS } from './apps.ts';
 import type { Role } from './config.ts';
 import { EVALUATOR } from './evaluator.ts';
 import { decisionSchema, deliverySchema, failureSchema, planSchema, questionSchema, reportSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema } from './artifacts.ts';
@@ -19,6 +20,8 @@ import { attackReportSchema, breachSchema, defenseSchema } from './security.ts';
 const charter = z.string().nullable();
 const decisions = z.array(decisionSchema);
 /** Dónde puede escribir. Un `!` al comienzo significa que ahí no. */
+/** Falta si se usa en un navegador. */
+const platform = z.enum(PLATFORMS).optional();
 const folders = z.array(z.string()).min(1);
 
 /** El HTML que escogió la persona, con su ajuste al comienzo. null si el ticket no cambia una pantalla. */
@@ -119,6 +122,7 @@ export const STEPS = {
     receives: z.strictObject({ ticket: ticketSchema, decisions, folders, e2e: z.array(z.string()),
       /** Cómo empieza el nombre de una prueba en este lenguaje. */
       names: z.string(),
+      platform,
       /** Con esto las corre el programa. */
       command: z.string() }),
     delivers: testsSchema,

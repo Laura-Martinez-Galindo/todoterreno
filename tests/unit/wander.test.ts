@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import test from 'node:test';
-import { freePort, openApp } from '../../src/adapters/app.ts';
-import { appSchema } from '../../src/core/config.ts';
+import { openApp } from '../../src/adapters/app.ts';
+import { freePort } from '../../src/adapters/launch.ts';
+import { appSchema } from '../../src/core/apps.ts';
 import { both, dice, without } from '../../src/core/wander.ts';
 import { approved, delivery, newFactory, newRepo, RIGHT, untilBuilt, write } from '../support.ts';
 

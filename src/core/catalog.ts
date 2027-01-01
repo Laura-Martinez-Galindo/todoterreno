@@ -24,13 +24,15 @@ const AGENTS: Readonly<Record<Role, About>> = {
   evaluator: { name: 'Evaluador', does: 'Mide a los demás agentes con casos conocidos y propone cambios a sus instrucciones.', never: 'Aplicar un cambio: lo decides tú.' },
 };
 
+const EXPLORING = '`explorar-app`, `explorar-celular` o `explorar-consola`, según lo que se pueda abrir';
+
 const TOOLS = { web: 'buscar y abrir páginas en internet', read: 'leer y buscar en el código', edit: 'leer el código y escribir en las carpetas de su paso' } as const;
 /** Lo que se suma según el ticket. */
 const SOMETIMES: Partial<Record<StepName, string>> = {
-  tests: '`pruebas-de-pantalla` si hay pantalla y `casos-de-abuso` si aplica un mal uso',
-  verify: '`explorar-app` si la aplicación se puede abrir',
-  whole: '`explorar-app` si la aplicación se puede abrir',
-  attack: '`explorar-app` si la aplicación se puede abrir',
+  tests: '`pruebas-de-pantalla` o `pruebas-de-celular` si hay pantalla y `casos-de-abuso` si aplica un mal uso',
+  verify: EXPLORING,
+  whole: EXPLORING,
+  attack: EXPLORING,
   screens: '`direccion-visual` si todavía no hay un estilo o pediste otro, y una guía si la pantalla es de datos, tienda, trámite, celular, asistente de IA o lectura (`tipo-…`)',
   evidence: '`fuentes-cientificas` si es la arquitectura de todo el proyecto',
   design: '`arquitectura-completa` si es la de todo el proyecto, o `que-libreria` si usa React',

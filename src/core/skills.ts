@@ -29,9 +29,14 @@ interface Situation {
   readonly fonts?: unknown;
   readonly stack?: unknown;
   readonly qualities?: unknown;
+  readonly platform?: unknown;
 }
 
-const exploring = (app: unknown): readonly string[] => (typeof app === 'string' ? ['explorar-app'] : []);
+/** La dirección dice qué es: una página, un celular o una consola. Una ventana de escritorio se usa como una página. */
+const exploring = (app: unknown): readonly string[] => {
+  if (typeof app !== 'string') return [];
+  return [app.startsWith('celular:') ? 'explorar-celular' : app.startsWith('consola:') ? 'explorar-consola' : 'explorar-app'];
+};
 
 /** Con un estilo aprobado no llegan letras para escoger: solo cambia la distribución. */
 const choosingStyle = (fonts: unknown): readonly string[] => (Array.isArray(fonts) && fonts.length > 0 ? ['direccion-visual'] : []);
@@ -41,7 +46,7 @@ const BY_SITUATION: Partial<Record<StepName, (situation: Situation) => readonly 
   verify: ({ app }) => ['revision-con-evidencia', ...exploring(app)],
   whole: ({ app }) => ['revision-con-evidencia', ...exploring(app)],
   attack: ({ app }) => ['ataque', ...exploring(app)],
-  tests: ({ ticket }) => ['diseno-de-pruebas', ...(hasScreen(ticket) ? ['pruebas-de-pantalla'] : []), ...(hasMisuse(ticket) ? ['casos-de-abuso'] : [])],
+  tests: ({ ticket, platform }) => ['diseno-de-pruebas', ...(hasScreen(ticket) ? [platform === 'celular' ? 'pruebas-de-celular' : 'pruebas-de-pantalla'] : []), ...(hasMisuse(ticket) ? ['casos-de-abuso'] : [])],
   screens: ({ ticket, fonts }) => [...choosingStyle(fonts), 'proponer-pantallas', ...kindOf(ticket)],
   evidence: ({ qualities }) => ['investigar', ...(isWhole(qualities) ? ['fuentes-cientificas'] : [])],
   design: ({ stack, qualities }) => ['decidir-arquitectura', ...(isWhole(qualities) ? ['arquitectura-completa'] : usesReact(stack) ? ['que-libreria'] : [])],

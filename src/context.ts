@@ -7,7 +7,8 @@ import { fileStore, loadConfig } from './adapters/store.ts';
 import { git, gitRepository, gitWorkspace } from './adapters/git.ts';
 import { gitHub } from './adapters/github.ts';
 import { join } from 'node:path';
-import { openApp } from './adapters/app.ts';
+import { openAny } from './adapters/open.ts';
+import { browserOf } from './core/apps.ts';
 import { parseWorkflow } from './adapters/pipeline.ts';
 import { previewer } from './adapters/previews.ts';
 import { projectCommands, shellCommands } from './adapters/commands.ts';
@@ -28,7 +29,7 @@ export interface Context extends Dependencies {
 export async function openContext(cwd: string, log: (message: string) => void): Promise<Context> {
   const repo = (await git(cwd, 'rev-parse', '--show-toplevel')).trim();
   const config = await loadConfig(repo, 'HEAD');
-  const browser = config.app?.browser ?? 'chrome';
+  const browser = browserOf(config.app);
   const store = fileStore(repo, join(engine, 'skills'), config);
   return {
     repo,
@@ -49,7 +50,7 @@ export async function openContext(cwd: string, log: (message: string) => void): 
     repository: gitRepository(repo),
     store,
     workspace: async () => gitWorkspace(repo, await copiesFolder(config.isolation)),
-    openApp: (copy) => (config.app === null ? Promise.resolve(null) : openApp(config.app, copy, join(repo, '.factory', 'evidence'), config)),
+    openApp: (copy) => (config.app === null ? Promise.resolve(null) : openAny(config.app, copy, join(repo, '.factory', 'evidence'), config)),
   };
 }
 

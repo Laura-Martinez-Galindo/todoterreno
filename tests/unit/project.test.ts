@@ -70,7 +70,7 @@ test('preparar un proyecto usa los controles que ya tiene y dice lo que falta', 
   const { config: raw, gaps } = prepareConfig(nodeIn(manifest, { files: ['pnpm-lock.yaml', 'eslint.config.mjs'], githubBranch: 'main' }), told);
   const made = configSchema.parse(raw);
   assert.deepEqual(made.gates.map(({ run }) => run), ['pnpm run lint', 'pnpm run test']);
-  assert.deepEqual([made.setup, made.app?.url, made.style, made.release?.production?.url], ['pnpm install --frozen-lockfile', 'http://localhost:3000/', 'DESIGN.md', 'https://flor.test']);
+  assert.deepEqual([made.setup, (made.app as { url: string }).url, made.style, made.release?.production?.url], ['pnpm install --frozen-lockfile', 'http://localhost:3000/', 'DESIGN.md', 'https://flor.test']);
   assert.ok(made.contracts.includes('eslint.config.mjs'));
   assert.match(gaps.join('\n'), /«tipos»[^]*rollback/);
   assert.deepEqual(filesOutside(['src/app/page.tsx'], builderPaths(made, 'backend')), ['src/app/page.tsx']);

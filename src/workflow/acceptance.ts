@@ -44,7 +44,7 @@ export async function writeTests(ticket: Ticket, decisions: readonly Decision[],
     return redProblem(ticket, output.already, checkDir, deps);
   };
   try {
-    await deps.agents.ask('tests', { ticket, names: testNames(ticket.id, 'C1', deps.config.acceptance.separator), decisions: [...decisions], folders, e2e: ticket.profiles.includes('frontend') ? (e2e ?? []) : [], command: deps.config.acceptance.run }, cwd, reject);
+    await deps.agents.ask('tests', { ticket, names: testNames(ticket.id, 'C1', deps.config.acceptance.separator), ...(deps.config.platform === null ? {} : { platform: deps.config.platform }), decisions: [...decisions], folders, e2e: ticket.profiles.includes('frontend') ? (e2e ?? []) : [], command: deps.config.acceptance.run }, cwd, reject);
   } catch (error) {
     // Unas pruebas que no sirven son un problema del ticket: lo recibe el planificador.
     if (error instanceof InvalidDelivery) throw new Stop(error.message);

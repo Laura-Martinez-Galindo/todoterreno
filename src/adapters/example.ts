@@ -1,7 +1,7 @@
 import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { chromium } from 'playwright';
-import type { AppConfig } from '../core/config.ts';
+import type { WebApp } from '../core/apps.ts';
 import { paletteText } from '../core/palette.ts';
 import type { Example } from '../workflow/open-app.ts';
 import { isMissing } from './files.ts';
@@ -32,7 +32,7 @@ const READ = `async (source) => {
 }`;
 
 /** La captura de algo que le gusta a la persona. Queda en `.factory`, que no va a Git: puede mostrar datos suyos. */
-export function exampleIn(folder: string, channel: AppConfig['browser']): Example {
+export function exampleIn(folder: string, channel: WebApp['browser']): Example {
   const kept = join(folder, NAME);
   return {
     async save(file) {

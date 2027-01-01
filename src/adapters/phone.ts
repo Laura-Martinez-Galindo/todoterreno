@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import type { AppConfig } from '../core/config.ts';
+import type { WebApp } from '../core/apps.ts';
 import type { Look } from '../core/looks.ts';
 import type { Measures } from '../workflow/open-app.ts';
 import { MEASURE_LOOK } from './measure.ts';
@@ -31,7 +31,7 @@ const OUTSIDE = `[...document.querySelectorAll('body *')].filter((element) => {
 }).map((element) => (element.textContent.trim() || element.getAttribute('aria-label') || element.tagName.toLowerCase()).slice(0, 60)).slice(0, 3)`;
 
 /** Mide la primera pantalla: qué no cabe en un celular y cómo se ve en un computador. */
-export async function measureApp(url: string, channel: AppConfig['browser'], hosts: readonly string[]): Promise<Measures> {
+export async function measureApp(url: string, channel: WebApp['browser'], hosts: readonly string[]): Promise<Measures> {
   const proxy = await allowOnly(hosts);
   try {
     const browser = await chromium.launch({ channel, proxy: { server: proxy.url, bypass: '<-loopback>' } });
