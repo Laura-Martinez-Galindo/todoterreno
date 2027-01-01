@@ -79,13 +79,14 @@ const conditions = z.strictObject({
   letra: z.number().min(0.85).max(2).optional().describe('1 es normal y 2 es la más grande'),
   oscuro: z.boolean().optional(),
 });
+async function network(on: boolean): Promise<void> {
+  await shell('cmd', 'connectivity', 'airplane-mode', on ? 'disable' : 'enable');
+  // El camino al servidor de este computador no pasa por esa red: también se corta.
+  if (port !== '') await shellOn(phone, 'reverse', ...(on ? [`tcp:${port}`, `tcp:${port}`] : ['--remove', `tcp:${port}`]));
+}
 async function change(input: unknown): Promise<void> {
   const { internet, horizontal, letra, oscuro } = conditions.parse(input);
-  if (internet !== undefined) {
-    await shell('cmd', 'connectivity', 'airplane-mode', internet ? 'disable' : 'enable');
-    // El camino al servidor de este computador no pasa por esa red: también se corta.
-    if (port !== '') await shellOn(phone, 'reverse', ...(internet ? [`tcp:${port}`, `tcp:${port}`] : ['--remove', `tcp:${port}`]));
-  }
+  if (internet !== undefined) await network(internet);
   if (horizontal !== undefined) {
     await shell('settings', 'put', 'system', 'accelerometer_rotation', '0');
     await shell('settings', 'put', 'system', 'user_rotation', horizontal ? '1' : '0');

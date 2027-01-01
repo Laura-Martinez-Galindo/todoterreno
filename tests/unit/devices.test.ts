@@ -107,7 +107,8 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
     if (!screen.includes('Guardar')) {
       await hands.use('captura');
       const [name = ''] = await opened.screenshots();
-      console.log((await readFile(join(repo, 'evidencia', name))).toString('base64'));
+      await opened.keep('fallo', [name]);
+      console.log((await readFile(join(repo, 'evidencia', 'fallo', name))).toString('base64'));
     }
     await hands.use('tocar', { elemento: numberOf(screen, /Cliente/) });
     screen = await hands.use('escribir', { texto: "Ana d'Or" });
