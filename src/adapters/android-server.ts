@@ -14,6 +14,7 @@ if (!/^emulator-\d+$/.test(serial)) throw new Error('Solo se usa un emulador, nu
 const phone = { adb, serial };
 const shell = (...args: string[]): Promise<string> => shellOn(phone, 'shell', ...args);
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const PATIENCE_MS = 30_000;
 const SCREEN = '/data/local/tmp/pantalla.xml';
 let items: Item[] = [];
 let count = 0;
@@ -23,22 +24,25 @@ async function dump(): Promise<string> {
   const said = await shell('uiautomator', 'dump', SCREEN).catch(String);
   return said.includes('dumped to') ? shell('cat', SCREEN) : said;
 }
-/** La pantalla puede estar moviéndose: se intenta tres veces. */
-async function look(): Promise<string> {
-  let reason = '';
-  for (let attempt = 0; attempt < 3; attempt++) {
+/** La pantalla puede estar moviéndose, o la aplicación apenas abriendo: se insiste un rato. */
+async function readable(): Promise<{ xml: string } | { reason: string }> {
+  const deadline = Date.now() + PATIENCE_MS;
+  let said = '';
+  while (Date.now() < deadline) {
     await pause(700);
-    const xml = await dump();
-    if (!xml.includes('<hierarchy')) {
-      reason = xml.trim().slice(0, 300);
-      continue;
-    }
-    items = itemsOf(xml);
-    const density = Number(/(\d+)\s*$/.exec(await shell('wm', 'density'))?.[1] ?? 160);
-    const front = /package="([^"]+)"/.exec(xml)?.[1] ?? '';
-    return `${front === app ? '' : `Ahora se ve otra cosa (${front}), no la aplicación.\n`}${screenText(items, density)}`;
+    said = await dump();
+    if (said.includes('<hierarchy')) return { xml: said };
   }
-  return `No se pudo leer la pantalla: algo se mueve sin parar o la aplicación no responde. Toma una captura. (${reason})`;
+  return { reason: said.trim().slice(0, 300) || 'Android no contestó' };
+}
+async function look(): Promise<string> {
+  const screen = await readable();
+  if ('reason' in screen) return `No se pudo leer la pantalla: algo se mueve sin parar o la aplicación no responde. Toma una captura. (${screen.reason})`;
+  const { xml } = screen;
+  items = itemsOf(xml);
+  const density = Number(/(\d+)\s*$/.exec(await shell('wm', 'density'))?.[1] ?? 160);
+  const front = /package="([^"]+)"/.exec(xml)?.[1] ?? '';
+  return `${front === app ? '' : `Ahora se ve otra cosa (${front}), no la aplicación.\n`}${screenText(items, density)}`;
 }
 const then = async (done: Promise<unknown>) => { await done; return [words(await look())]; };
 

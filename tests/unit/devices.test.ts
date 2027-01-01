@@ -88,6 +88,14 @@ const numberOf = (screen: string, name: RegExp): number => {
   return Number(/^\d+/.exec(line)?.[0]);
 };
 
+/** Vuelve a mirar, como haría QA, hasta que se vea. */
+async function shows(hands: Awaited<ReturnType<typeof handsOf>>, first: string, found: RegExp): Promise<string> {
+  let screen = first;
+  for (let count = 0; count < 10 && !found.test(screen); count++) screen = await hands.use('ver');
+  assert.match(screen, found);
+  return screen;
+}
+
 test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip('android'), timeout: 1_500_000 }, async () => {
   const repo = await newRepo();
   const port = await freePort();
@@ -103,8 +111,7 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
   const hands = await handsOf(opened.browser);
   try {
     let screen = await hands.use('ver');
-    for (let count = 0; count < 20 && !screen.includes('Guardar'); count++) screen = await hands.use('ver');
-    assert.match(screen, /Guardar/);
+    screen = await shows(hands, screen, /Guardar/);
     await hands.use('tocar', { elemento: numberOf(screen, /EditText/) });
     screen = await hands.use('escribir', { texto: "Ana d'Or" });
     await hands.use('tecla', { tecla: 'atras' });
@@ -113,9 +120,7 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
     assert.match(screen, /Guardado para Ana d'Or/);
     assert.match(await hands.use('escribir', { texto: 'ñ' }), /^Error: .*tildes/);
     const fetched = async (found: RegExp): Promise<void> => {
-      screen = await hands.use('tocar', { elemento: numberOf(await hands.use('ver'), /Traer/) });
-      for (let count = 0; count < 5 && !found.test(screen); count++) screen = await hands.use('ver');
-      assert.match(screen, found);
+      screen = await shows(hands, await hands.use('tocar', { elemento: numberOf(await hands.use('ver'), /Traer/) }), found);
     };
     await fetched(/Del servidor/);
     await hands.use('condiciones', { internet: false });
@@ -124,7 +129,9 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
     await fetched(/Del servidor/);
     assert.match(await hands.use('condiciones', { internet: false, horizontal: true, letra: 2, oscuro: true }), /Del servidor/);
     assert.match(await hands.use('captura'), /celular-1\.png[^]*\[image\]/);
-    assert.match(await hands.use('reabrir', { borrarDatos: true }), /Sin pedidos/);
+    screen = await hands.use('reabrir', { borrarDatos: true });
+    // Recién abierta muestra un momento su pantalla vacía.
+    await shows(hands, screen, /Sin pedidos/);
     assert.equal(await hands.use('cierres'), 'No se cerró sola');
     assert.deepEqual(await opened.screenshots(), ['celular-1.png']);
     const [stumble] = await opened.wander(1);
