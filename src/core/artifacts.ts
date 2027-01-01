@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { file, screenshots, text } from './fields.ts';
 import { laterSchema } from './inbox.ts';
 import { misuseSchema } from './misuse.ts';
+import { omissionsSchema } from './omissions.ts';
 import { backingSchema, evidenceSchema, factSchema } from './sources.ts';
 import { attackSchema, breachSchema } from './security.ts';
 
@@ -20,18 +21,6 @@ export const questionSchema = z.strictObject({
   suggestion: z.string().max(400).nullable(),
 });
 export type Question = z.infer<typeof questionSchema>;
-
-const omissionsSchema = z.strictObject({
-  errors: text(400),
-  permissions: text(400),
-  emptyData: text(400),
-  personalData: text(400),
-  mobile: text(400),
-  /** La misma acción dos veces, o dos personas a la vez. */
-  repeated: text(400),
-  /** Entrar y salir, crear y borrar, empezar y cancelar. */
-  wayBack: text(400),
-});
 
 export const specDraftSchema = z.strictObject({
   title: text(100),
