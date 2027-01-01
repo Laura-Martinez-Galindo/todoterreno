@@ -39,7 +39,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025]
+        include:
+          - { os: ubuntu-24.04, aislado: 'no' }
+          - { os: ubuntu-24.04, aislado: 'si' }
+          - { os: windows-2025, aislado: 'no' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -60,6 +63,7 @@ jobs:
       - run: node --test --test-reporter spec tests/unit/languages.test.ts
         env:
           LENGUAJES: todos
+          AISLADO: ${{ matrix.aislado }}
   # QA con una ventana de Electron y con un emulador de Android de verdad.
   aparatos:
     strategy:

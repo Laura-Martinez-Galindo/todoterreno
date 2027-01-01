@@ -18,15 +18,19 @@ const SCREEN = '/data/local/tmp/pantalla.xml';
 let items: Item[] = [];
 let count = 0;
 
+/** La pantalla en XML, o lo que dijo Android si no pudo leerla. */
+async function dump(): Promise<string> {
+  const said = await shell('uiautomator', 'dump', SCREEN).catch(String);
+  return said.includes('dumped to') ? shell('cat', SCREEN) : said;
+}
 /** La pantalla puede estar moviéndose: se intenta tres veces. */
 async function look(): Promise<string> {
   let reason = '';
   for (let attempt = 0; attempt < 3; attempt++) {
     await pause(700);
-    const said = await shell('uiautomator', 'dump', SCREEN).catch(String);
-    const xml = said.includes('dumped to') ? await shell('cat', SCREEN) : '';
+    const xml = await dump();
     if (!xml.includes('<hierarchy')) {
-      reason = said.trim().slice(0, 300);
+      reason = xml.trim().slice(0, 300);
       continue;
     }
     items = itemsOf(xml);
