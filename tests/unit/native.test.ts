@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { freePort } from '../../src/adapters/launch.ts';
 import { openAny } from '../../src/adapters/open.ts';
 import { git } from '../../src/adapters/git.ts';
-import { itemsOf, screenText, typed } from '../../src/core/android-screen.ts';
+import { itemsOf, ownCrashes, screenText, typed } from '../../src/core/android-screen.ts';
 import { anyAppSchema } from '../../src/core/apps.ts';
 import { configSchema } from '../../src/core/config.ts';
 import { prepareConfig } from '../../src/core/prepare.ts';
@@ -63,6 +63,9 @@ test('la pantalla del celular sale en palabras, con lo que es muy pequeño o no 
   assert.deepEqual(items.map(({ text, x, y }) => [text, x, y]), [['Pedidos & envíos', 320, 140], ['Guardar', 240, 380], ['', 920, 120]]);
   const text = screenText(items, 420);
   assert.match(text, /1\. TextView «Pedidos & envíos»\n2\. Button «Guardar» \(se toca, apagado\)\n3\. ImageView \(se toca\), mide 15×15 puntos: menos de 48, sin nombre/);
+  const crash = (app: string): string => `01-01 E AndroidRuntime: FATAL EXCEPTION: main\n01-01 E AndroidRuntime: Process: ${app}, PID: 1\n01-01 E AndroidRuntime: java.lang.Error: ${app} malo\n`;
+  assert.equal(ownCrashes(`${crash('com.otra')}${crash('co.x')}`, 'co.x'), crash('co.x').trim());
+  assert.equal(ownCrashes(crash('com.otra'), 'co.x'), '');
   assert.deepEqual([typed("a b'; reboot"), typed('ñ')], ["'a%sb'\\'';%sreboot'", null]);
 });
 

@@ -38,10 +38,14 @@ export function screenText(items: readonly Item[], density: number): string {
   const points = (pixels: number): number => Math.round((pixels * 160) / density);
   return items.map((item, index) => {
     const small = item.marks.includes('se toca') && Math.min(points(item.width), points(item.height)) < MIN_TOUCH ? `, mide ${points(item.width)}×${points(item.height)} puntos: menos de ${MIN_TOUCH}` : '';
-    const nameless = item.text === '' && item.marks.includes('se toca') ? ', sin nombre para un lector de pantalla' : '';
+    const nameless = item.text === '' && item.marks.includes('se toca') ? (item.kind === 'EditText' ? ', vacío: Android no dice su etiqueta, mírala en una captura' : ', sin nombre para un lector de pantalla') : '';
     return `${index + 1}. ${item.kind}${item.text === '' ? '' : ` «${item.text}»`}${item.marks.length === 0 ? '' : ` (${item.marks.join(', ')})`}${small}${nameless}`;
   }).join('\n');
 }
+
+/** El registro de cierres es de todo el celular: aquí queda solo lo de la aplicación. */
+export const ownCrashes = (log: string, app: string): string =>
+  log.split(/^(?=.*(?:FATAL EXCEPTION|\*\*\* \*\*\* \*\*\*))/m).filter((block) => block.includes(app)).join('').trim();
 
 /** Lo que `adb shell input text` puede escribir, ya protegido para la consola del celular. null: tiene letras que no sabe escribir. */
 export const typed = (text: string): string | null => (/^[\x20-\x7e]*$/.test(text) ? `'${text.replaceAll("'", "'\\''").replaceAll(' ', '%s')}'` : null);

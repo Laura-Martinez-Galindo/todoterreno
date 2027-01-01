@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { type Item, itemsOf, screenText, typed } from '../core/android-screen.ts';
+import { type Item, itemsOf, ownCrashes, screenText, typed } from '../core/android-screen.ts';
 import { shellOn } from './android-sdk.ts';
 import { picture, serve, words } from './mcp-server.ts';
 
@@ -116,5 +116,5 @@ await serve('celular', [
   { name: 'reabrir', description: 'Cierra la aplicación del todo y la abre otra vez.', input: again, run: (input) => then(reopen(input)) },
   { name: 'condiciones', description: 'Quita o devuelve internet, gira el celular, agranda la letra o pone el modo oscuro.', input: conditions, run: (input) => then(change(input)) },
   { name: 'captura', description: 'Guarda una imagen de la pantalla como evidencia y la muestra.', input: nothing, run: async () => { const [name, png] = await capture(); return [words(`Evidencia: ${name}`), picture(png)]; } },
-  { name: 'cierres', description: 'Dice si la aplicación se cerró sola y por qué.', input: nothing, run: async () => [words((await shellOn(phone, 'logcat', '-d', '-b', 'crash', '-t', '120')).trim().slice(-6000) || 'No se cerró sola')] },
+  { name: 'cierres', description: 'Dice si la aplicación se cerró sola y por qué.', input: nothing, run: async () => [words(ownCrashes(await shellOn(phone, 'logcat', '-d', '-b', 'crash'), app).slice(-6000) || 'No se cerró sola')] },
 ]);

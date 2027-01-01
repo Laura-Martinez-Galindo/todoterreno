@@ -60,13 +60,14 @@ export async function openPhone(wanted: string | null, waitSeconds: number): Pro
   if (port === undefined) throw new Error('Hay tres emuladores de la fábrica abiertos. Ciérralos y vuelve a intentarlo.');
   const phone = { adb, sdk, serial: `emulator-${port}` };
   let log = '';
-  const child = spawn(emulator, ['-avd', device, '-port', String(port), '-read-only', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-save'], { cwd: join(sdk, 'emulator'), env: ENV, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  // Sin ventana, el dibujo por la tarjeta de video cierra el emulador con aplicaciones de Flutter: se dibuja con el procesador.
+  const child = spawn(emulator, ['-avd', device, '-port', String(port), '-read-only', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-save', '-gpu', 'swiftshader_indirect'], { cwd: join(sdk, 'emulator'), env: ENV, detached: process.platform !== 'win32', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const collect = (chunk: Buffer): void => { log = (log + chunk.toString('utf8')).slice(-20_000); };
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);
   child.on('error', (error) => { log += error.message; });
   let closing = false;
-  child.on('exit', (code) => { if (!closing) console.error(`El emulador de Android se cerró solo (${code ?? 'lo cerró el sistema'}).\n${log.slice(-3000)}`); });
+  child.on('exit', (code, signal) => { if (!closing) console.error(`El emulador de Android se cerró solo (${code ?? signal}).\n${log.slice(-3000)}`); });
   const close = async (): Promise<void> => {
     closing = true;
     await shellOn(phone, 'emu', 'kill').catch(() => '');

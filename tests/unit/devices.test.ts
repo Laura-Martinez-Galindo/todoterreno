@@ -111,7 +111,7 @@ test('QA usa una aplicación de Flutter en un emulador de Android', { skip: skip
         console.log((await readFile(join(repo, 'evidencia', 'fallo', name))).toString('base64'));
       }
     }
-    await hands.use('tocar', { elemento: numberOf(screen, /Cliente/) });
+    await hands.use('tocar', { elemento: numberOf(screen, /EditText/) });
     screen = await hands.use('escribir', { texto: "Ana d'Or" });
     await hands.use('tecla', { tecla: 'atras' });
     screen = await hands.use('ver');
