@@ -20,6 +20,7 @@ El programa se llama así, siempre desde la raíz del proyecto:
 | `revisar` | Comprobar que los agentes no salgan de su carpeta. Una vez, y cada vez que el programa lo pida |
 | `equipar` | Investigar el negocio. Opcional; gasta |
 | `pedir --archivo <ruta>` | Empezar algo nuevo. Gasta |
+| `arreglar --archivo <ruta>` | Algo que ya existe falla. Busca la causa y va directo al arreglo, con una sola aprobación antes. Gasta |
 | `seguir` | Los agentes avanzan hasta la próxima decisión. Gasta |
 | `preguntar` | Lo que tiene que decidir la persona |
 | `sugerir <id> --archivo <ruta>` | Ofrecerle a la persona algo que le falta a lo que va a aprobar |
@@ -30,13 +31,13 @@ El programa se llama así, siempre desde la raíz del proyecto:
 ## El ciclo
 
 1. `estado`.
-2. Si la persona pidió algo nuevo, escríbelo con sus palabras en un archivo de la carpeta temporal del sistema y usa `pedir --archivo`.
+2. Si la persona pidió algo nuevo, escríbelo con sus palabras en un archivo de la carpeta temporal del sistema y usa `pedir --archivo`. Si cuenta que algo que ya existe falla, usa `arreglar --archivo` con lo que hizo, lo que salió y lo que esperaba; si falta alguno de los tres, pregúntaselo antes.
 3. Si espera una decisión, `preguntar`. Léelo antes de mostrarlo: si vas a sugerir algo, hazlo primero (abajo). Muéstrale en el chat el texto completo que salió y llama a AskUserQuestion con el JSON exacto. La respuesta se guarda sola.
 4. Si dejó algo para después, `preguntar "T001,T002"` salta esos.
 5. Cuando no quede nada por preguntar, `seguir`. Vuelve al paso 3.
 6. Para cuando no falte nada, o cuando solo quede lo que ella dejó para después.
 
-`pedir`, `seguir`, `equipar` y `revisar` pueden tardar mucho: córrelos en segundo plano, sin límite corto, y espera el aviso de que terminaron. Nunca corras dos a la vez ni preguntes mientras uno trabaja. Si se corta, `seguir` continúa donde iba.
+`pedir`, `arreglar`, `seguir`, `equipar` y `revisar` pueden tardar mucho: córrelos en segundo plano, sin límite corto, y espera el aviso de que terminaron. Nunca corras dos a la vez ni preguntes mientras uno trabaja. Si se corta, `seguir` continúa donde iba.
 
 No te detengas entre pasos a preguntar si sigues. Detente solo por una decisión de `preguntar`, por un dato que solo ella sabe, o porque algo falló y no tiene arreglo seguro.
 

@@ -138,6 +138,14 @@ Medir una vez cuesta alrededor de 3 a 5 USD de uso, así que no corre solo: `est
 
 `src/core/plan-check.ts` devuelve la entrega si usa palabras que no se pueden medir, si no dice qué pasa cuando algo falla o si cita un archivo que no existe.
 
+### Un error va por un camino corto
+
+`arreglar "<lo que falla>"` no hace especificación. El planificador busca la causa en el código, cita los archivos donde se ve y deja un ticket, que es lo único que apruebas antes de construir. De ahí en adelante nada cambia: la prueba que repite el error debe fallar antes del arreglo, y el arreglo pasa por los mismos controles, QA, equipo rojo y tu revisión. Si resulta que no es un error sino algo que quieres distinto, o que hay que decidir algo, pasa solo al camino completo.
+
+### Lo que respondes una vez
+
+Cuando una respuesta tuya sobre el negocio serviría para otros pedidos, el programa te pregunta si vale para todo el proyecto. Si dices que sí, el planificador la recibe en cada pedido nuevo y no la vuelve a preguntar. Puedes escribir la regla con tus palabras.
+
 ## Cómo investiga
 
 1. El investigador tiene internet y no ve el código. Cada dato lleva la dirección, la fecha y la frase exacta de la página.

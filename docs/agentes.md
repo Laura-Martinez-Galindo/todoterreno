@@ -34,6 +34,14 @@ Convierte tu idea en una especificación con preguntas y después la divide en t
 - **Skills:** `dividir-trabajo`, `requisitos`
 - **Instrucciones:** [planner.md](../agents/planner.md), [planner.replan.md](../agents/planner.replan.md)
 
+### diagnose: causa de un error y su arreglo
+- **Recibe:** `request`, `charter`, `standing`, `profiles`
+- **Lo usa:** tú, autor de pruebas, constructor, QA
+- **Puede:** leer y buscar en el código
+- **Modelo:** opus, esfuerzo medio
+- **Skills:** `requisitos`
+- **Instrucciones:** [planner.md](../agents/planner.md), [planner.diagnose.md](../agents/planner.diagnose.md)
+
 ## Investigador
 
 Busca en internet datos del negocio y compara opciones. El programa abre cada página y confirma la frase citada.

@@ -26,8 +26,14 @@ export const firstQuestions = (title: string): Omit<Question, 'id'>[] => [
   },
 ];
 
-/** Decisiones de otras especificaciones que siguen valiendo para todo el proyecto. */
-export const standing = ({ decisions }: Pick<State, 'decisions'>, spec: string | null): Decision[] =>
-  decisions.map(({ decision }) => decision).filter(({ spec: owner, choice, question: { kind } }) => owner !== spec && choice !== null && (kind === 'architecture' || kind === 'technical'));
+const isTechnical = ({ kind }: Question): boolean => kind === 'architecture' || kind === 'technical';
 
-export const standingText = ({ id, question, choice }: Decision): string => `${id}: ${question.question} ${choice ?? ''}`;
+/** Decisiones de otras especificaciones que siguen valiendo para todo el proyecto. Una del negocio solo si la persona dijo que es una regla. */
+export const standing = ({ decisions }: Pick<State, 'decisions'>, spec: string | null): Decision[] =>
+  decisions.map(({ decision }) => decision).filter(({ spec: owner, choice, rule, question }) => owner !== spec && choice !== null && (isTechnical(question) || rule != null));
+
+export const ruleText = ({ question, choice }: Pick<Decision, 'question' | 'choice'>): string => `${question.question} ${choice ?? ''}`;
+export const standingText = (decision: Decision): string => `${decision.id}: ${decision.rule ?? ruleText(decision)}`;
+
+/** Una respuesta del negocio que serviría en otros pedidos y todavía no se sabe si es una regla. */
+export const couldBeRule = ({ question, choice, rule }: Decision): boolean => question.everywhere === true && !isTechnical(question) && choice !== null && rule === undefined;

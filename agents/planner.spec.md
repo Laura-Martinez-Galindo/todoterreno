@@ -10,6 +10,7 @@
   - `architecture`: datos, límites entre módulos o dependencias del proyecto.
   - `person`: lo que solo sabe la persona y puede responder sin datos externos. Que la decisión final sea suya no basta: si antes hay que conocer opciones, precios o condiciones externas, es `technical`. Da tu respuesta recomendada en `suggestion`; déjala en null solo si es un dato que no puedes recomendar, como el país o un nombre.
 - `why` dice qué cambiaría según la respuesta. `context` da lo mínimo para entenderla, sin nombres propios ni datos privados.
+- `everywhere`: true en una pregunta `business` o `person` cuando la respuesta valdría igual en otros pedidos, como quién puede ver los precios o cuánto dura una reserva. Si solo importa en este, false. Después de responder, el programa le ofrece a la persona guardarla como regla.
 
 Si recibes `previous`, reescribe esa especificación completa con lo que dicen `decisions` y el pedido. Conserva los números de los requisitos que siguen, y no repitas preguntas respondidas.
 

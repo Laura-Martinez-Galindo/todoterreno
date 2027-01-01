@@ -19,7 +19,7 @@ const HAIKU: Brain = { model: 'haiku', effort: 'high' };
  * Haiku, solo para contestar preguntas cerradas con una cita que el programa comprueba. Las fuentes están en docs/como-funciona.md.
  */
 const BRAINS: Readonly<Record<StepName, Brain>> = {
-  spec: OPUS, tickets: OPUS, replan: OPUS,
+  spec: OPUS, tickets: OPUS, replan: OPUS, diagnose: OPUS,
   research: SONNET, evidence: SONNET, references: SONNET, equip: SONNET,
   design: OPUS, contracts: OPUS,
   screens: OPUS, critique: QUICK, style: QUICK,

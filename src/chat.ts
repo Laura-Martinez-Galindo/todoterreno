@@ -10,7 +10,7 @@ import { configSchema } from './core/config.ts';
 import { findMissing } from './core/detector.ts';
 import { equipSchema, resourcesOf } from './core/equip.ts';
 import { chosenText, decisionText } from './core/present.ts';
-import type { State } from './core/state.ts';
+import type { PersonAction, State } from './core/state.ts';
 import { acceptsSuggestions, type Suggestion, suggestionsSchema, suggestionsText, withSuggestions } from './core/suggest.ts';
 import { decide } from './workflow/decide.ts';
 
@@ -75,7 +75,8 @@ async function knowledge({ repo }: Context): Promise<Ready | null> {
 }
 
 /** `choose` guarda el texto de la opción, no su número. */
-function wholeReply(state: State, id: string, reply: NonNullable<Reply>): NonNullable<Reply> {
+function wholeReply(state: State, { kind, id }: PersonAction, reply: NonNullable<Reply>): NonNullable<Reply> {
+  if (kind !== 'choose') return reply;
   const decision = state.decisions.find((entry) => entry.decision.id === id)?.decision;
   return !reply.accept || reply.choice === undefined || decision === undefined ? reply : { accept: true, choice: chosenText(decision, reply.choice) };
 }
@@ -90,7 +91,7 @@ export async function ready(deps: Context, skipped: readonly string[] = []): Pro
     const items = await suggestedFor(deps.repo, item.action.id, plain);
     const asked = withSuggestions(askedFor(state, item), items);
     const text = `${plain}${suggestionsText(items)}`;
-    return { ...asked, ...item.action, text, question: marked(asked.question, text), apply: (reply) => decide(state, item.action, wholeReply(state, item.action.id, reply), deps) };
+    return { ...asked, ...item.action, text, question: marked(asked.question, text), apply: (reply) => decide(state, item.action, wholeReply(state, item.action, reply), deps) };
   }));
   return [...(learned === null || skipped.includes(learned.id) ? [] : [learned]), ...actions];
 }

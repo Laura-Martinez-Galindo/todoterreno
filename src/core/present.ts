@@ -5,6 +5,7 @@ import type { Config } from './config.ts';
 import type { Missing } from './detector.ts';
 import { unpublished } from './outside.ts';
 import type { PersonAction, State, TicketState } from './state.ts';
+import { ruleText } from './foundation.ts';
 import { optionsText } from './options.ts';
 import { noteText } from './inbox.ts';
 import { lastLive, type Pipeline } from './release.ts';
@@ -29,6 +30,7 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
   const { config } = state;
   const show: Record<PersonAction['kind'], () => string> = {
     choose: () => optionsText(decisionOf(state, id)),
+    'keep-rule': () => `Respondiste esto:\n${ruleText(decisionOf(state, id))}\n\nSi vale siempre, los agentes lo respetan en todo lo que pidas después y no te lo vuelven a preguntar.`,
     'review-contracts': () => contractsText(decisionOf(state, id), changed),
     'approve-spec': () => specText(state.specs.find(({ spec }) => spec.id === id)?.spec, config),
     'approve-ticket': () => `${ticketText(ticketOf(state, id).ticket, config)}${stoppedText(ticketOf(state, id).run)}`,

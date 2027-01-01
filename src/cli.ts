@@ -22,6 +22,7 @@ import type { Bench } from './workflow/attempt.ts';
 import { jot } from './workflow/inbox.ts';
 import { improve, settle } from './workflow/improve.ts';
 import { createSpec } from './workflow/planning.ts';
+import { fix } from './workflow/fix.ts';
 import { restyle } from './workflow/style.ts';
 import { reject } from './workflow/release.ts';
 import { reproduce } from './workflow/signals.ts';
@@ -33,6 +34,7 @@ const HELP = `Uso: factory <comando>
   equipar            El investigador busca lo que hay que saber de tu negocio y tú decides qué aprende la fábrica
   revisar            Comprueba que los agentes no salgan de su carpeta
   pedir "<idea>"     Empieza una función nueva. También: pedir --archivo <ruta>
+  arreglar "<error>" Algo que ya existe falla: busca la causa y va directo al arreglo. También: --archivo <ruta>
   seguir             Los agentes avanzan hasta que haga falta una decisión tuya
   decidir            Te muestra cada decisión pendiente: elegir, aprobar, corregir o integrar
   preguntar          Lo mismo, para que Claude Code te lo pregunte en el chat
@@ -48,12 +50,11 @@ const HELP = `Uso: factory <comando>
 const log = (message: string) => { console.log(message); };
 const context = (): Promise<Context> => openContext(process.cwd(), log);
 
-async function request(idea: string | undefined, file: string | undefined): Promise<void> {
+async function request(deps: Context, idea: string | undefined, file: string | undefined, start: typeof fix): Promise<void> {
   const text = file === undefined ? idea : await readFile(file, 'utf8');
   if (text === undefined || text.trim() === '') throw new Error('Escribe la idea entre comillas o usa --archivo.');
-  const deps = await context();
   await requireDoctor(deps.repo, deps.config);
-  const spec = await createSpec(text, null, deps);
+  const spec = await start(text, deps);
   log(`${spec.id}: ${spec.title}. ${spec.questions.length} pregunta(s) por resolver.`);
   await proceed(deps);
 }
@@ -134,6 +135,8 @@ async function health({ repo, store, config }: Context): Promise<void> {
 
 const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undefined, file: string | undefined) => Promise<void>>> = {
   equipar: equip,
+  pedir: (deps, idea, file) => request(deps, idea, file, (text) => createSpec(text, null, deps)),
+  arreglar: (deps, error, file) => request(deps, error, file, fix),
   seguir: proceed,
   decidir: decidePending,
   preguntar: async (deps, skip) => { log(await askText(deps, (skip ?? '').split(','))); },
@@ -173,7 +176,6 @@ async function main(): Promise<void> {
     return;
   }
   if (command === 'preparar') return prepare(log, values.archivo);
-  if (command === 'pedir') return request(argument, values.archivo);
   const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
   if (run === undefined) {
     log(HELP);

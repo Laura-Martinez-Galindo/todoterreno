@@ -19,6 +19,8 @@ export const questionSchema = z.strictObject({
   why: text(300),
   /** Respuesta recomendada. Obligatoria si la pregunta es para la persona. */
   suggestion: z.string().max(400).nullable(),
+  /** La respuesta valdría también para otros pedidos. Sin valor por defecto: completarla borraría aprobaciones. */
+  everywhere: z.boolean().optional(),
 });
 export type Question = z.infer<typeof questionSchema>;
 
@@ -49,6 +51,8 @@ export const specSchema = specDraftSchema.extend({
   round: z.int().min(1),
   /** Decisiones que ya están escritas en los requisitos. */
   integrated: z.array(z.string()),
+  /** Por qué falla, si es el arreglo de un error. Sin valor por defecto: completarla borraría aprobaciones. */
+  bug: z.string().optional(),
 });
 export type Spec = z.infer<typeof specSchema>;
 
@@ -98,13 +102,15 @@ export const decisionSchema = z.strictObject({
   unproven: z.array(z.strictObject({ url: z.string(), quote: z.string(), proof: z.enum(['missing', 'closed', 'broken']) })),
   /** Solo la escribe una persona. */
   choice: z.string().nullable(),
+  /** La regla que queda para todo el proyecto. null: la persona dijo que solo vale en ese pedido. */
+  rule: z.string().nullable().optional(),
   contracts: z.strictObject({ summary: z.string(), commit: z.string().nullable(), rules: z.array(z.string()), unchecked: z.array(z.string()) }).nullable(),
   /** Por qué la persona rechazó los contratos anteriores. */
   correction: z.string().nullable(),
 });
 export type Decision = z.infer<typeof decisionSchema>;
 
-const ticketDraftSchema = z.strictObject({
+export const ticketDraftSchema = z.strictObject({
   title: text(100),
   problem: text(1500),
   requirements: z.array(z.string().regex(/^R\d+$/)).min(1),

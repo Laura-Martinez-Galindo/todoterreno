@@ -6,17 +6,32 @@ import { chosenText } from './core/present.ts';
 import type { Answer } from './workflow/decide.ts';
 
 /** Pregunta en la terminal. null: la persona lo dejó pendiente. */
-export async function askPerson(terminal: Interface, state: State, { kind, id }: PersonAction): Promise<Answer | null> {
-  if (kind === 'choose') {
-    const reply = (await terminal.question('\nEscribe el número de la opción o tu propia respuesta (Enter para dejarlo pendiente): ')).trim();
-    const decision = state.decisions.find((entry) => entry.decision.id === id)?.decision;
-    return reply === '' || decision === undefined ? null : { accept: true, choice: chosenText(decision, reply) };
-  }
-  if (kind === 'choose-screen') {
-    const reply = (await terminal.question('\nEscribe el número, solo o con un ajuste, o explica qué cambiar en todas (Enter para dejarlo pendiente): ')).trim();
-    return reply === '' ? null : { accept: true, choice: reply };
-  }
-  return kind === 'plan-note' ? askNote(terminal, id) : askApproval(terminal, id);
+export function askPerson(terminal: Interface, state: State, { kind, id }: PersonAction): Promise<Answer | null> {
+  const asks: Partial<Record<PersonAction['kind'], () => Promise<Answer | null>>> = {
+    choose: () => askChoice(terminal, state, id),
+    'choose-screen': () => askScreen(terminal),
+    'keep-rule': async () => ruleAnswer(await terminal.question('\n¿Vale para todo el proyecto? Escribe sí, no o la regla con tus palabras (Enter para dejarlo pendiente): ')),
+    'plan-note': () => askNote(terminal, id),
+  };
+  return (asks[kind] ?? (() => askApproval(terminal, id)))();
+}
+
+async function askChoice(terminal: Interface, state: State, id: string): Promise<Answer | null> {
+  const reply = (await terminal.question('\nEscribe el número de la opción o tu propia respuesta (Enter para dejarlo pendiente): ')).trim();
+  const decision = state.decisions.find((entry) => entry.decision.id === id)?.decision;
+  return reply === '' || decision === undefined ? null : { accept: true, choice: chosenText(decision, reply) };
+}
+
+async function askScreen(terminal: Interface): Promise<Answer | null> {
+  const reply = (await terminal.question('\nEscribe el número, solo o con un ajuste, o explica qué cambiar en todas (Enter para dejarlo pendiente): ')).trim();
+  return reply === '' ? null : { accept: true, choice: reply };
+}
+
+function ruleAnswer(reply: string): Answer | null {
+  const clean = reply.trim();
+  if (clean === '') return null;
+  if (/^no$/i.test(clean)) return { accept: false, correction: '' };
+  return /^s[ií]$/i.test(clean) ? { accept: true } : { accept: true, choice: clean };
 }
 
 export async function askApproval(terminal: Interface, id: string): Promise<{ accept: true } | { accept: false; correction: string } | null> {

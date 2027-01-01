@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Role } from './config.ts';
 import { answerSchema, caseDraftSchema, improvementDraftSchema } from './evals.ts';
 import { decisionSchema, deliverySchema, designSchema, failureSchema, planSchema, questionSchema, reportSchema, researchSchema, revisionSchema, specDraftSchema, specSchema, testsSchema, ticketSchema } from './artifacts.ts';
+import { diagnosisSchema } from './diagnosis.ts';
 import { lessonDraftSchema } from './lessons.ts';
 import { contractsDraftSchema } from './design.ts';
 import { screensDraftSchema } from './screens.ts';
@@ -24,6 +25,8 @@ const chosenScreen = z.string().nullable();
 const style = z.string().nullable();
 /** Tecnologías del proyecto con su versión, leídas por el programa. */
 const stack = z.array(z.string());
+/** Sitio oficial de cada librería instalada. */
+const sites = z.array(z.string());
 
 interface Step {
   readonly role: Role;
@@ -53,14 +56,12 @@ export const STEPS = {
   },
   research: {
     role: 'researcher', tools: 'web', artifact: 'opciones comparadas', usedBy: ['persona', 'planner'],
-    receives: z.strictObject({ question: questionSchema, charter, stack,
-      /** Sitio oficial de cada librería instalada. */
-      sites: z.array(z.string()) }),
+    receives: z.strictObject({ question: questionSchema, charter, stack, sites }),
     delivers: researchSchema,
   },
   evidence: {
     role: 'researcher', tools: 'web', artifact: 'datos para una decisión de arquitectura', usedBy: ['architect', 'persona'],
-    receives: z.strictObject({ question: questionSchema, charter, stack, sites: z.array(z.string()) }),
+    receives: z.strictObject({ question: questionSchema, charter, stack, sites }),
     delivers: evidenceDraftSchema,
   },
   references: {
@@ -87,16 +88,18 @@ export const STEPS = {
   },
   tickets: {
     role: 'planner', tools: 'read', artifact: 'tickets', usedBy: ['persona', 'testAuthor', 'builder', 'qa'],
-    receives: z.strictObject({
-      spec: specSchema, decisions, requirements: z.array(z.string()).min(1), profiles: z.array(z.string()),
-      repeatedFailures: z.array(z.string()),
-    }),
+    receives: z.strictObject({ spec: specSchema, decisions, requirements: z.array(z.string()).min(1), profiles: z.array(z.string()), repeatedFailures: z.array(z.string()) }),
     delivers: planSchema,
   },
   replan: {
     role: 'planner', tools: 'read', artifact: 'ticket corregido', usedBy: ['persona', 'testAuthor', 'builder', 'qa'],
     receives: z.strictObject({ ticket: ticketSchema, spec: specSchema, decisions, reason: z.string(), failures: z.array(failureSchema) }),
     delivers: revisionSchema,
+  },
+  diagnose: {
+    role: 'planner', tools: 'read', artifact: 'causa de un error y su arreglo', usedBy: ['persona', 'testAuthor', 'builder', 'qa'],
+    receives: z.strictObject({ request: z.string().min(1), charter, standing: z.array(z.string()), profiles: z.array(z.string()) }),
+    delivers: diagnosisSchema,
   },
   tests: {
     role: 'testAuthor', tools: 'edit', artifact: 'pruebas de aceptación', usedBy: ['programa', 'qa'],

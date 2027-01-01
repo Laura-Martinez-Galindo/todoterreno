@@ -1,6 +1,6 @@
 import type { Failure, Run, Ticket } from './artifacts.ts';
 import type { Config } from './config.ts';
-import { hasNoBase, NO_BASE } from './foundation.ts';
+import { couldBeRule, hasNoBase, NO_BASE } from './foundation.ts';
 import { missingPipeline, missingRelease, missingStyle, needsStyle, styleLeader } from './outside.ts';
 import { realRisk } from './policy.ts';
 import { type AgentAction, forAgent, forPerson, type Pending, type PersonAction, type State, type TicketState } from './state.ts';
@@ -48,7 +48,7 @@ function missingInDecision({ decision, merged }: State['decisions'][number]): Pe
   if (decision.contracts?.commit != null && !merged) {
     return [forPerson(`Revisar los contratos de ${decision.id}`, 'review-contracts', decision.id)];
   }
-  return [];
+  return couldBeRule(decision) ? [forPerson(`Decidir si es una regla del proyecto: ${decision.question.question}`, 'keep-rule', decision.id)] : [];
 }
 
 function missingInSpec({ spec, approved }: State['specs'][number], state: State): Pending[] {
@@ -72,7 +72,7 @@ function missingInSpec({ spec, approved }: State['specs'][number], state: State)
 }
 
 function missingAfterAnswers({ spec, approved }: State['specs'][number], tickets: readonly TicketState[], config: Config): Pending[] {
-  if (!approved && realRisk(spec, config.risk) !== 'low') {
+  if (!approved && spec.bug === undefined && realRisk(spec, config.risk) !== 'low') {
     return [forPerson(`Aprobar la especificación: ${spec.title}`, 'approve-spec', spec.id)];
   }
   if (hasNoBase(config)) return [];

@@ -39,7 +39,7 @@ const correct = (words: string): Reply => ({ accept: false, correction: words })
 const choose = (words: string): Reply => ({ accept: true, choice: words });
 
 /** Lo que pasa al aceptar, dicho antes de aceptar. */
-const ACCEPT: Readonly<Record<Exclude<PersonAction['kind'], 'choose' | 'choose-screen' | 'plan-note'>, string>> = {
+const ACCEPT: Readonly<Record<Exclude<PersonAction['kind'], 'choose' | 'keep-rule' | 'choose-screen' | 'plan-note'>, string>> = {
   'review-contracts': 'Estas reglas se unen a la rama principal',
   'approve-spec': 'Se divide en tareas con lo que dice ahora',
   'approve-ticket': 'Los agentes lo construyen',
@@ -72,6 +72,7 @@ export function askedFor(state: State, { action, text }: Pending<PersonAction>):
     const options = state.screens.find((entry) => entry.id === id)?.options ?? [];
     return asked(action, text, options.map(({ name, idea }, index) => [`${index + 1}. ${name}`, idea, choose(String(index + 1))]), choose);
   }
+  if (kind === 'keep-rule') return asked(action, '¿Esto vale para todo el proyecto?', [['Sí, siempre', 'Queda como regla y no te lo vuelvo a preguntar', { accept: true }], ['Solo en este pedido', 'En otro pedido te lo pregunto otra vez', correct('')]], choose);
   if (kind === 'plan-note') return asked(action, text, [['Planearlo', 'Pasa al planificador como un pedido nuevo', choose('')], ['No hacerlo', 'Se cierra', correct('La persona decidió no hacerlo')]], choose);
   return asked(action, `${text}. Para corregir algo, escríbelo en lugar de escoger.`, [['Aceptar', ACCEPT[kind], { accept: true }]], correct);
 }

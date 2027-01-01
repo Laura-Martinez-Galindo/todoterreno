@@ -1,5 +1,6 @@
 import type { Lesson } from '../core/lessons.ts';
 import type { PersonAction, State } from '../core/state.ts';
+import { ruleText } from '../core/foundation.ts';
 import { screenAnswer } from '../core/screens.ts';
 import { integrate } from './integrate.ts';
 import { answerNote } from './inbox.ts';
@@ -17,6 +18,7 @@ type Decide = (state: State, id: string, answer: Answer, deps: Dependencies) => 
 export function decide(state: State, { kind, id }: PersonAction, answer: Answer, deps: Dependencies): Promise<void> {
   const actions: Readonly<Record<PersonAction['kind'], Decide>> = {
     choose,
+    'keep-rule': keepRule,
     'review-contracts': reviewContracts,
     'approve-spec': approveSpec,
     'approve-ticket': approveTicket,
@@ -47,6 +49,12 @@ async function choose(state: State, id: string, answer: Answer, { store }: Depen
     await store.revoke(ticket.id);
     await store.saveTicket({ ...ticket, decisions: [...ticket.decisions, id] });
   }
+}
+
+/** Con sus palabras la regla puede quedar más corta o más amplia que la respuesta. */
+async function keepRule(state: State, id: string, answer: Answer, { store }: Dependencies): Promise<void> {
+  const decision = decisionOf(state, id);
+  await store.saveDecision({ ...decision, rule: answer.accept ? (answer.choice ?? ruleText(decision)) : null });
 }
 
 async function reviewContracts(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {

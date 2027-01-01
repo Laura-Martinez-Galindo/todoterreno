@@ -63,6 +63,8 @@ factory decidir      # respondes, escoges y apruebas
 factory seguir       # los agentes avanzan hasta tu siguiente decisión
 ```
 
+Si algo que ya existe falla, usa `factory arreglar "Al cancelar dos veces se cobra doble"`: va directo a la causa y al arreglo.
+
 Repite `decidir` y `seguir` hasta terminar. Con `factory estado` ves qué falta y a quién le toca.
 
 > [!IMPORTANT]

@@ -2,12 +2,12 @@ import type { StepName } from './handoffs.ts';
 
 /** Secciones de la ficha del proyecto y qué paso lee cada una. Lo que no tenga una de estas secciones llega a planificador y arquitecto. */
 const READERS: Readonly<Record<string, readonly StepName[]>> = {
-  negocio: ['spec', 'research', 'evidence', 'equip', 'design', 'style'],
+  negocio: ['spec', 'diagnose', 'research', 'evidence', 'equip', 'design', 'style'],
   tamaño: ['spec', 'research', 'evidence', 'equip', 'design'],
-  'datos delicados': ['spec', 'design', 'audit'],
+  'datos delicados': ['spec', 'diagnose', 'design', 'audit'],
   publicación: ['design', 'pipeline'],
 };
-const REST: readonly StepName[] = ['spec', 'design'];
+const REST: readonly StepName[] = ['spec', 'diagnose', 'design'];
 
 /** Cada agente recibe solo su parte de la ficha. null si no hay nada para él. */
 export function charterFor(charter: string | null, step: StepName): string | null {

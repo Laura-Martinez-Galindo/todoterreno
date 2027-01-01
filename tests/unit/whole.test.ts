@@ -7,7 +7,7 @@ import { git } from '../../src/adapters/git.ts';
 import { loadConfig } from '../../src/adapters/store.ts';
 import { siteOf } from '../../src/core/project.ts';
 import type { Report } from '../../src/core/artifacts.ts';
-import { asking, config, design, newFactory, newRepo, research, type Script, specDraft, testFile, ticketDraft, write } from '../support.ts';
+import { asking, config, design, newFactory, newRepo, question, research, type Script, specDraft, testFile, ticketDraft, write } from '../support.ts';
 
 const result = (criterion: string, met = true): Report['criteria'][number] => ({ criterion, met, evidence: met ? 'Lo hice completo' : 'La suma no llega a la otra parte', method: 'code', screenshots: [] });
 const two: Script = {
@@ -87,6 +87,27 @@ test('lo que se decidió en una especificación llega a la siguiente', async () 
   await factory.advance();
   await factory.request();
   assert.match(factory.calls.at(-1)?.text ?? '', /standing[^]*D001[^]*Usar Postgres/);
+});
+
+test('una respuesta del negocio solo llega a otros pedidos si la persona dice que es una regla', async () => {
+  const everywhere: Script = { spec: (_, __, call) => ({ ...specDraft, questions: call % 2 === 0 ? [{ ...question('person'), everywhere: true }] : [] }) };
+  const factory = await newFactory(everywhere);
+  const ask = async (choice: string): Promise<void> => {
+    await factory.request();
+    await factory.advance();
+    await factory.answer('choose', { accept: true, choice });
+  };
+  await ask('Solo los dueños');
+  const { person } = await factory.advance();
+  assert.ok(person.some(({ action }) => action.kind === 'keep-rule'));
+  await factory.answer('keep-rule', { accept: false, correction: '' });
+  await ask('Tres días');
+  assert.doesNotMatch(factory.calls.filter(({ step }) => step === 'spec').at(-1)?.text ?? '', /Solo los dueños/);
+  await factory.answer('keep-rule', { accept: true, choice: 'Las reservas duran tres días hábiles' });
+  await factory.request();
+  const last = factory.calls.at(-1)?.text ?? '';
+  assert.match(last, /standing[^]*D002: Las reservas duran tres días hábiles/);
+  assert.doesNotMatch(last, /Solo los dueños/);
 });
 
 test('preparar un repositorio vacío deja decidir, y al tener base lo completa sin perder nada', async () => {
