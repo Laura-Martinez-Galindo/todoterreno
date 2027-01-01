@@ -1,8 +1,9 @@
+import { newDependencies } from './dependencies.ts';
 import { changedLines, type ChangedLine } from './diff.ts';
 
 type Rule = readonly [RegExp, string];
 
-const TEST_FILE = /(^|\/)(tests?|__tests__|specs?|e2e)\/|[._](test|spec)\.\w+$|(^|\/)test_\w+\.py$/;
+const TEST_FILE = /(^|\/)(tests?|__tests__|specs?|e2e)\/|[._](test|spec)\.\w+$|(^|\/)test_\w+\.py$|(^|[./])Tests?\//;
 const where = ({ file, line }: ChangedLine): string => `${file}:${line}`;
 
 /** Claves con un formato conocido. Es una red mínima: un proyecto puede sumar gitleaks como control. */
@@ -30,10 +31,10 @@ export const secretsIn = (diff: string): string[] =>
   });
 
 const WEAK: readonly Rule[] = [
-  [/\b(test|it|describe|suite)\.(only|skip|todo|fixme)\b|\bx(it|describe|test)\(|\bf(it|describe)\(|pytest\.(mark\.)?skip|@Disabled\b|\bt\.Skip\(/, 'salta pruebas o deja solo una'],
-  [/waitForTimeout\(|setTimeout\(\s*(resolve|r|res|done)\b|\b(time\.)?sleep\(/, 'espera un tiempo fijo en lugar de un resultado'],
-  [/\bMath\.random\(|\brandom\.(random|randint|choice)\(/, 'usa azar sin una semilla fija'],
-  [/\bexpect\((true|false|\d+)\)|\bassert(\.ok)?\(true\)|\bassert\.\w*[eE]qual\((\d+|true|false), \3\)|\bassert True\b/, 'comprueba algo que siempre es cierto'],
+  [/\b(test|it|describe|suite)\.(only|skip|todo|fixme)\b|\bx(it|describe|test)\(|\bf(it|describe)\(|pytest\.(mark\.)?skip|@(Disabled|Ignore)\b|\bt\.Skip(f|Now)?\(|#\[ignore\b|markTest(Skipped|Incomplete)\(|\[Ignore\b|\bSkip\s*=\s*"|\bskip:\s*(true|['"])|^\s*(skip|pending)\b(?!\s*[=:(])/, 'salta pruebas o deja solo una'],
+  [/waitForTimeout\(|setTimeout\(\s*(resolve|r|res|done)\b|\b(\w+\.)?[sS]leep\(|^\s*sleep \d|\bTask\.Delay\(|\bFuture\.delayed\(/, 'espera un tiempo fijo en lugar de un resultado'],
+  [/\bMath\.random\(|\brandom\.(random|randint|choice)\(|\brand\.(Int|Float)\w*\(|\brand::random\b|\bnew Random\(\)|\bmt_rand\(/, 'usa azar sin una semilla fija'],
+  [/\bexpect\((true|false|\d+)\)|\bassert(\.ok)?\(true\)|\bassert\.\w*[eE]qual\((\d+|true|false), \3\)|\bassert True\b|\bassert!\(true\)|\b[aA]ssert(\.|That\()?[tT]rue\(true\)|\bexpect\(true, (true|isTrue)\)/, 'comprueba algo que siempre es cierto'],
 ];
 
 /** Pruebas que dan verde sin comprobar nada, o que a veces fallan solas. */
@@ -78,14 +79,12 @@ export function delicateTopics({ title, criteria }: Described): string[] {
 /** Volver a la versión anterior no recupera un dato borrado. */
 const DESTRUCTIVE = /\b(drop\s+(table|column|schema)|truncate\s+(table\s+)?\w+|alter\s+column\s+\S+\s+(set\s+data\s+)?type|rename\s+(column|to)\b)|\.(dropTable|dropColumn|dropCollection)\(/i;
 
-const TEST_CASE = /^\s*(it|test|func Test\w+|def test_\w+|@Test)\b/;
+const TEST_CASE = /^\s*(it\b|test\b|testWidgets\b|func Test\w+|def test_\w+|@(Parameterized)?Test\b|#\[(tokio::)?test\]|#\[Test\]|\[(Fact|Theory|Test|TestMethod)\b|public function test\w+)/;
 
 /** Lo que la persona debe saber aunque todo pase: dependencias nuevas y pruebas quitadas. */
 export function notices(diff: string): string[] {
   const lines = changedLines(diff);
-  const packages = (added: boolean) => lines.filter((line) => line.added === added && line.file.endsWith('package.json')).flatMap(({ text }) => /^\s*"([@\w./-]+)":\s*"[\^~]?\d/.exec(text)?.[1] ?? []);
-  const old = new Set(packages(false));
-  const dependencies = packages(true).filter((name) => name !== 'version' && !old.has(name));
+  const dependencies = newDependencies(lines);
   const tests = (added: boolean) => lines.filter((line) => line.added === added && TEST_FILE.test(line.file) && TEST_CASE.test(line.text)).length;
   const lost = tests(false) - tests(true);
   return [

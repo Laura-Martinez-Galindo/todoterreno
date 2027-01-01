@@ -72,8 +72,8 @@ Busca en internet datos del negocio y compara opciones. El programa abre cada p�
 - **Skills:** `investigar`
 - **Instrucciones:** [researcher.md](../agents/researcher.md), [researcher.references.md](../agents/researcher.references.md)
 
-### equip: conocimiento del negocio
-- **Recibe:** `charter`, `stack`, `known`
+### equip: conocimiento del negocio y de la tecnología
+- **Recibe:** `charter`, `stack`, `sites`, `decided`, `known`
 - **Lo usa:** tú, el programa
 - **Puede:** buscar y abrir páginas en internet
 - **Modelo:** sonnet, esfuerzo medio

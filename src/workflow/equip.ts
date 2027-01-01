@@ -13,7 +13,7 @@ export async function findKnowledge(deps: Dependencies): Promise<Equip> {
   let documents: Document[] = [];
   let returned = false;
   const input = {
-    charter, stack: await store.stack(), sites: await store.sites(), decided: standing(await store.state(), null).map(standingText),
+    charter, stack: await store.stack(), sites: await store.sites(), decided: standing(await store.state(config), null).map(standingText),
     known: config.resources.map(({ where, about }) => `${where}: ${about}`),
   };
   const found = await withWorkspace(deps, async (workspace) =>
