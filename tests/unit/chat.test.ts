@@ -107,7 +107,7 @@ test('al completar un proyecto nuevo siguen las rutas delicadas y los servicios'
   const manifest = { scripts: { test: 'node --test' }, dependencies: {}, devDependencies: {} };
   const made = configSchema.parse(prepareConfig({ manifest, files: [], githubBranch: null, docker: true, playwright: null, previous, unisolated: false }, { business: '', size: '', delicate: '', rules: '', pulls: false, url: '' }).config);
   assert.ok(made.risk.high.includes('src/dicom/**') && made.risk.high.includes('**/auth/**'));
-  assert.deepEqual([made.isolation?.services[0]?.name, made.isolation?.variables.DATABASE_URL], ['db', 'x']);
+  assert.partialDeepStrictEqual(made.isolation, { services: [{ name: 'db' }], variables: { DATABASE_URL: 'x' } });
 });
 
 test('quien escribió isolation: null no vuelve a encontrarlo puesto, y su env sigue', async () => {

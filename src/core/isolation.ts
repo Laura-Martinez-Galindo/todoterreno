@@ -15,16 +15,26 @@ const serviceSchema = z.strictObject({
 });
 export type Service = z.infer<typeof serviceSchema>;
 
-export const isolationSchema = z.strictObject({
+const dockerSchema = z.strictObject({
   image: z.string().min(1),
   /** Se abren vacíos para cada comando y se borran al terminar: una prueba no deja datos para la siguiente. */
   services: z.array(serviceSchema).max(6).default([]),
   /** Lo que los controles y la aplicación reciben aislados, como la dirección de la base de datos de prueba. */
   variables,
 });
+export type Docker = z.infer<typeof dockerSchema>;
+
+/** Otra cuenta de este Windows, sin Docker y sin servicios propios. */
+const windowsSchema = z.strictObject({ windows: z.literal(true), variables });
+export const isolationSchema = z.union([dockerSchema, windowsSchema]);
+type Isolation = z.infer<typeof isolationSchema>;
+
+export const isWindows = (isolation: Isolation | null): isolation is z.infer<typeof windowsSchema> => isolation !== null && 'windows' in isolation;
 
 /** Todo lo que hay que tener descargado. */
-export const imagesOf = ({ image, services }: z.infer<typeof isolationSchema>): string[] => [...new Set([image, ...services.map((service) => service.image)])];
+export const imagesOf = ({ image, services }: Docker): string[] => [...new Set([image, ...services.map((service) => service.image)])];
+/** Con qué se aísla, para saber si lo que se comprobó sigue siendo cierto. */
+export const meansOf = (isolation: Isolation | null): string[] => (isolation === null ? [] : isWindows(isolation) ? ['windows'] : imagesOf(isolation));
 
 /** Quién lo abrió. Sirve para borrar lo que dejó una fábrica que se cerró de golpe. */
 export const LABEL = 'todoterreno.proceso';

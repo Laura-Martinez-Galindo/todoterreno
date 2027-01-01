@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { projectCommands } from '../../src/adapters/commands.ts';
-import { checkContainer, requireContainer } from '../../src/adapters/container.ts';
+import { requireContainer } from '../../src/adapters/container.ts';
+import { checkContainer } from '../../src/adapters/probe.ts';
+import { copiesFolder, requireSandbox } from '../../src/adapters/sandbox.ts';
 import { openApp } from '../../src/adapters/app.ts';
 import { appSchema } from '../../src/core/config.ts';
 import { containerArguments, imageFor, isolationSchema } from '../../src/core/isolation.ts';
@@ -92,4 +94,28 @@ test('de verdad: el control y la aplicación llegan a su servicio, vacío cada v
     execFileSync('docker', ['image', 'rm', '--force', built], { stdio: 'ignore' });
   }
   for (const kind of [['ps', '--all'], ['network', 'ls']]) assert.equal(execFileSync('docker', [...kind, '--quiet', '--filter', 'name=todoterreno-']).toString(), '');
+});
+
+const canIsolate = await requireSandbox().then(() => true, () => false);
+test('de verdad en Windows, sin Docker: no lee tus archivos, no sale a internet, se puede cortar y la aplicación abre', { skip: canIsolate ? false : 'este computador no está preparado con «factory aislar»' }, async () => {
+  const isolation = isolationSchema.parse({ windows: true, variables: { SABOR: 'mora' } });
+  await checkContainer(isolation);
+  const cwd = await mkdtemp(join(await copiesFolder(isolation), 'factory-test-'));
+  process.env.CLAVE_AJENA = 'no-debe-llegar';
+  try {
+    await write(cwd, { 'server.js': "require('node:http').createServer((_, r) => r.end('hola')).listen(4733, '127.0.0.1')", 'entorno.js': 'console.log(process.env.SABOR, process.env.CLAVE_AJENA)' });
+    const commands = projectCommands({ isolation, env: [] }, 1);
+    assert.match((await commands.run('node entorno.js', cwd)).output, /mora undefined/);
+    const start = Date.now();
+    assert.equal((await commands.run('node -e "setInterval(() => {}, 1000)"', cwd, { timeoutMs: 3000 })).ok, false);
+    assert.ok(Date.now() - start < 30_000, 'el comando siguió vivo después del tiempo límite');
+    const app = await openApp(appSchema.parse({ start: 'node server.js', url: 'http://127.0.0.1:4733/', waitSeconds: 30 }), cwd, cwd, { isolation, env: [] });
+    if ('problem' in app) assert.fail(app.problem);
+    assert.equal(await (await fetch(app.url)).text(), 'hola');
+    await app.close();
+    await assert.rejects(fetch(app.url));
+  } finally {
+    delete process.env.CLAVE_AJENA;
+    await rm(cwd, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
 });

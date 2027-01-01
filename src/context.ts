@@ -12,6 +12,7 @@ import { parseWorkflow } from './adapters/pipeline.ts';
 import { previewer } from './adapters/previews.ts';
 import { projectCommands, shellCommands } from './adapters/commands.ts';
 import { publisher } from './adapters/publisher.ts';
+import { copiesFolder } from './adapters/sandbox.ts';
 import { saveSession } from './adapters/sessions.ts';
 import { snapshotter } from './adapters/snapshots.ts';
 import { styleChecker } from './adapters/style.ts';
@@ -43,7 +44,7 @@ export async function openContext(cwd: string, log: (message: string) => void): 
     commands: projectCommands(config, config.limits.minutes),
     repository: gitRepository(repo),
     store: fileStore(repo, join(engine, 'skills'), config),
-    workspace: () => gitWorkspace(repo),
+    workspace: async () => gitWorkspace(repo, await copiesFolder(config.isolation)),
     openApp: (copy) => (config.app === null ? Promise.resolve(null) : openApp(config.app, copy, join(repo, '.factory', 'evidence'), config)),
   };
 }

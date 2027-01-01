@@ -40,8 +40,8 @@ const files: Pick<Workspace, 'place' | 'read' | 'before'> = {
   },
 };
 
-export async function gitWorkspace(repo: string): Promise<Workspace> {
-  const root = await mkdtemp(join(tmpdir(), 'factory-'));
+export async function gitWorkspace(repo: string, folder = tmpdir()): Promise<Workspace> {
+  const root = await mkdtemp(join(folder, 'factory-'));
   const opened: string[] = [];
   let count = 0;
   const inside = (cwd: string, file: string): string | null => {

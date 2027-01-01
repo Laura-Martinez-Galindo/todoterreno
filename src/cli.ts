@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
+import { installSandbox } from './adapters/sandbox.ts';
 import { requireDoctor, runDoctor } from './adapters/doctor.ts';
 import { git } from './adapters/git.ts';
 import { fileLab } from './adapters/lab.ts';
@@ -32,6 +33,7 @@ const HELP = `Uso: factory <comando>
   conectar           Desde ahora hablas con Claude Code en este proyecto: él maneja la fábrica y te pregunta en el chat
   preparar           Configura la fábrica en un proyecto: lee sus tecnologías y te hace seis preguntas. Sin terminal: preparar --archivo <respuestas.json>
   equipar            El investigador busca lo que hay que saber de tu negocio y tú decides qué aprende la fábrica
+  aislar             En Windows sin Docker: prepara otra cuenta para correr el código de los agentes. Una vez; pide permiso de administrador
   revisar            Comprueba que los agentes no salgan de su carpeta
   pedir "<idea>"     Empieza una función nueva. También: pedir --archivo <ruta>
   arreglar "<error>" Algo que ya existe falla: busca la causa y va directo al arreglo. También: --archivo <ruta>
@@ -133,6 +135,11 @@ async function health({ repo, store, config }: Context): Promise<void> {
   log(healthText(await loadSessions(repo), await store.state(config)));
 }
 
+async function isolate(): Promise<void> {
+  log('Windows va a pedir permiso de administrador para crear la cuenta «srt-sandbox» y cerrarle internet. Tu cuenta y tus programas no cambian.');
+  log(await installSandbox() ? 'Listo. Pon "isolation": { "windows": true } en factory.config.json, guárdalo en Git y corre: factory revisar' : 'No diste el permiso, así que no cambió nada.');
+}
+
 const COMMANDS: Readonly<Record<string, (deps: Context, argument: string | undefined, file: string | undefined) => Promise<void>>> = {
   equipar: equip,
   pedir: (deps, idea, file) => request(deps, idea, file, (text) => createSpec(text, null, deps)),
@@ -175,6 +182,7 @@ async function main(): Promise<void> {
     log(await connect((await git(process.cwd(), 'rev-parse', '--show-toplevel')).trim(), engine));
     return;
   }
+  if (command === 'aislar') return isolate();
   if (command === 'preparar') return prepare(log, values.archivo);
   const run = Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
   if (run === undefined) {

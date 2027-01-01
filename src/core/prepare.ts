@@ -1,7 +1,7 @@
 import type { Config } from './config.ts';
 import { z } from 'zod';
 import { NO_BASE } from './foundation.ts';
-import { imageFor } from './isolation.ts';
+import { imageFor, isWindows } from './isolation.ts';
 
 export const manifestSchema = z.object({
   scripts: z.record(z.string(), z.string()).default({}),
@@ -76,8 +76,11 @@ const KEPT = ['env', 'charter', 'resources', 'mcp', 'release', 'limits', 'agents
 const isolationOf = ({ docker, playwright, unisolated }: Found, hasBase: boolean): { image: string; services: []; variables: Record<string, string> } | null => (docker && hasBase && !unisolated ? { image: imageFor(playwright), services: [], variables: {} } : null);
 const RISKY = ['**/auth/**', '**/*auth*', '**/*pago*', '**/*cobr*', '**/*factura*', '**/*checkout*', '**/*payment*', '**/*billing*', '**/migrations/**', '**/middleware.*'];
 /** Las bases de datos y las rutas delicadas que ya se escribieron siguen ahí al completar la configuración. */
-const withServices = (fresh: ReturnType<typeof isolationOf>, previous: Found['previous']): Config['isolation'] =>
-  fresh === null || previous?.isolation == null ? fresh : { ...fresh, services: previous.isolation.services, variables: previous.isolation.variables };
+function withServices(fresh: ReturnType<typeof isolationOf>, previous: Found['previous']): Config['isolation'] {
+  const before = previous?.isolation ?? null;
+  if (isWindows(before)) return before;
+  return fresh === null || before === null ? fresh : { ...fresh, services: before.services, variables: before.variables };
+}
 /** Sin base todavía no se escoge: un null aquí se leería después como una decisión de la persona. */
 const undecided = ({ unisolated }: Found): null | undefined => (unisolated ? null : undefined);
 const riskyOf = (previous: Found['previous']): string[] => [...new Set([...(previous?.risk.high ?? []), ...RISKY])];
@@ -137,14 +140,19 @@ function appOf(scripts: Manifest['scripts'], manager: string, uses: (name: strin
   return 'dev' in scripts && port !== undefined ? { start: `${manager} run dev`, url: `http://localhost:${port}/` } : null;
 }
 
-const gapsOf = (names: readonly string[], { setup, app, release, acceptance, isolation }: { isolation: { image: string } | null; setup: string | null; acceptance: { e2e: string[] | null }; app: object | null; release: { production: object | null } | null }): string[] => [
+const isolationGap = (isolation: Config['isolation']): string =>
+  isolation === null
+    ? 'Los controles y la aplicación correrán con tus permisos: código escrito por agentes podría leer tus archivos. Instala Docker y completa `isolation`. En Windows también sirve sin Docker: `"isolation": { "windows": true }` y `factory aislar`'
+    : isWindows(isolation)
+      ? 'El código de los agentes correrá con otra cuenta de Windows, sin entrar a tu carpeta. Prepárala una vez: factory aislar'
+      : `El código de los agentes correrá en un contenedor de Docker, sin ver tus archivos. Descarga su imagen una vez: docker pull ${isolation.image}`;
+
+const gapsOf = (names: readonly string[], { setup, app, release, acceptance, isolation }: { isolation: Config['isolation']; setup: string | null; acceptance: { e2e: string[] | null }; app: object | null; release: { production: object | null } | null }): string[] => [
   ...SCRIPTS.slice(0, 3).filter(([name]) => !names.includes(name)).map(([name]) => `No encontré el control «${name}». Sin él, ese tipo de error pasa sin que nadie lo note`),
   ...(setup === null ? ['No hay un archivo que fije las versiones, como package-lock.json. Cada instalación puede ser distinta'] : []),
   ...(app !== null && acceptance.e2e === null ? ['El proyecto no tiene Playwright. Sin él, lo que se ve en pantalla solo lo comprueba QA, no una prueba que quede guardada. Instala `@playwright/test`, crea su `playwright.config` con `testDir` en la raíz y corre `preparar` otra vez'] : []),
   ...(app === null ? ['No sé cómo se abre la aplicación. Si tiene pantallas, completa `app` para que QA la use'] : []),
-  isolation === null
-    ? 'Los controles y la aplicación correrán con tus permisos: código escrito por agentes podría leer tus archivos. Instala Docker y completa `isolation`'
-    : `El código de los agentes correrá en un contenedor de Docker, sin ver tus archivos. Descarga su imagen una vez: docker pull ${isolation.image}`,
+  isolationGap(isolation),
   ...(release === null ? ['Los cambios se quedan en este computador: no se abren pull requests'] : release.production === null ? [] : ['Supuse que el servicio publica solo al recibir la rama principal. Si no, completa `release.production.run`', 'Completa `release.production.version` y `rollback`: sin ellos no se comprueba qué versión quedó ni se puede volver atrás']),
 ];
 

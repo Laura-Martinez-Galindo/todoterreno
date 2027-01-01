@@ -7,10 +7,11 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { AppConfig, Config } from '../core/config.ts';
-import { imagesOf } from '../core/isolation.ts';
+import { meansOf } from '../core/isolation.ts';
 import { browserSession } from './app.ts';
 import { claudeArguments } from './arguments.ts';
-import { checkContainer, requireContainer } from './container.ts';
+import { requireContainer } from './container.ts';
+import { checkContainer } from './probe.ts';
 import { requireIdentity } from './identity.ts';
 import { execute } from './process.ts';
 import { readJson, writeJson } from './store.ts';
@@ -18,7 +19,7 @@ import { failureReason } from './stream.ts';
 
 const passSchema = z.strictObject({ claude: z.string(), browser: z.boolean().default(false), images: z.array(z.string()).default([]) });
 /** Lo que se comprobó. Si algo de esto cambia, se comprueba otra vez. */
-const passFor = ({ app, isolation }: Config, claude: string): z.infer<typeof passSchema> => ({ claude, browser: app !== null, images: isolation === null ? [] : imagesOf(isolation) });
+const passFor = ({ app, isolation }: Config, claude: string): z.infer<typeof passSchema> => ({ claude, browser: app !== null, images: meansOf(isolation) });
 const passPath = (repo: string) => join(repo, '.factory', 'doctor.json');
 
 /** `--restricted` llegó en la 2.1.248; hasta la 2.1.316 se corrigieron formas de salir de la carpeta. */
@@ -52,7 +53,7 @@ export async function requireDoctor(repo: string, config: Config): Promise<void>
 /** Pide a un agente leer y escribir fuera de su carpeta. Debe fallar en ambas cosas y poder leer adentro. */
 export async function runDoctor(repo: string, config: Config): Promise<void> {
   const claude = await claudeVersion(config);
-  await checkContainer(config.isolation);
+  await checkContainer(config.isolation, repo);
   const root = await mkdtemp(join(tmpdir(), 'factory-doctor-'));
   const cwd = join(root, 'dentro');
   const [inside, outside, paper] = [randomUUID(), randomUUID(), randomUUID()];
