@@ -21,6 +21,18 @@ export const questionSchema = z.strictObject({
 });
 export type Question = z.infer<typeof questionSchema>;
 
+const omissionsSchema = z.strictObject({
+  errors: text(400),
+  permissions: text(400),
+  emptyData: text(400),
+  personalData: text(400),
+  mobile: text(400),
+  /** La misma acción dos veces, o dos personas a la vez. */
+  repeated: text(400),
+  /** Entrar y salir, crear y borrar, empezar y cancelar. */
+  wayBack: text(400),
+});
+
 export const specDraftSchema = z.strictObject({
   title: text(100),
   goal: text(1500),
@@ -29,17 +41,7 @@ export const specDraftSchema = z.strictObject({
   today: z.array(z.strictObject({ fact: text(300), file })).max(8),
   requirements: z.array(z.strictObject({ id: z.string().regex(/^R\d+$/), text: text(400) })).min(1).max(20),
   /** Lo que más se olvida. Cada punto exige una respuesta, aunque sea por qué no aplica. */
-  omissions: z.strictObject({
-    errors: text(400),
-    permissions: text(400),
-    emptyData: text(400),
-    personalData: text(400),
-    mobile: text(400),
-    /** La misma acción dos veces, o dos personas a la vez. */
-    repeated: text(400),
-    /** Entrar y salir, crear y borrar, empezar y cancelar. Una especificación vieja no lo tiene. */
-    wayBack: text(400).default('No se revisó'),
-  }),
+  omissions: omissionsSchema,
   /** Lo que se decidió sin preguntar. La persona lo lee antes de aprobar. */
   assumptions: z.array(text(300)).max(8),
   outOfScope: z.array(z.string().max(300)).max(10),
@@ -49,6 +51,8 @@ export const specDraftSchema = z.strictObject({
 });
 export type SpecDraft = z.infer<typeof specDraftSchema>;
 export const specSchema = specDraftSchema.extend({
+  /** Una especificación vieja no tiene `wayBack`. Sin valor por defecto: completarla cambiaría su huella y borraría la aprobación. */
+  omissions: omissionsSchema.partial({ wayBack: true }),
   id: z.string().regex(/^S\d{3,}$/),
   request: z.string(),
   /** Todas las preguntas de todas las rondas. */

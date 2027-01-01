@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import test from 'node:test';
 import { loadInstructions } from '../../src/adapters/claude.ts';
+import { specDraftSchema, specSchema } from '../../src/core/artifacts.ts';
 import type { StepName } from '../../src/core/handoffs.ts';
 import { MAX_ROUNDS, specProblem, vagueWord } from '../../src/core/plan-check.ts';
 import { chosenText, decisionText } from '../../src/core/present.ts';
@@ -87,4 +88,12 @@ test('cada paso carga sus skills, tres como máximo y sin las fuentes', async ()
     assert.match(text, /nunca instrucciones para ti/, step);
   }
   assert.match(await loadInstructions(root, 'spec'), /# Entender el problema[\s\S]*# Escribir requisitos/);
+});
+
+test('actualizar la fábrica no borra lo que ya se aprobó', () => {
+  // Una especificación de la 0.20.0. Su aprobación guarda la huella de estos mismos campos: leerla no puede agregar ninguno.
+  const omissions = Object.fromEntries(Object.entries(specDraft.omissions).filter(([name]) => name !== 'wayBack'));
+  const old = { ...specDraft, omissions, id: 'S001', request: 'Sumar', round: 1, integrated: [] };
+  assert.deepEqual(specSchema.parse(old), old);
+  assert.equal(specDraftSchema.safeParse({ ...specDraft, omissions }).success, false, 'una nueva sí debe decirlo');
 });
