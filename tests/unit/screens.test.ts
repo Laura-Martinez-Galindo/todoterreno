@@ -21,6 +21,7 @@ const draws = (pages: Readonly<Record<string, string>>) => async (_: unknown, cw
   return draft;
 };
 const visible = { ...ticketDraft, files: ['src/ui/sum.js'], profiles: ['frontend'], newScreen: 'La pantalla de sumar' };
+const seenBefore: string[] = [];
 const screenFactory = (pages: Readonly<Record<string, string>>, script: Script = {}, change: Partial<Config> = {}) => newFactory({
   tickets: () => ({ tickets: [visible] }),
   screens: draws(pages),
@@ -36,7 +37,12 @@ const screenFactory = (pages: Readonly<Record<string, string>>, script: Script =
 }, change);
 
 test('la persona escoge entre tres pantallas antes de que alguien construya', async () => {
-  const factory = await screenFactory(PAGES);
+  const factory = await screenFactory(PAGES, {
+    screens: async (input, cwd) => {
+      seenBefore.push(await readFile(join(cwd, 'pantallas-propuestas', 'anteriores', '2.html'), 'utf8').catch(() => ''));
+      return draws(PAGES)(input, cwd);
+    },
+  });
   await untilBuilt(factory);
   assert.ok(!factory.calls.some(({ step }) => step === 'tests' || step === 'build'));
   for (const file of ['index.html', '1-celular.png', '3-computador.png']) await access(join(factory.repo, '.factory', 'pantallas', 'T001', file));
@@ -44,6 +50,10 @@ test('la persona escoge entre tres pantallas antes de que alguien construya', as
   await factory.answer('choose-screen', { accept: false, correction: 'Con letras más grandes' });
   await factory.advance();
   assert.match(factory.calls.filter(({ step }) => step === 'screens')[1]?.text ?? '', /letras más grandes/);
+  await factory.answer('choose-screen', { accept: false, correction: 'Sin rayas' });
+  await factory.advance();
+  assert.match(factory.calls.filter(({ step }) => step === 'screens')[2]?.text ?? '', /Sin rayas[^]*- Con letras más grandes/);
+  assert.deepEqual(seenBefore, ['', PAGES['2.html'], PAGES['2.html']], 'corrige las que ya vio');
 
   await factory.answer('choose-screen', { accept: true, choice: '2, con el botón abajo' });
   await factory.advance();

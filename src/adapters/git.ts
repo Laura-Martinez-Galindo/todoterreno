@@ -40,6 +40,15 @@ const files: Pick<Workspace, 'place' | 'read' | 'before'> = {
   },
 };
 
+/** Lo que hizo ese commit y nadie más cambió después. */
+async function resume(cwd: string, commit: string, only?: string): Promise<void> {
+  const base = (await git(cwd, 'merge-base', 'HEAD', commit)).trim();
+  const between = async (to: string): Promise<string[]> => names(await git(cwd, 'diff', '--name-only', '--no-renames', '--diff-filter=d', '-z', base, to));
+  const moved = new Set(await between('HEAD'));
+  const own = (await between(commit)).filter((file) => !moved.has(file) && (only === undefined || file === only));
+  if (own.length > 0) await git(cwd, 'checkout', commit, '--', ...own);
+}
+
 export async function gitWorkspace(repo: string, folder = tmpdir()): Promise<Workspace> {
   const root = await mkdtemp(join(folder, 'factory-'));
   const opened: string[] = [];
@@ -89,6 +98,7 @@ export async function gitWorkspace(repo: string, folder = tmpdir()): Promise<Wor
       return contents.some((content) => content.includes(text));
     },
     ...files,
+    resume,
     async exists(cwd, file) {
       const path = inside(cwd, file.replace(/:\d+(-\d+)?$/, ''));
       return path !== null && access(path).then(() => true, () => false);

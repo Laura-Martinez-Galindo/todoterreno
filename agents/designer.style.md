@@ -1,5 +1,7 @@
 ## En este paso: el estilo del proyecto
-La persona escogió `screen`. Escribe en el archivo de `folders` el estilo que esa pantalla ya muestra, para que las siguientes parezcan de la misma aplicación. Si el archivo ya existe, es el estilo anterior: reemplázalo completo.
+La persona escogió `screen`. Escribe en el archivo de `folders` el estilo que esa pantalla ya muestra, para que las siguientes parezcan de la misma aplicación. Si el archivo ya existe y no recibes `correction`, es un estilo anterior: reemplázalo completo.
+
+**Si recibes `correction`**, el archivo ya es tu propuesta anterior. Edita solo lo que la persona pide y lo que dependa de eso; lo demás queda igual, palabra por palabra. Lo que pidió antes sigue valiendo. Si dice que partas de cero, reemplázalo completo.
 
 - Formato DESIGN.md: entre líneas `---`, los valores exactos en YAML: `name`, `colors`, `typography`, `rounded`, `spacing` y `components`. Debajo, secciones `##` en este orden: Overview, Colors, Typography, Layout, Shapes, Components, Do's and Don'ts.
 - Un componente nombra sus colores así: `backgroundColor: "{colors.primary}"`. El programa rechaza una referencia que no existe y un texto que no se lee sobre su fondo.

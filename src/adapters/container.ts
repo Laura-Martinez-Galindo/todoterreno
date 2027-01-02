@@ -36,7 +36,7 @@ export async function callFor(command: string, isolation: Isolation, { cwd, env,
   const installs = network && port === undefined;
   if (isWindows(isolation)) {
     const values = Object.fromEntries(named.flatMap((name) => (ENV[name] === undefined ? [] : [[name, ENV[name]]])));
-    return { ...(await sandboxed(command, { cwd, values: { ...isolation.variables, ...values }, internet: installs })), shell: false };
+    return { ...(await sandboxed(command, { cwd, values: { ...isolation.variables, ...values }, internet: installs, reads: isolation.reads })), shell: false };
   }
   return contained(command, isolation, { cwd, named, installs, port: port ?? null });
 }

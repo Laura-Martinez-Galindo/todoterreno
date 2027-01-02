@@ -1,3 +1,4 @@
+import { ask, correctionText } from '../core/corrections.ts';
 import { type Restyle, restyleRequest } from '../core/looks.ts';
 import { styleLeader } from '../core/outside.ts';
 import type { State } from '../core/state.ts';
@@ -17,19 +18,24 @@ export async function writeStyle(state: State, ticket: string, deps: Dependencie
   deps.log('Diseñador: escribe el estilo del proyecto a partir de la pantalla que escogiste');
   await withWorkspace(deps, async (workspace) => {
     const cwd = await workspace.open(await deps.repository.head());
-    const input = { charter: await deps.store.charter('style'), screen, correction: state.style.draft?.correction ?? null, folders: [file] };
+    const { draft } = state.style;
+    if (draft !== null && draft.fresh !== true) await workspace.resume(cwd, draft.commit, file);
+    const written = async (): Promise<string> => ((await workspace.exists(cwd, file)) ? workspace.read(cwd, file) : '');
+    const start = await written();
+    const input = { charter: await deps.store.charter('style'), screen, correction: correctionText(draft?.correction ?? null, draft?.asked), folders: [file] };
     const { summary } = await deps.agents.ask('style', input, cwd, async () => {
       const outside = await outsideProblem(workspace, cwd, [file]);
       if (outside !== null) return outside;
-      if ((await workspace.changed(cwd)).length === 0) return `${file} quedó igual que antes: escribe el estilo de \`screen\``;
-      const problem = (await workspace.exists(cwd, file)) ? await deps.checkStyle(await workspace.read(cwd, file)) : 'no existe';
+      const text = await written();
+      if (text === start) return start === '' ? `${file}: no existe` : `${file} quedó igual que antes: escribe el estilo de \`screen\` con lo que pidió la persona`;
+      const problem = text === '' ? 'no existe' : await deps.checkStyle(text);
       return problem === null ? null : `${file}: ${problem}`;
     });
     await deps.placeFonts(`${cwd}/${file}`);
     await workspace.changed(cwd);
     const commit = await workspace.commit(cwd, 'feat(estilo): estilo del proyecto');
     await deps.repository.publish(STYLE, commit);
-    await deps.store.saveStyle({ summary, ticket, commit, correction: null });
+    await deps.store.saveStyle({ summary, ticket, commit, correction: null, asked: draft?.asked });
   });
 }
 
@@ -44,7 +50,7 @@ export async function restyle(reason: string, deps: Dependencies, picture?: stri
   // Las que se dibujaron en un cambio anterior ya no cuentan como nuevas.
   for (const screens of state.screens.filter((entry) => entry.restyle === true)) await deps.store.saveScreens({ ...screens, restyle: false });
   const { draft } = state.style;
-  if (draft !== null) await deps.store.saveStyle({ ...draft, correction: `Parte de cero con la pantalla nueva. El anterior no gustó: ${reason}` });
+  if (draft !== null) await deps.store.saveStyle({ ...draft, correction: `Parte de cero con la pantalla nueva. El anterior no gustó: ${reason}`, asked: [], fresh: true });
   const next = styleLeader({ ...state, style: { ...state.style, restyle: wish } }, () => true);
   if (next === null) await createSpec(restyleRequest(reason), null, deps);
   deps.log(next === null ? 'Lo que ya está construido se cambia con un trabajo nuevo: primero verás tres estilos.' : `Vas a ver tres estilos nuevos en la pantalla de ${next}.`);
@@ -52,7 +58,8 @@ export async function restyle(reason: string, deps: Dependencies, picture?: stri
 
 export async function reviewStyle({ style: { draft } }: State, _: string, answer: Answer, deps: Dependencies): Promise<void> {
   if (draft === null) throw new Error('No hay un estilo para revisar.');
-  const correction = answer.accept ? await integrate(draft.commit, deps) : answer.correction;
+  if (!answer.accept) return deps.store.saveStyle({ ...draft, ...ask(answer.correction, draft.asked) });
+  const correction = await integrate(draft.commit, deps);
   if (correction === null) await deps.store.saveRestyle(null);
   else await deps.store.saveStyle({ ...draft, correction });
 }

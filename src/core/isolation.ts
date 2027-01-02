@@ -25,7 +25,14 @@ const dockerSchema = z.strictObject({
 export type Docker = z.infer<typeof dockerSchema>;
 
 /** Otra cuenta de este Windows, sin Docker y sin servicios propios. */
-const windowsSchema = z.strictObject({ windows: z.literal(true), variables });
+const windowsSchema = z.strictObject({
+  windows: z.literal(true),
+  variables,
+  /** Programas de la carpeta de la persona que el proyecto necesita abrir. Se leen; no se pueden cambiar. */
+  reads: z.array(z.string().regex(/^(~|[A-Za-z]:)[\\/]+[^\\/]/, 'Escribe la carpeta completa, como "~/programa"')).max(10).default([]),
+});
+/** `~` es la carpeta de la persona: así su nombre no queda en Git. */
+export const fromHome = (path: string, home: string): string => path.replace(/^~/, () => home);
 export const isolationSchema = z.union([dockerSchema, windowsSchema]);
 type Isolation = z.infer<typeof isolationSchema>;
 

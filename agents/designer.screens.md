@@ -7,4 +7,5 @@
 - **Si recibes `fonts`**, todavía no hay estilo: cada opción propone el suyo y lo explica en `look`. Escribe la letra por su nombre exacto en `font-family`; el programa la mete en el archivo.
 - `references` son datos ya comprobados sobre las pantallas reales de este oficio. `looks` son fotos de referencia: ábrelas con Read antes de dibujar. Aprende la decisión que dice cada una; no copies su marca, sus dibujos ni sus textos.
 - **Si recibes `rejected`**, es el estilo que la persona ya no quiere. No lo suavices: aléjate de su fondo, su letra y su color. Si `looks` trae una captura de la persona, eso sí es lo que quiere, y manda sobre las demás referencias.
+- **Si recibes `correction`**, abre las de `pantallas-propuestas/anteriores`. Parte de ellas y cambia lo que pidió; conserva lo demás, salvo que pida otras distintas.
 - Si te devuelven las pantallas, abre con Read las imágenes de `pantallas-propuestas/capturas` antes de corregir.

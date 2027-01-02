@@ -40,6 +40,8 @@ export interface Workspace {
   combine(cwd: string, first: string, ...others: readonly string[]): Promise<string>;
   /** Copia en cwd los archivos indicados de otro commit. */
   bring(cwd: string, commit: string, files: readonly string[]): Promise<void>;
+  /** Copia en cwd lo que hizo otro commit, para corregirlo en vez de repetirlo. Se salta lo que alguien más cambió después. */
+  resume(cwd: string, commit: string, only?: string): Promise<void>;
   /** Cambia una línea, contada desde 1, sin guardarla en Git. */
   replaceLine(cwd: string, file: string, line: number, text: string): Promise<void>;
   /** Escribe un archivo sin guardarlo en Git. */
@@ -95,6 +97,8 @@ export interface Store extends TasteBook {
   saveArchitectureText(text: string): Promise<void>;
   /** Guarda las propuestas y, si cambiaron, sus páginas. */
   saveScreens(screens: Screens, pages?: readonly ScreenPage[]): Promise<void>;
+  /** Las páginas que ya vio la persona, para corregirlas. */
+  screenPages(screens: Screens): Promise<Pick<ScreenPage, 'file' | 'html'>[]>;
   /** La página que escogió la persona, con su ajuste. null si el ticket no tiene. */
   chosenScreen(id: string): Promise<string | null>;
   approve(item: Spec | Ticket): Promise<void>;

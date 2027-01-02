@@ -23,12 +23,13 @@ import { git, isMerged } from './git.ts';
 import { HOME, tasteBook } from './tastes.ts';
 
 /** Las tres propuestas de cada ticket: sus datos en un archivo y sus páginas al lado. */
-const screenFiles = (root: string): Pick<Store, 'saveScreens' | 'chosenScreen'> => ({
+const screenFiles = (root: string): Pick<Store, 'saveScreens' | 'screenPages' | 'chosenScreen'> => ({
   async saveScreens(screens, pages = []) {
     await mkdir(join(root, screens.id), { recursive: true });
     for (const { file, html } of pages) await writeFile(join(root, screens.id, file), html);
     await writeJson(join(root, `${screens.id}.json`), screensSchema.parse(screens));
   },
+  screenPages: ({ id, options }) => Promise.all(options.map(async ({ file }) => ({ file, html: await readFile(join(root, id, file), 'utf8') }))),
   async chosenScreen(id) {
     const screens = await readJson(join(root, `${id}.json`), screensSchema);
     if (screens?.choice == null) return null;

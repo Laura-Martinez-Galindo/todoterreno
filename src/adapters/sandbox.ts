@@ -1,9 +1,9 @@
 import { cp, mkdir } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import type { SandboxManager } from '@anthropic-ai/sandbox-runtime';
 import type { Config } from '../core/config.ts';
-import { isWindows } from '../core/isolation.ts';
+import { fromHome, isWindows } from '../core/isolation.ts';
 
 /**
  * Aislar en Windows sin Docker, con sandbox-runtime de Anthropic: cada comando corre con otra cuenta de Windows,
@@ -15,6 +15,8 @@ interface Need {
   readonly values: Readonly<Record<string, string>>;
   /** Instalar librerías necesita internet; probar y abrir la aplicación, no. */
   readonly internet: boolean;
+  /** Carpetas de la persona que se pueden leer, además de los navegadores. */
+  readonly reads: readonly string[];
 }
 interface Ready {
   readonly file: string;
@@ -27,7 +29,7 @@ interface Ready {
 const ROOT = join(process.env.PUBLIC ?? tmpdir(), 'todoterreno');
 const CACHE = join(ROOT, 'npm');
 const TOOLS = join(ROOT, 'bin');
-/** Donde Playwright guarda sus navegadores. Es lo único de la carpeta de la persona que se puede leer. */
+/** Donde Playwright guarda sus navegadores. Con lo que nombre `reads`, es lo único de la carpeta de la persona que se puede leer. */
 const BROWSERS = process.env.PLAYWRIGHT_BROWSERS_PATH ?? join(process.env.LOCALAPPDATA ?? homedir(), 'ms-playwright');
 
 const INSTALL = 'Falta preparar el aislamiento de este computador. Es una sola vez y Windows pide permiso de administrador: factory aislar';
@@ -45,7 +47,7 @@ const library = () => import('@anthropic-ai/sandbox-runtime');
 /** El programa admite una sola copia a la vez por proceso. Los comandos de la misma copia la comparten. */
 let open: { readonly key: string; users: number; readonly ready: Promise<typeof SandboxManager> } | null = null;
 
-async function start({ cwd, internet }: Need): Promise<typeof SandboxManager> {
+async function start({ cwd, internet, reads }: Need): Promise<typeof SandboxManager> {
   const { SandboxManager: manager, VENDORED_SRT_WIN_EXE: path } = await library();
   await mkdir(CACHE, { recursive: true });
   await mkdir(BROWSERS, { recursive: true });
@@ -54,7 +56,7 @@ async function start({ cwd, internet }: Need): Promise<typeof SandboxManager> {
   await manager.initialize({
     windows: { srtWin: { path } },
     network: { allowedDomains: [], deniedDomains: [], allowLocalBinding: true },
-    filesystem: { denyRead: [], allowRead: [BROWSERS], allowWrite: internet ? [cwd, CACHE] : [cwd], denyWrite: [] },
+    filesystem: { denyRead: [], allowRead: [BROWSERS, ...reads.map((path) => resolve(fromHome(path, homedir())))], allowWrite: internet ? [cwd, CACHE] : [cwd], denyWrite: [] },
   }, () => Promise.resolve(internet));
   return manager;
 }

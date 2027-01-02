@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { askedSchema } from './corrections.ts';
 import { changedLines } from './diff.ts';
 import { text } from './fields.ts';
 
@@ -13,6 +14,9 @@ export const styleSchema = styleDraftSchema.extend({
   commit: z.string(),
   /** Qué pidió cambiar la persona. */
   correction: z.string().nullable(),
+  asked: askedSchema,
+  /** La persona pidió otro estilo: el siguiente no parte de este. */
+  fresh: z.boolean().optional(),
 });
 export type Style = z.infer<typeof styleSchema>;
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { projectCommands } from '../../src/adapters/commands.ts';
@@ -98,14 +98,21 @@ test('de verdad: el control y la aplicación llegan a su servicio, vacío cada v
 
 const canIsolate = await requireSandbox().then(() => true, () => false);
 test('de verdad en Windows, sin Docker: no lee tus archivos, no sale a internet, se puede cortar y la aplicación abre', { skip: canIsolate ? false : 'este computador no está preparado con «factory aislar»' }, async () => {
-  const isolation = isolationSchema.parse({ windows: true, variables: { SABOR: 'mora' } });
+  const isolation = isolationSchema.parse({ windows: true, variables: { SABOR: 'mora' }, reads: ['~/todoterreno-se-lee'] });
   await checkContainer(isolation);
   const cwd = await mkdtemp(join(await copiesFolder(isolation), 'factory-test-'));
   process.env.CLAVE_AJENA = 'no-debe-llegar';
+  const [open, closed] = [join(homedir(), 'todoterreno-se-lee'), join(homedir(), 'todoterreno-no-se-lee')];
   try {
+    for (const folder of [open, closed]) await write(folder, { 'dato.txt': 'dato' });
     await write(cwd, { 'server.js': "require('node:http').createServer((_, r) => r.end('hola')).listen(4733, '127.0.0.1')", 'entorno.js': 'console.log(process.env.SABOR, process.env.CLAVE_AJENA)' });
     const commands = projectCommands({ isolation, env: [] }, 1);
     assert.match((await commands.run('node entorno.js', cwd)).output, /mora undefined/);
+    assert.match((await commands.run(`type "${join(open, 'dato.txt')}"`, cwd)).output, /dato/);
+    assert.equal((await commands.run(`type "${join(closed, 'dato.txt')}"`, cwd)).ok, false, 'lo que no se nombró sigue cerrado');
+    assert.equal((await commands.run(`echo otro> "${join(open, 'dato.txt')}"`, cwd)).ok, false, 'se lee, pero no se cambia');
+    await cp(process.execPath, join(open, 'programa.exe'));
+    assert.match((await commands.run(`"${join(open, 'programa.exe')}" -p "6 * 7"`, cwd)).output, /42/, 'el programa abre');
     const start = Date.now();
     assert.equal((await commands.run('node -e "setInterval(() => {}, 1000)"', cwd, { timeoutMs: 3000 })).ok, false);
     assert.ok(Date.now() - start < 30_000, 'el comando siguió vivo después del tiempo límite');
@@ -116,6 +123,7 @@ test('de verdad en Windows, sin Docker: no lee tus archivos, no sale a internet,
     await assert.rejects(fetch(app.url));
   } finally {
     delete process.env.CLAVE_AJENA;
+    for (const folder of [open, closed]) await rm(folder, { recursive: true, force: true });
     await rm(cwd, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

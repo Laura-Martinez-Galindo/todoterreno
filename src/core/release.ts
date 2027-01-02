@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { askedSchema } from './corrections.ts';
 import { file, text } from './fields.ts';
 import { laterSchema } from './inbox.ts';
 
@@ -40,6 +41,7 @@ export const pipelineSchema = pipelineDraftSchema.extend({
   /** Acciones de otras empresas o personas que corren con el código. */
   thirdParty: z.array(z.string()),
   correction: z.string().nullable(),
+  asked: askedSchema,
 });
 export type Pipeline = z.infer<typeof pipelineSchema>;
 

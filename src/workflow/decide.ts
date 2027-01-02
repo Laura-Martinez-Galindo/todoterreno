@@ -1,3 +1,4 @@
+import { ask } from '../core/corrections.ts';
 import type { Lesson } from '../core/lessons.ts';
 import type { PersonAction, State } from '../core/state.ts';
 import { ruleText } from '../core/foundation.ts';
@@ -71,12 +72,11 @@ async function keepTaste(state: State, id: string, answer: Answer, { store }: De
 
 async function reviewContracts(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {
   const decision = decisionOf(state, id);
-  if (!answer.accept) {
-    await deps.store.saveDecision({ ...decision, contracts: null, correction: answer.correction });
-    return;
-  }
-  const problem = await integrate(decision.contracts?.commit ?? '', deps);
-  if (problem !== null) await deps.store.saveDecision({ ...decision, contracts: null, correction: problem });
+  const commit = decision.contracts?.commit ?? '';
+  const again = { ...decision, contracts: null, ...(commit === '' ? {} : { corrects: commit }) };
+  if (!answer.accept) return deps.store.saveDecision({ ...again, ...ask(answer.correction, decision.asked) });
+  const problem = await integrate(commit, deps);
+  if (problem !== null) await deps.store.saveDecision({ ...again, correction: problem });
 }
 
 async function approveSpec(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {
@@ -103,7 +103,7 @@ async function chooseScreen(state: State, id: string, answer: Answer, { store }:
   const screens = find(state.screens, (entry) => entry.id === id, id);
   const reply = screenAnswer(answer.accept ? (answer.choice ?? '') : answer.correction);
   if ('correction' in reply && reply.correction === '') throw new Error('Falta la elección.');
-  await store.saveScreens({ ...screens, ...reply });
+  await store.saveScreens({ ...screens, ...('correction' in reply ? ask(reply.correction, screens.asked) : reply) });
 }
 
 async function reviewTicket(state: State, id: string, answer: Answer, deps: Dependencies): Promise<void> {

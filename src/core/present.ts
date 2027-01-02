@@ -1,3 +1,4 @@
+import { askedText } from './corrections.ts';
 import { tasteText } from './tastes.ts';
 import { misuseText } from './misuse.ts';
 import type { Decision, Run, Spec, Ticket } from './artifacts.ts';
@@ -41,7 +42,7 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
     'choose-screen': () => screensText(required(state.screens.find((entry) => entry.id === id)), previewPage(id)),
     'review-ticket': () => changeText(ticketOf(state, id), changed, config),
     'review-lesson': () => lessonText(state.lessons.find(({ lesson }) => lesson.id === id)?.lesson, changed),
-    'review-style': () => `${required(state.style.draft ?? undefined).summary}\n\nMira los colores y las letras en: ${previewPage('estilo')}\n\nDesde ahora, toda pantalla nueva lo sigue.\n\nArchivos:\n${list(changed)}`,
+    'review-style': () => `${required(state.style.draft ?? undefined).summary}${askedText(state.style.draft?.asked)}\n\nMira los colores y las letras en: ${previewPage('estilo')}\n\nDesde ahora, toda pantalla nueva lo sigue.\n\nArchivos:\n${list(changed)}`,
     'review-pipeline': () => pipelineText(required(state.pipeline.draft ?? undefined), changed),
     publish: () => publishText(state),
     rollback: () => rollbackText(state, id),
@@ -53,8 +54,8 @@ export function decisionText(state: State, { kind, id }: PersonAction, changed: 
 
 const previewPage = (id: string): string => `.factory/pantallas/${id}/index.html`;
 
-const contractsText = ({ id, contracts }: Decision, changed: readonly string[]): string =>
-  `Contratos de ${id}: ${contracts?.summary ?? ''}\n\nReglas que el programa cuidará. Cada una detectó un ejemplo que la rompe:\n${list(contracts?.rules ?? [])}\n\nLo que ningún programa puede comprobar y te toca cuidar:\n${list(contracts?.unchecked ?? [])}\n\nArchivos:\n${list(changed)}\n\nRama: factory/${id}`;
+const contractsText = ({ id, contracts, asked }: Decision, changed: readonly string[]): string =>
+  `Contratos de ${id}: ${contracts?.summary ?? ''}${askedText(asked)}\n\nReglas que el programa cuidará. Cada una detectó un ejemplo que la rompe:\n${list(contracts?.rules ?? [])}\n\nLo que ningún programa puede comprobar y te toca cuidar:\n${list(contracts?.unchecked ?? [])}\n\nArchivos:\n${list(changed)}\n\nRama: factory/${id}`;
 
 function required<T>(item: T | undefined): T {
   if (item === undefined) throw new Error('No existe.');

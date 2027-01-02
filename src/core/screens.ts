@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { askedSchema } from './corrections.ts';
 import { text } from './fields.ts';
 import { inspirationsSchema } from './looks.ts';
 import { evidenceSchema } from './sources.ts';
@@ -32,6 +33,7 @@ export const screensSchema = screensDraftSchema.extend({
   note: z.string(),
   /** Qué cambiar en todas. Pide propuestas nuevas. */
   correction: z.string().nullable(),
+  asked: askedSchema,
   /** Lo que encontró el investigador sobre las pantallas reales del oficio. */
   references: z.array(evidenceSchema).optional(),
   /** Páginas que el diseñador miró. */

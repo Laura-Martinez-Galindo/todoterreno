@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { askedSchema } from './corrections.ts';
 import { file, screenshots, text } from './fields.ts';
 import { laterSchema } from './inbox.ts';
 import { misuseSchema } from './misuse.ts';
@@ -76,6 +77,9 @@ export const decisionSchema = z.strictObject({
   qualities: z.array(qualitySchema).optional(),
   /** Por qué la persona rechazó los contratos anteriores. */
   correction: z.string().nullable(),
+  asked: askedSchema,
+  /** El commit de los contratos que se están corrigiendo. */
+  corrects: z.string().optional(),
 });
 export type Decision = z.infer<typeof decisionSchema>;
 export const ticketDraftSchema = z.strictObject({

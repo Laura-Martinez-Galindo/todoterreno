@@ -80,6 +80,23 @@ test('la persona aprueba los controles de GitHub, el cambio llega en un pull req
   assert.equal((await factory.deps.store.state(factory.deps.config)).releases[0]?.status, 'live');
 });
 
+test('corregir la publicación parte de la propuesta anterior', async () => {
+  const seen: string[] = [];
+  const factory = await releasing({ pipeline: async (_, cwd) => {
+    const file = join(cwd, '.github', 'workflows', 'fabrica.yml');
+    seen.push(await readFile(file, 'utf8').catch(() => ''));
+    await write(cwd, { '.github/workflows/fabrica.yml': `${seen.at(-1) === '' ? workflow() : seen.at(-1) ?? ''}\n# otra vuelta\n` });
+    return draft;
+  } }, { remote: fakeRemote().remote });
+  await untilBuilt(factory);
+  for (const correction of ['Avisa por correo', 'Solo en main']) {
+    await factory.answer('review-pipeline', { accept: false, correction });
+    await factory.advance();
+  }
+  assert.match(seen[2] ?? '', /otra vuelta[^]*otra vuelta/);
+  assert.match(factory.calls.filter(({ step }) => step === 'pipeline')[2]?.text ?? '', /Solo en main[^]*- Avisa por correo/);
+});
+
 test('GitHub decide si un cambio se une: espera si no terminó y lo devuelve si falló', async () => {
   let state: 'pending' | 'fail' = 'pending';
   const { remote } = fakeRemote(() => ({ state, detail: 'tipos: falta un archivo' }));

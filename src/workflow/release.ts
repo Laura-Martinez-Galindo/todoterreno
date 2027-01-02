@@ -1,3 +1,4 @@
+import { ask, correctionText } from '../core/corrections.ts';
 import type { Run, Ticket } from '../core/artifacts.ts';
 import { unpublished } from '../core/outside.ts';
 import type { State } from '../core/state.ts';
@@ -41,7 +42,9 @@ export async function writePipeline(state: State, deps: Dependencies): Promise<v
   const decisions = state.decisions.filter(({ decision }) => decision.question.kind === 'architecture' && decision.choice !== null).map(({ decision }) => decision);
   await withWorkspace(deps, async (workspace) => {
     const cwd = await workspace.open(await repository.head());
-    const input: Input<'pipeline'> = { charter: await store.charter('pipeline'), stack: await store.stack(), decisions, commands, release, correction: state.pipeline.draft?.correction ?? null, folders: [...PIPELINE_PATHS] };
+    const before = state.pipeline.draft;
+    if (before !== null) await workspace.resume(cwd, before.commit);
+    const input: Input<'pipeline'> = { charter: await store.charter('pipeline'), stack: await store.stack(), decisions, commands, release, correction: correctionText(before?.correction ?? null, before?.asked), folders: [...PIPELINE_PATHS] };
     let actions: string[] = [];
     const draft = await deps.agents.ask('pipeline', input, cwd, async () => {
       const outside = await outsideProblem(workspace, cwd, PIPELINE_PATHS);
@@ -55,7 +58,7 @@ export async function writePipeline(state: State, deps: Dependencies): Promise<v
     await workspace.changed(cwd);
     const commit = await workspace.commit(cwd, 'ci: controles en GitHub y publicación');
     await repository.publish(PIPELINE, commit);
-    await store.savePipeline({ ...draft, commit, thirdParty: actions.filter((action) => !/^(actions|github)\//.test(action)), correction: null });
+    await store.savePipeline({ ...draft, commit, thirdParty: actions.filter((action) => !/^(actions|github)\//.test(action)), correction: null, asked: before?.asked });
   });
 }
 
@@ -91,7 +94,8 @@ async function pinned(source: string, { remote, parseWorkflow }: Dependencies): 
 
 export async function reviewPipeline({ pipeline: { draft } }: State, _: string, answer: Answer, deps: Dependencies): Promise<void> {
   if (draft === null) throw new Error('No hay una propuesta para revisar.');
-  const correction = answer.accept ? await integrate(draft.commit, deps) : answer.correction;
+  if (!answer.accept) return deps.store.savePipeline({ ...draft, ...ask(answer.correction, draft.asked) });
+  const correction = await integrate(draft.commit, deps);
   if (correction !== null) await deps.store.savePipeline({ ...draft, correction });
 }
 

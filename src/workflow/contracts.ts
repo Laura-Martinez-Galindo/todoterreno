@@ -1,3 +1,4 @@
+import { correctionText } from '../core/corrections.ts';
 import type { Decision } from '../core/artifacts.ts';
 import type { Rule } from '../core/design.ts';
 import { PROJECT } from '../core/qualities.ts';
@@ -22,8 +23,10 @@ export async function writeContracts(state: State, decisionId: string, deps: Dep
 async function write(decision: Decision, state: State, workspace: Workspace, deps: Dependencies): Promise<Contracts> {
   const cwd = await workspace.open(await deps.repository.head());
   const folders = deps.config.contracts;
+  const { correction, asked, corrects, ...given } = decision;
+  if (corrects !== undefined) await workspace.resume(cwd, corrects);
   const spec = decision.spec === PROJECT ? null : specOf(state, decision.spec);
-  let failure = decision.correction;
+  let failure = correctionText(correction, asked);
   let commit: string | null = null;
   const check = async ({ rules }: Output<'contracts'>): Promise<string | null> => {
     const outside = await outsideProblem(workspace, cwd, folders);
@@ -35,7 +38,7 @@ async function write(decision: Decision, state: State, workspace: Workspace, dep
   };
   for (let attempt = 1; attempt <= deps.config.limits.attempts; attempt++) {
     try {
-      const { summary, rules, unchecked } = await deps.agents.ask('contracts', { decision, spec, failure, folders }, cwd, check);
+      const { summary, rules, unchecked } = await deps.agents.ask('contracts', { decision: { ...given, correction: null }, spec, failure, folders }, cwd, check);
       return { summary, commit, rules: rules.map(({ says }) => says), unchecked };
     } catch (error) {
       if (!(error instanceof InvalidDelivery)) throw error;

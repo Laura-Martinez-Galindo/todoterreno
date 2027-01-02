@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import test from 'node:test';
 import { git } from '../../src/adapters/git.ts';
 import { asking, config, delivery, design, newFactory, research, RIGHT, specDraft, ticketDraft, untilBuilt, write } from '../support.ts';
@@ -46,6 +48,7 @@ test('los contratos se revisan e integran antes de crear tickets, y puedes recha
     spec: asking('architecture'),
     design: () => design('src/index.js'),
     contracts: async (_, cwd, call) => {
+      if (call === 1) assert.match(await readFile(join(cwd, 'src/contracts/limite.js'), 'utf8'), /LIMITE = 1;/, 'corrige lo que ya había');
       await write(cwd, { 'src/contracts/limite.js': call === 0 ? 'export const LIMITE = 1;\n' : CONTRACT });
       return { summary: 'Define el límite', rules: [], unchecked: [] };
     },

@@ -1,3 +1,4 @@
+import { correctionText } from '../core/corrections.ts';
 import { type Input, InvalidDelivery, type Output } from '../core/handoffs.ts';
 import { critiqueText, defaultSigns, exampleText, fontList, lookFaults, lookHabits, sameLook } from '../core/looks.ts';
 import { PROPOSALS, type Screens } from '../core/screens.ts';
@@ -8,6 +9,7 @@ import { find, reachable } from './planning.ts';
 import type { Dependencies, Previewed, Workspace } from './ports.ts';
 import { findReferences } from './references.ts';
 
+const BEFORE = `${PROPOSALS}/anteriores`;
 type Draft = Output<'screens'>;
 type Inspirations = NonNullable<Screens['looks']>;
 type Brief = Omit<Input<'screens'>, 'looks'> & { readonly looks: Inspirations };
@@ -18,23 +20,30 @@ interface Opened extends Previewed {
 /** Tres pantallas para escoger, antes de escribir pruebas o código. Cambiar un dibujo es barato; cambiar una pantalla construida, no. */
 export async function proposeScreens(state: State, id: string, deps: Dependencies): Promise<void> {
   const { looks, ...rest } = await brief(state, id, deps);
+  const again = corrected(state, id);
   deps.log(`Diseñador: dibuja tres pantallas para ${id}`);
   const { draft, pages } = await withWorkspace(deps, async (workspace) => {
     const cwd = await workspace.open(await deps.repository.head());
+    for (const { file, html } of again === null ? [] : await deps.store.screenPages(again)) await workspace.place(cwd, `${BEFORE}/${file}`, html);
     return drawn(id, { ...rest, looks: [...(await shown(state, cwd, deps)), ...(await photographed(looks, cwd, deps))] }, cwd, workspace, deps);
   });
   const extra = { ...(rest.references.length === 0 ? {} : { references: rest.references }), ...(looks.length === 0 ? {} : { looks }), ...(state.style.restyle === null ? {} : { restyle: true }) };
-  await deps.store.saveScreens({ ...draft, ...extra, id, choice: null, note: '', correction: null } satisfies Screens, pages);
+  await deps.store.saveScreens({ ...draft, ...extra, id, choice: null, note: '', correction: null, asked: again?.asked } satisfies Screens, pages);
 }
+
+/** Las pantallas que la persona pidió corregir. Si pidió otro estilo, las anteriores ya no sirven de punto de partida. */
+const corrected = ({ screens, style }: State, id: string): Screens | null =>
+  screens.find((entry) => entry.id === id && entry.correction !== null && (style.restyle === null || entry.restyle === true)) ?? null;
 
 async function brief(state: State, id: string, deps: Dependencies): Promise<Brief> {
   const { ticket } = find(state.tickets, (entry) => entry.ticket.id === id, id);
   const previous = state.screens.find((entry) => entry.id === id);
+  const again = corrected(state, id);
   return {
     ticket,
     decisions: reachable(state, ticket.spec).filter((decision) => ticket.decisions.includes(decision.id)),
     charter: await deps.store.charter('screens'),
-    correction: previous?.correction ?? null,
+    correction: again === null ? null : `${correctionText(again.correction, again.asked) ?? ''}\n\nLas que ya vio están en ${BEFORE}.`,
     folders: [`${PROPOSALS}/**`],
     ...(await direction(state, ticket.newScreen ?? ticket.title, previous, deps)),
   };
